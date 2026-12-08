@@ -3,6 +3,7 @@ import { securityDb } from "../db/security/client";
 import { rateLimit } from "../db/security/schema";
 import type { Env } from "../env";
 import { newId } from "../shared/ids";
+import { emailMark } from "./known-device";
 
 const WINDOW_S = 600;
 
@@ -22,8 +23,7 @@ export async function emailWithinCap(env: Env, path: string, email: string): Pro
   const scope = EMAIL_SCOPE[path];
   if (!scope) return true;
   const now = Date.now();
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email)));
-  const hex = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+  const hex = await emailMark(email);
   const expired = sql`${rateLimit.lastRequest} < ${now - WINDOW_S * 1000}`;
   const [row] = await securityDb(env)
     .insert(rateLimit)

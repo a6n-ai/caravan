@@ -72,6 +72,49 @@ describe("invite-only password sign-in", () => {
   });
 });
 
+describe("a stranger cannot lock someone out", () => {
+  const wrong = ["not", "the", "password", "1"].join("-");
+  const attempt = (email: string, password: string, cookie = "") => post("/sign-in/email", { email, password }, cookie ? { cookie } : {});
+  const cookiesOf = (res: Response) => res.headers.getSetCookie().map((c) => c.split(";")[0]);
+  const knownCookie = (res: Response) => cookiesOf(res).find((c) => c.startsWith("dispatch.known="))!;
+  // Each call comes from a new network address, as an attacker rotating addresses would.
+  const fill = async (email: string) => {
+    for (let i = 0; i < 11; i++) await attempt(email, wrong);
+  };
+
+  it("lets a browser that has signed in before keep signing in", async () => {
+    await insertUser("owner@example.com", PASSWORD);
+    const known = knownCookie(await attempt("owner@example.com", PASSWORD));
+    await fill("owner@example.com");
+    expect((await attempt("owner@example.com", PASSWORD)).status).toBe(429);
+    expect((await attempt("owner@example.com", PASSWORD, known)).status).toBe(200);
+  });
+
+  it("gives that pass only for the same person, and not to a made-up cookie", async () => {
+    await insertUser("first@example.com", PASSWORD);
+    await insertUser("second@example.com", PASSWORD);
+    const known = knownCookie(await attempt("first@example.com", PASSWORD));
+    await fill("second@example.com");
+    expect((await attempt("second@example.com", PASSWORD, known)).status).toBe(429);
+    expect((await attempt("second@example.com", PASSWORD, "dispatch.known=forged.signature")).status).toBe(429);
+  });
+
+  it("gives the pass to a browser that has just set the password from the mail", async () => {
+    await insertUser("fresh@example.com");
+    await post("/request-password-reset", { email: "fresh@example.com" });
+    await expect.poll(() => mailTo("fresh@example.com")).toHaveLength(1);
+    const token = new URL(mailTo("fresh@example.com")[0].url).pathname.split("/").pop()!;
+    const known = knownCookie(await post("/reset-password", { token, newPassword: PASSWORD }));
+    await fill("fresh@example.com");
+    expect((await attempt("fresh@example.com", PASSWORD, known)).status).toBe(200);
+  });
+
+  it("gives no pass for a wrong password", async () => {
+    await insertUser("careful@example.com", PASSWORD);
+    expect(knownCookie(await attempt("careful@example.com", wrong))).toBeUndefined();
+  });
+});
+
 describe("system mail", () => {
   const relayEnv = (send: Env["RELAY"]["send"]) => ({ ...env, MAILER: "relay", RELAY: { send }, RELAY_API_KEY: ["test", "key"].join("-") }) as Env;
   const url = "https://dispatch.a6n.ai/api/auth/reset-password/TOKEN123?callbackURL=%2Freset-password";

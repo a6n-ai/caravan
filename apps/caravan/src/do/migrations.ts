@@ -13,6 +13,28 @@ CREATE TABLE driver (
 );
 CREATE UNIQUE INDEX driver_active_code ON driver (code COLLATE NOCASE) WHERE active = 1 AND code IS NOT NULL;
 `,
+  `
+CREATE TABLE stop (
+  external_id TEXT PRIMARY KEY,
+  date TEXT,
+  revision INTEGER NOT NULL,
+  removed INTEGER NOT NULL,
+  data TEXT,
+  address_key TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX stop_date ON stop (date, removed);
+CREATE TABLE address_point (
+  key TEXT PRIMARY KEY,
+  status TEXT NOT NULL,
+  lat REAL,
+  lng REAL,
+  source TEXT,
+  attempts INTEGER NOT NULL,
+  next_try_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+`,
 ];
 
 /** How many scripts this isolate has run; tests read it. */

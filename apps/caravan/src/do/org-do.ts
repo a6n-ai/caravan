@@ -1,12 +1,15 @@
+import type { Stop, StopRemoval, StopResult, StopView } from "@caravan/sdk";
 import { DurableObject } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+import { addressKey } from "../core/address-key";
 import type { Env } from "../env";
 import type { DriverInput, DriverProfile } from "../shared/driver";
 import { migrate } from "./migrations";
 import * as schema from "./org-schema";
+import { locationOf } from "./stop-location";
 
-const { driver } = schema;
+const { driver, stop, addressPoint } = schema;
 
 // One per organization: everything it plans and delivers lives here, so no query can cross organizations.
 export class OrgDO extends DurableObject<Env> {
@@ -54,5 +57,51 @@ export class OrgDO extends DurableObject<Env> {
   async deactivateDriver(organizationId: string, userId: string): Promise<void> {
     this.bind(organizationId);
     this.db.update(driver).set({ active: false, updatedAt: new Date() }).where(eq(driver.userId, userId)).run();
+  }
+
+  async putStops(organizationId: string, stops: Stop[]): Promise<StopResult[]> {
+    this.bind(organizationId);
+    return this.ctx.storage.transactionSync(() => stops.map((s) => this.putStop(s)));
+  }
+
+  private putStop(input: Stop): StopResult {
+    const { externalId, revision } = input;
+    const held = this.db.select().from(stop).where(eq(stop.externalId, externalId)).get();
+    if (held && revision <= held.revision) {
+      return { externalId, result: revision === held.revision && !held.removed ? "unchanged" : "stale" };
+    }
+    const key = addressKey(input.address);
+    const now = new Date();
+    const row = { date: input.date, revision, removed: false, data: input, addressKey: key, updatedAt: now };
+    this.db.insert(stop).values({ externalId, ...row }).onConflictDoUpdate({ target: stop.externalId, set: row }).run();
+    if (!input.point) {
+      this.db.insert(addressPoint).values({ key, status: "pending", attempts: 0, nextTryAt: now.getTime(), updatedAt: now }).onConflictDoNothing().run();
+    }
+    return { externalId, result: "saved" };
+  }
+
+  async removeStops(organizationId: string, removals: StopRemoval[]): Promise<StopResult[]> {
+    this.bind(organizationId);
+    return this.ctx.storage.transactionSync(() => removals.map((r) => this.removeStop(r)));
+  }
+
+  private removeStop({ externalId, revision }: StopRemoval): StopResult {
+    const held = this.db.select().from(stop).where(eq(stop.externalId, externalId)).get();
+    if (held && revision < held.revision) return { externalId, result: "stale" };
+    const row = { revision, removed: true, updatedAt: new Date() };
+    this.db.insert(stop).values({ externalId, ...row }).onConflictDoUpdate({ target: stop.externalId, set: row }).run();
+    return { externalId, result: held?.removed ? "unchanged" : "removed" };
+  }
+
+  async listStops(organizationId: string, date: string): Promise<StopView[]> {
+    this.bind(organizationId);
+    return this.db
+      .select({ data: stop.data, point: addressPoint })
+      .from(stop)
+      .leftJoin(addressPoint, eq(addressPoint.key, stop.addressKey))
+      .where(and(eq(stop.date, date), eq(stop.removed, false)))
+      .orderBy(stop.externalId)
+      .all()
+      .map(({ data, point }) => ({ ...data!, location: locationOf(data!, point) }));
   }
 }

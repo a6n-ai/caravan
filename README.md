@@ -7,7 +7,7 @@ organization API keys. Route planning, the driver's route page and proof of deli
 
 ## Run it locally
 
-Needs Node 22 or newer and pnpm 11.
+Needs Node 22.18 or newer and pnpm 11.
 
 ```sh
 pnpm install
@@ -43,11 +43,12 @@ API keys page. A key is shown once.
 
 Each step creates something real. Do them in order.
 
-1. `pnpm --filter caravan run provision --apply`, then paste the printed database id into `apps/caravan/wrangler.jsonc`.
+1. `pnpm --filter caravan run provision --apply`, then paste the printed database id into `apps/caravan/wrangler.jsonc`
+   and commit it. Deploys from GitHub read the committed file.
 2. In Relay, make an app for Caravan with a default transactional sender, and an API key for it.
 3. `pnpm --filter caravan run deploy --apply`. This also adds the custom domain `caravan.a6n.ai`.
 4. In `apps/caravan`: `pnpm exec wrangler secret put BETTER_AUTH_SECRET` and `pnpm exec wrangler secret put RELAY_API_KEY`.
-   Sign-in does not work until both are set.
+   Do this straight after step 3: every page answers with an error until `BETTER_AUTH_SECRET` is set.
 5. In `apps/caravan`: run the seed command above without `--local --port 3100`. The owner gets no mail from the seed
    itself; they use "Forgot your password" to set one.
 

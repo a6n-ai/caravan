@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { env, SELF } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { memoryMail, pickMailer } from "../src/auth/mailers";
@@ -8,7 +8,7 @@ import { securityDb } from "../src/db/security/client";
 import { user } from "../src/db/security/schema";
 import type { Env } from "../src/env";
 import { applyMigrations } from "./migrate";
-import { insertUser, post, signIn } from "./console-helpers";
+import { BASE, insertUser, post, signIn } from "./console-helpers";
 
 beforeAll(applyMigrations);
 
@@ -56,12 +56,47 @@ describe("invite-only password sign-in", () => {
     expect(mailTo("nobody@example.com")).toHaveLength(0);
   });
 
-  it("refuses the eleventh sign-in attempt from one address on the network", async () => {
-    const ip = { "cf-connecting-ip": "203.0.113.7" };
-    const statuses: number[] = [];
-    for (let i = 0; i < 11; i++) statuses.push((await post("/sign-in/email", { email: `guess${i}@example.com`, password: PASSWORD }, ip)).status);
-    expect(statuses.slice(0, 10)).not.toContain(429);
-    expect(statuses[10]).toBe(429);
+  it("lets a whole team behind one network address set passwords and sign in", async () => {
+    const depot = { "cf-connecting-ip": "203.0.113.7" };
+    for (let i = 0; i < 12; i++) {
+      const email = `depot${i}@example.com`;
+      await insertUser(email, PASSWORD);
+      expect((await post("/request-password-reset", { email }, depot)).status, `reset mail ${i}`).toBe(200);
+      expect((await post("/reset-password", { token: "no-such-token", newPassword: PASSWORD }, depot)).status, `reset ${i}`).not.toBe(429);
+      expect((await post("/sign-in/email", { email, password: PASSWORD }, depot)).status, `sign in ${i}`).toBe(200);
+    }
+  });
+
+  it("still limits what one network address can try", async () => {
+    // Empty bodies: the limit counts the request before anything is checked.
+    for (const [path, max, ip] of [["/sign-in/email", 100, "203.0.113.8"], ["/request-password-reset", 50, "203.0.113.9"], ["/reset-password", 50, "203.0.113.10"]] as const) {
+      const statuses: number[] = [];
+      for (let i = 0; i <= max; i++) statuses.push((await post(path, {}, { "cf-connecting-ip": ip })).status);
+      expect(statuses.slice(0, max), path).not.toContain(429);
+      expect(statuses[max], path).toBe(429);
+    }
+  });
+
+  it("opens to the web only the routes the screens use", async () => {
+    await insertUser("closed@example.com", PASSWORD);
+    const signedIn = await post("/sign-in/email", { email: "closed@example.com", password: PASSWORD });
+    // No cached copy of the session in the browser, so a revoked one stops at once.
+    expect(signedIn.headers.getSetCookie().join()).not.toContain("session_data");
+    const cookie = (await signIn("closed@example.com", PASSWORD)).get("cookie")!;
+    for (const [path, body] of [["/update-user", { name: "Owner" }], ["/change-password", { currentPassword: PASSWORD, newPassword: `${PASSWORD}2` }], ["/revoke-sessions", {}], ["/update-session", {}]] as const) {
+      expect((await post(path, body, { cookie })).status, path).toBe(404);
+    }
+    for (const path of ["/get-session", "/list-sessions", "/list-accounts"]) {
+      expect((await SELF.fetch(`${BASE}${path}`, { headers: { cookie } })).status, path).toBe(404);
+    }
+    expect((await byEmail("closed@example.com"))[0].name).toBe("closed@example.com");
+    expect((await post("/sign-out", {}, { cookie })).status).toBe(200);
+
+    // The link in the mail still opens.
+    await post("/request-password-reset", { email: "closed@example.com" });
+    await expect.poll(() => mailTo("closed@example.com")).toHaveLength(1);
+    const followed = await SELF.fetch(mailTo("closed@example.com")[0].url, { redirect: "manual" });
+    expect(followed.headers.get("location")).toContain("/reset-password?token=");
   });
 
   it("caps reset mail to one person even when the sender keeps changing network address", async () => {

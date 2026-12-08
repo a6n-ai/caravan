@@ -5,12 +5,12 @@ import { emailWithinCap } from "../rate-limit";
 
 type HookCtx = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
-// People, organizations and API keys are changed and read only through services/, which apply the role rules, scope to one
-// organization and keep the Drivers team right. Server calls carry no request, so only the web is closed.
-const SERVER_ONLY = ["/organization/", "/admin/", "/api-key/"];
+// The only auth routes the screens call, as better-auth names them. Everything else is closed to the web: people,
+// organizations and keys change through services/, which apply the role rules. Server calls carry no request.
+const OPEN_TO_THE_WEB = new Set(["/sign-in/email", "/sign-out", "/request-password-reset", "/reset-password", "/reset-password/:token"]);
 
 export async function guardRequest(env: Env, ctx: HookCtx): Promise<void> {
-  if (ctx.request && SERVER_ONLY.some((prefix) => ctx.path.startsWith(prefix))) throw new APIError("NOT_FOUND");
+  if (ctx.request && !OPEN_TO_THE_WEB.has(ctx.path)) throw new APIError("NOT_FOUND");
 
   const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().toLowerCase() : "";
   const pass = ctx.path === "/sign-in/email" && email ? await ctx.getSignedCookie(KNOWN_COOKIE, ctx.context.secret) : null;

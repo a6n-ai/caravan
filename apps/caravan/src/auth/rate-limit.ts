@@ -7,17 +7,18 @@ import { newId } from "../shared/ids";
 
 const WINDOW_S = 600;
 
-// Per-network-address limits for better-auth's own limiter. Paths absent here use better-auth's default.
-const PATH_MAX = { "/sign-in/email": 10, "/request-password-reset": 5, "/reset-password": 10, "/change-password": 5 } as const;
+// Per network address, for better-auth's own limiter. High, because a whole team often shares one address: an office,
+// a depot, a mobile carrier. The per-email limits below are what protect one person.
+const PER_ADDRESS = { "/sign-in/email": 100, "/request-password-reset": 50, "/reset-password": 50 } as const;
 
-export const customRules = {
-  "/get-session": false as const,
-  ...Object.fromEntries(Object.entries(PATH_MAX).map(([path, max]) => [path, { window: WINDOW_S, max }])),
-};
+export const customRules = Object.fromEntries(Object.entries(PER_ADDRESS).map(([path, max]) => [path, { window: WINDOW_S, max }]));
 
-// These also count per email address, so changing network address cannot mail-bomb or guess against one person.
+// Per email address, so changing network address cannot mail-bomb or guess against one person.
 // A known browser counts under its own device id instead, with the same limit.
-const EMAIL_SCOPE: Partial<Record<string, string>> = { "/sign-in/email": "pw-email", "/request-password-reset": "reset-email" };
+const PER_EMAIL: Partial<Record<string, { scope: string; max: number }>> = {
+  "/sign-in/email": { scope: "pw-email", max: 10 },
+  "/request-password-reset": { scope: "reset-email", max: 5 },
+};
 
 // All known browsers of one person together may try this many times the shared limit, so collecting passes buys nothing.
 const KNOWN_CEILING = 3;
@@ -40,11 +41,11 @@ async function count(env: Env, key: string): Promise<number> {
   return row.count;
 }
 
-// Resolves true for paths with no per-address cap.
+// Resolves true for paths with no per-email cap.
 export async function emailWithinCap(env: Env, path: string, email: string, device: string | null = null): Promise<boolean> {
-  const scope = EMAIL_SCOPE[path];
-  if (!scope) return true;
-  const max = PATH_MAX[path as keyof typeof PATH_MAX];
+  const limit = PER_EMAIL[path];
+  if (!limit) return true;
+  const { scope, max } = limit;
   const who = await sha256Hex(email);
   if (!device) return (await count(env, `${scope}:${who}`)) <= max;
   // The device count first: a device over its own limit does not spend any of the shared ceiling.

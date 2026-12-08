@@ -110,7 +110,7 @@ export function createAuth(env: Env) {
         },
       },
     },
-    session: { expiresIn: 30 * DAY_S, cookieCache: { enabled: true, maxAge: 5 * 60 } },
+    session: { expiresIn: 30 * DAY_S },
     plugins: [
       admin(),
       // Organization-owned; checked against the database on every call, so revoking is immediate.

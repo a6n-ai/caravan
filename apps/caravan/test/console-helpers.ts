@@ -67,7 +67,7 @@ export async function join(organizationId: string, email: string, role: OrgRole)
 
 // An organization with its seeded owner replaced by one who has a password.
 export async function org(slug: string) {
-  const { organizationId } = await seed(env, { orgName: `Org ${slug}`, slug, ownerEmail: `first@${slug}.example`, ownerName: "First" });
+  const { organizationId } = await seed(env, { orgName: `Org ${slug}`, slug, ownerEmail: `first@${slug}.example`, ownerName: "First", region: "enam" });
   const owner = await join(organizationId, `owner@${slug}.example`, "owner");
   return { organizationId, owner };
 }

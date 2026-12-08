@@ -4,6 +4,7 @@ import { ensureDriversTeam } from "../core/drivers-team";
 import type { SeedInput } from "../core/ops-params";
 import { securityDb } from "../db/security/client";
 import { member, organization, user } from "../db/security/schema";
+import { orgFor } from "../do/client";
 import type { Env } from "../env";
 
 // Looks up before it writes, so a run that stopped half way is finished by running it again.
@@ -33,5 +34,6 @@ export async function seed(env: Env, input: SeedInput): Promise<{ userId: string
   if (!membership) await auth.api.addMember({ body: { userId, organizationId, role: "owner" } });
 
   await ensureDriversTeam(env, organizationId);
+  await orgFor(env, organizationId, input.region).listDrivers(organizationId);
   return { userId, organizationId };
 }

@@ -22,7 +22,7 @@ async function join(organizationId: string, email: string, role: OrgRole) {
 }
 
 async function org(slug: string) {
-  const { organizationId } = await seed(env, { orgName: `Org ${slug}`, slug, ownerEmail: `first@${slug}.example`, ownerName: "First" });
+  const { organizationId } = await seed(env, { orgName: `Org ${slug}`, slug, ownerEmail: `first@${slug}.example`, ownerName: "First", region: "enam" });
   const owner = await join(organizationId, `owner@${slug}.example`, "owner");
   const driver = await join(organizationId, `driver@${slug}.example`, "driver");
   return { organizationId, owner, driver };

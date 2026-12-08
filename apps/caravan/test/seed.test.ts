@@ -12,7 +12,7 @@ import { applyMigrations } from "./migrate";
 beforeAll(applyMigrations);
 
 const db = () => securityDb(env);
-const input = (slug: string) => ({ orgName: `Org ${slug}`, slug, ownerEmail: `Owner@${slug}.example`, ownerName: "Olive Owner" });
+const input = (slug: string) => ({ orgName: `Org ${slug}`, slug, ownerEmail: `Owner@${slug}.example`, ownerName: "Olive Owner", region: "enam" as const });
 const teamsOf = (organizationId: string) => db().select().from(team).where(eq(team.organizationId, organizationId));
 const membersOf = (organizationId: string) => db().select().from(member).where(eq(member.organizationId, organizationId));
 const PASSWORD = ["correct", "horse", "battery", "1"].join("-");
@@ -29,6 +29,20 @@ describe("first-owner setup", () => {
     expect(people[0].role).toBe("user");
     expect((await membersOf(first.organizationId)).map((m) => m.role)).toEqual(["owner"]);
     expect((await teamsOf(first.organizationId)).map((t) => t.name)).toEqual(["Drivers"]);
+  });
+
+  it("creates the organization's store in the region asked for", async () => {
+    const hints: unknown[] = [];
+    const ORG = {
+      idFromName: (name: string) => env.ORG.idFromName(name),
+      get: (id: DurableObjectId, options?: DurableObjectNamespaceGetDurableObjectOptions) => {
+        hints.push(options?.locationHint);
+        return env.ORG.get(id, options);
+      },
+    } as unknown as typeof env.ORG;
+    await seed({ ...env, ORG }, { ...input("placed"), region: "apac" });
+    // Only the first lookup of a store decides where it lives.
+    expect(hints[0]).toBe("apac");
   });
 
   it("finishes a run that stopped half way", async () => {
@@ -135,5 +149,8 @@ describe("setup job input", () => {
     expect(opsParamsSchema.safeParse({ op: "seed", input: { ...input("ok"), ownerEmail: "nope" } }).success).toBe(false);
     expect(opsParamsSchema.safeParse({ op: "seed", input: { ...input("ok"), slug: "Has Space" } }).success).toBe(false);
     expect(opsParamsSchema.safeParse({ op: "drop-everything" }).success).toBe(false);
+    // No default: a store cannot be moved, so the operator always chooses.
+    expect(opsParamsSchema.safeParse({ op: "seed", input: { ...input("ok"), region: undefined } }).success).toBe(false);
+    expect(opsParamsSchema.safeParse({ op: "seed", input: { ...input("ok"), region: "mars" } }).success).toBe(false);
   });
 });

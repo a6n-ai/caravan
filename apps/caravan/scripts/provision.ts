@@ -15,7 +15,8 @@ if (!process.argv.includes("--apply")) {
 const list = () => wranglerJson<{ name: string; uuid: string }[]>(["d1", "list"]);
 for (const name of missing(names, list().map((d) => d.name))) {
   console.log(`create D1 ${name}`);
-  wrangler(["d1", "create", name]);
+  // Fixed for the life of the database; without it the database lands near whoever runs this.
+  wrangler(["d1", "create", name, "--location", "enam"]);
 }
 const after = list();
 for (const db of desired) {

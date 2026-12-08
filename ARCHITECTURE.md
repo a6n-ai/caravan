@@ -10,6 +10,9 @@ One Worker serves the screens and the API.
 | Workflow `caravan-ops` (`OPS`) | Operator jobs: creating an organization |
 | Rate limit `API_LIMIT` | Requests per API key |
 
+Each organization's store is placed once, in the `region` given when the organization is created.
+`caravan-db` is shared by all of them and lives in eastern North America.
+
 ## Layers
 
 `shared` < `core` < `do` < `services` < `jobs`, in `apps/caravan/src`.

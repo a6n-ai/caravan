@@ -15,7 +15,7 @@ const PASSWORD = ["correct", "horse", "battery", "1"].join("-");
 const me = (secret?: string) => SELF.fetch(`${ORIGIN}/api/v1/me`, secret ? { headers: { authorization: `Bearer ${secret}` } } : {});
 
 async function org(slug: string) {
-  const { organizationId, userId } = await seed(env, { orgName: `Org ${slug}`, slug, ownerEmail: `owner@${slug}.example`, ownerName: "Owner" });
+  const { organizationId, userId } = await seed(env, { orgName: `Org ${slug}`, slug, ownerEmail: `owner@${slug}.example`, ownerName: "Owner", region: "enam" });
   const owner: Principal = { organizationId, userId, roles: ["owner"] };
   return { organizationId, owner };
 }

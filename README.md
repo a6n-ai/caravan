@@ -21,7 +21,7 @@ Create an organization while `pnpm dev` runs:
 ```sh
 cd apps/caravan
 pnpm exec wrangler workflows trigger caravan-ops --local --port 3100 \
-  '{"op":"seed","input":{"orgName":"Demo","slug":"demo","ownerEmail":"owner@demo.example","ownerName":"Owner"}}'
+  '{"op":"seed","input":{"orgName":"Demo","slug":"demo","ownerEmail":"owner@demo.example","ownerName":"Owner","region":"enam"}}'
 ```
 
 Then use "Forgot your password" with that address. Local mail stays on your machine:

@@ -5,6 +5,8 @@ export const seedInputSchema = z.object({
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   ownerEmail: z.email(),
   ownerName: z.string().trim().min(1),
+  // Where the organization's store lives, for good. Required, so nobody gets a region by accident.
+  region: z.enum(["wnam", "enam", "weur", "eeur", "apac", "oc", "me"]),
 });
 export type SeedInput = z.output<typeof seedInputSchema>;
 

@@ -1,0 +1,115 @@
+import { env } from "cloudflare:test";
+import { eq } from "drizzle-orm";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { memoryMail, pickMailer } from "../src/auth/mailers";
+import { requireSession } from "../src/auth/session";
+import { securityDb } from "../src/db/security/client";
+import { user } from "../src/db/security/schema";
+import type { Env } from "../src/env";
+import { applyMigrations } from "./migrate";
+import { insertUser, post, signIn } from "./console-helpers";
+
+beforeAll(applyMigrations);
+
+const byEmail = (email: string) => securityDb(env).select().from(user).where(eq(user.email, email));
+const mailTo = (email: string) => memoryMail.filter((m) => m.to === email);
+// Test-only values, assembled so no scanner reads them as real credentials.
+const PASSWORD = ["correct", "horse", "battery", "1"].join("-");
+
+describe("invite-only password sign-in", () => {
+  it("refuses sign-up and creates no user", async () => {
+    const res = await post("/sign-up/email", { email: "newbie@example.com", password: PASSWORD, name: "New" });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(await byEmail("newbie@example.com")).toHaveLength(0);
+  });
+
+  it("signs in with a password and gives a session", async () => {
+    const id = await insertUser("pw@example.com", PASSWORD);
+    const headers = await signIn("pw@example.com", PASSWORD);
+    expect((await requireSession(env, headers)).userId).toBe(id);
+  });
+
+  it("refuses a request with no session", async () => {
+    await expect(requireSession(env, new Headers())).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("lets a person with no password set one by mail, and marks the address verified", async () => {
+    await insertUser("invitee@example.com");
+    const asked = await post("/request-password-reset", { email: "invitee@example.com", redirectTo: "/somewhere-else" });
+    expect(asked.status).toBe(200);
+    await expect.poll(() => mailTo("invitee@example.com")).toHaveLength(1);
+
+    const url = new URL(mailTo("invitee@example.com")[0].url);
+    // The link lands on our reset page, whatever the caller asked for.
+    expect(url.searchParams.get("callbackURL")).toBe("/reset-password");
+    const token = url.pathname.split("/").pop()!;
+    expect((await post("/reset-password", { token, newPassword: PASSWORD })).status).toBe(200);
+
+    expect((await byEmail("invitee@example.com"))[0].emailVerified).toBe(true);
+    await signIn("invitee@example.com", PASSWORD);
+  });
+
+  it("answers an unknown address like a known one and mails nothing", async () => {
+    const res = await post("/request-password-reset", { email: "nobody@example.com" });
+    expect(res.status).toBe(200);
+    expect(mailTo("nobody@example.com")).toHaveLength(0);
+  });
+
+  it("refuses the eleventh sign-in attempt from one address on the network", async () => {
+    const ip = { "cf-connecting-ip": "203.0.113.7" };
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i++) statuses.push((await post("/sign-in/email", { email: `guess${i}@example.com`, password: PASSWORD }, ip)).status);
+    expect(statuses.slice(0, 10)).not.toContain(429);
+    expect(statuses[10]).toBe(429);
+  });
+
+  it("caps reset mail to one person even when the sender keeps changing network address", async () => {
+    await insertUser("bombed@example.com");
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++) statuses.push((await post("/request-password-reset", { email: " Bombed@Example.com " })).status);
+    expect(statuses.slice(0, 5)).not.toContain(429);
+    expect(statuses[5]).toBe(429);
+  });
+});
+
+describe("system mail", () => {
+  const relayEnv = (send: Env["RELAY"]["send"]) => ({ ...env, MAILER: "relay", RELAY: { send }, RELAY_API_KEY: ["test", "key"].join("-") }) as Env;
+  const url = "https://dispatch.a6n.ai/api/auth/reset-password/TOKEN123?callbackURL=%2Freset-password";
+
+  it("sends through Relay as transactional mail with a repeat-safe key", async () => {
+    const send = vi.fn(async () => ({}));
+    await pickMailer(relayEnv(send)).reset("a@example.com", { url });
+    await pickMailer(relayEnv(send)).reset("a@example.com", { url });
+    const [apiKey, input] = send.mock.calls[0] as unknown as Parameters<Env["RELAY"]["send"]>;
+    expect(apiKey).toBe("test-key");
+    expect(input).toMatchObject({ stream: "transactional", to: "a@example.com" });
+    expect(input.subject.length).toBeGreaterThan(0);
+    expect(input.text).toContain(url);
+    expect(input.html).toContain("TOKEN123");
+    // The key is stored by Relay, so it must not carry the link's secret.
+    expect(input.idempotencyKey).not.toContain("TOKEN123");
+    expect(send.mock.calls[1]).toEqual(send.mock.calls[0]);
+  });
+
+  it("keeps an organization name from adding markup or mail headers", async () => {
+    const send = vi.fn(async () => ({}));
+    await pickMailer(relayEnv(send)).invite("a@example.com", { url, orgName: 'Acme <a href="https://evil">x</a>\r\nBcc: b@c.d', role: "driver" });
+    const [, input] = send.mock.calls[0] as unknown as Parameters<Env["RELAY"]["send"]>;
+    expect(input.html).not.toContain('<a href="https://evil"');
+    expect(input.subject).not.toMatch(/[\r\n]/);
+  });
+
+  it("never writes the link to the log", async () => {
+    const lines: string[] = [];
+    for (const level of ["log", "info", "warn", "error"] as const) vi.spyOn(console, level).mockImplementation((...a) => void lines.push(a.join(" ")));
+    await pickMailer({ ...env, MAILER: "console" } as Env).reset("person@example.com", { url });
+    vi.restoreAllMocks();
+    expect(lines.join("\n")).not.toContain("TOKEN123");
+    expect(lines.join("\n")).not.toContain("person@example.com");
+  });
+
+  it("refuses to start sending when no mailer is chosen", () => {
+    expect(() => pickMailer({ ...env, MAILER: undefined } as unknown as Env)).toThrow("mailer");
+    expect(() => pickMailer({ ...env, MAILER: "toString" } as unknown as Env)).toThrow("mailer");
+  });
+});

@@ -1,5 +1,7 @@
 import handler from "@tanstack/react-start/server-entry";
 
+export { OpsWorkflow } from "./jobs/ops-workflow";
+
 const SECURITY_HEADERS: Record<string, string> = {
   "content-security-policy": "frame-ancestors 'self'",
   "x-frame-options": "SAMEORIGIN",

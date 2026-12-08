@@ -13,5 +13,6 @@
     // Placeholder id: the database is created on the first deploy, with the owner's yes.
     { "binding": "SECURITY_DB", "database_name": "dispatch-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle/security" }
   ],
-  "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }]
+  "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
+  "workflows": [{ "name": "dispatch-ops", "binding": "OPS", "class_name": "OpsWorkflow" }]
 }

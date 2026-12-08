@@ -9,8 +9,10 @@ import { securityDb } from "../db/security/client";
 import * as schema from "../db/security/schema";
 import type { Env } from "../env";
 import { newId } from "../shared/ids";
+import { organizationHooks } from "./hooks/org";
 import { deviceFor, issuePass, KNOWN_COOKIE, knownCookieOptions } from "./known-device";
 import { pickMailer } from "./mailers";
+import { orgAc, orgRoles } from "./permissions";
 import { customRules, emailWithinCap } from "./rate-limit";
 
 const ID_PREFIX: Record<string, string> = {
@@ -94,6 +96,9 @@ export function createAuth(env: Env) {
     plugins: [
       admin(),
       organizationPlugin({
+        ac: orgAc,
+        roles: orgRoles,
+        organizationHooks: organizationHooks(env),
         // Organizations come from the seed only.
         allowUserToCreateOrganization: false,
         teams: { enabled: true, defaultTeam: { enabled: false } },

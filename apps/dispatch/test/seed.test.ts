@@ -1,0 +1,136 @@
+import { env } from "cloudflare:test";
+import { and, eq } from "drizzle-orm";
+import { beforeAll, describe, expect, it } from "vitest";
+import { createAuth } from "../src/auth";
+import { opsParamsSchema } from "../src/core/ops-params";
+import { securityDb } from "../src/db/security/client";
+import { account, member, organization, team, user } from "../src/db/security/schema";
+import { seed } from "../src/services/seed";
+import { insertUser, post, signIn } from "./console-helpers";
+import { applyMigrations } from "./migrate";
+
+beforeAll(applyMigrations);
+
+const db = () => securityDb(env);
+const input = (slug: string) => ({ orgName: `Org ${slug}`, slug, ownerEmail: `Owner@${slug}.example`, ownerName: "Olive Owner" });
+const teamsOf = (organizationId: string) => db().select().from(team).where(eq(team.organizationId, organizationId));
+const membersOf = (organizationId: string) => db().select().from(member).where(eq(member.organizationId, organizationId));
+const PASSWORD = ["correct", "horse", "battery", "1"].join("-");
+
+describe("first-owner setup", () => {
+  it("creates one owner, one organization and one Drivers team, however often it runs", async () => {
+    const first = await seed(env, input("twice"));
+    const second = await seed(env, input("twice"));
+    expect(second).toEqual(first);
+    expect(await db().select().from(organization).where(eq(organization.slug, "twice"))).toHaveLength(1);
+    const people = await db().select().from(user).where(eq(user.email, "owner@twice.example"));
+    expect(people).toHaveLength(1);
+    // A client's owner never gets platform-wide power.
+    expect(people[0].role).toBe("user");
+    expect((await membersOf(first.organizationId)).map((m) => m.role)).toEqual(["owner"]);
+    expect((await teamsOf(first.organizationId)).map((t) => t.name)).toEqual(["Drivers"]);
+  });
+
+  it("finishes a run that stopped half way", async () => {
+    const done = await seed(env, input("half"));
+    await db().delete(member).where(eq(member.organizationId, done.organizationId));
+    await db().delete(team).where(eq(team.organizationId, done.organizationId));
+    await seed(env, input("half"));
+    expect((await membersOf(done.organizationId)).map((m) => m.role)).toEqual(["owner"]);
+    expect(await teamsOf(done.organizationId)).toHaveLength(1);
+  });
+
+  it("refuses to add a second owner to an organization that already has one", async () => {
+    const done = await seed(env, input("taken"));
+    await expect(seed(env, { ...input("taken"), ownerEmail: "someone@else.example" })).rejects.toThrow("already has");
+    expect(await membersOf(done.organizationId)).toHaveLength(1);
+    expect(await db().select().from(user).where(eq(user.email, "someone@else.example"))).toHaveLength(0);
+  });
+
+  it("gives a new organization its Drivers team without the seed's help", async () => {
+    const userId = await insertUser("direct@example.com");
+    const created = await createAuth(env).api.createOrganization({ body: { name: "Direct", slug: "direct", userId } });
+    expect((await teamsOf(created!.id)).map((t) => t.name)).toEqual(["Drivers"]);
+  });
+
+  it("lets nobody create an organization over the web", async () => {
+    await insertUser("wants@example.com", PASSWORD);
+    const cookie = (await signIn("wants@example.com", PASSWORD)).get("cookie")!;
+    const res = await post("/organization/create", { name: "Mine", slug: "mine" }, { cookie });
+    expect(res.status).toBe(403);
+    expect(await db().select().from(organization).where(eq(organization.slug, "mine"))).toHaveLength(0);
+  });
+});
+
+describe("the Drivers team stays", () => {
+  async function ownerOf(slug: string) {
+    const done = await seed(env, input(slug));
+    const email = `owner@${slug}.example`;
+    const hash = await (await createAuth(env).$context).password.hash(PASSWORD);
+    await db().insert(account).values({ userId: done.userId, accountId: done.userId, providerId: "credential", password: hash });
+    const cookie = (await signIn(email, PASSWORD)).get("cookie")!;
+    const [drivers] = await db()
+      .select()
+      .from(team)
+      .where(and(eq(team.organizationId, done.organizationId), eq(team.name, "Drivers")));
+    return { ...done, cookie, driversId: drivers.id };
+  }
+
+  it("cannot be renamed, removed or doubled, and no other team can take its name", async () => {
+    const { organizationId, cookie, driversId } = await ownerOf("guard");
+    const as = (path: string, body: object) => post(path, body, { cookie });
+    // A second team first: Better Auth refuses removing the only team by itself, which would prove nothing.
+    const other = await as("/organization/create-team", { name: "Kitchen", organizationId });
+    expect(other.status).toBe(200);
+    const { id } = (await other.json()) as { id: string };
+
+    expect((await as("/organization/update-team", { teamId: driversId, data: { name: "Riders", organizationId } })).status).toBe(403);
+    expect((await as("/organization/remove-team", { teamId: driversId, organizationId })).status).toBe(403);
+    expect((await as("/organization/create-team", { name: " drivers ", organizationId })).status).toBe(403);
+    expect((await as("/organization/update-team", { teamId: id, data: { name: "DRIVERS", organizationId } })).status).toBe(403);
+    expect((await teamsOf(organizationId)).map((t) => t.name).sort()).toEqual(["Drivers", "Kitchen"]);
+  });
+});
+
+describe("roles hold over the web too", () => {
+  async function person(organizationId: string, email: string, role: "admin" | "dispatcher" | "driver") {
+    const userId = await insertUser(email, PASSWORD);
+    const added = await createAuth(env).api.addMember({ body: { userId, organizationId, role } });
+    return { memberId: added!.id, cookie: (await signIn(email, PASSWORD)).get("cookie")! };
+  }
+
+  it("lets an admin give every role but owner, and never touch an owner", async () => {
+    const { organizationId, userId } = await seed(env, input("web"));
+    const [ownerRow] = await db().select().from(member).where(eq(member.userId, userId));
+    const boss = await person(organizationId, "admin@web.example", "admin");
+    const rider = await person(organizationId, "rider@web.example", "driver");
+    const as = (path: string, body: object) => post(path, { organizationId, ...body }, { cookie: boss.cookie });
+
+    expect((await as("/organization/update-member-role", { memberId: rider.memberId, role: "dispatcher" })).status).toBe(200);
+    expect((await as("/organization/update-member-role", { memberId: rider.memberId, role: "owner" })).status).toBeGreaterThanOrEqual(400);
+    expect((await as("/organization/update-member-role", { memberId: ownerRow.id, role: "driver" })).status).toBeGreaterThanOrEqual(400);
+    expect((await as("/organization/remove-member", { memberIdOrEmail: ownerRow.id })).status).toBeGreaterThanOrEqual(400);
+    expect((await membersOf(organizationId)).map((m) => m.role).sort()).toEqual(["admin", "dispatcher", "owner"]);
+  });
+
+  it("gives a dispatcher no say over people or teams", async () => {
+    const { organizationId } = await seed(env, input("quiet"));
+    const planner = await person(organizationId, "planner@quiet.example", "dispatcher");
+    const rider = await person(organizationId, "rider@quiet.example", "driver");
+    const as = (path: string, body: object) => post(path, { organizationId, ...body }, { cookie: planner.cookie });
+
+    expect((await as("/organization/update-member-role", { memberId: rider.memberId, role: "admin" })).status).toBeGreaterThanOrEqual(400);
+    expect((await as("/organization/create-team", { name: "Mine" })).status).toBeGreaterThanOrEqual(400);
+    expect((await as("/organization/remove-member", { memberIdOrEmail: rider.memberId })).status).toBeGreaterThanOrEqual(400);
+    expect(await membersOf(organizationId)).toHaveLength(3);
+  });
+});
+
+describe("setup job input", () => {
+  it("accepts a complete request and refuses a bad one", () => {
+    expect(opsParamsSchema.safeParse({ op: "seed", input: input("ok") }).success).toBe(true);
+    expect(opsParamsSchema.safeParse({ op: "seed", input: { ...input("ok"), ownerEmail: "nope" } }).success).toBe(false);
+    expect(opsParamsSchema.safeParse({ op: "seed", input: { ...input("ok"), slug: "Has Space" } }).success).toBe(false);
+    expect(opsParamsSchema.safeParse({ op: "drop-everything" }).success).toBe(false);
+  });
+});

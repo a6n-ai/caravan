@@ -14,5 +14,7 @@
     { "binding": "SECURITY_DB", "database_name": "caravan-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle/security" }
   ],
   "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
+  "durable_objects": { "bindings": [{ "name": "ORG", "class_name": "OrgDO" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OrgDO"] }],
   "workflows": [{ "name": "caravan-ops", "binding": "OPS", "class_name": "OpsWorkflow" }]
 }

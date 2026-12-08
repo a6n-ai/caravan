@@ -1,5 +1,6 @@
 import handler from "@tanstack/react-start/server-entry";
 
+export { OrgDO } from "./do/org-do";
 export { OpsWorkflow } from "./jobs/ops-workflow";
 
 const SECURITY_HEADERS: Record<string, string> = {

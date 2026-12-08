@@ -9,6 +9,7 @@ import { securityDb } from "../db/security/client";
 import { invitation, member, user } from "../db/security/schema";
 import type { Env } from "../env";
 import { allows, canAssign } from "../shared/permissions";
+import { deactivateDriver } from "./drivers";
 import { parseRoles, type OrgRole } from "../shared/roles";
 import type { Principal } from "./principal";
 
@@ -22,14 +23,17 @@ async function authCall<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-// The one place Drivers team membership follows a role. Removing a member clears it inside Better Auth.
-async function syncDriversTeam(env: Env, organizationId: string, userId: string, role: OrgRole): Promise<void> {
+// The one place everything about being a driver follows the role. A role of null means they have left.
+async function followRole(env: Env, organizationId: string, userId: string, role: OrgRole | null): Promise<void> {
   // The context type is narrower per plugin set than the helper declares; it is the same object.
   const context = (await createAuth(env).$context) as unknown as Parameters<typeof getOrgAdapter>[0];
   const teams = getOrgAdapter(context, { teams: { enabled: true } });
   const teamId = await ensureDriversTeam(env, organizationId);
   if (role === "driver") await teams.findOrCreateTeamMember({ teamId, userId });
-  else await teams.removeTeamMember({ teamId, userId });
+  else {
+    await teams.removeTeamMember({ teamId, userId });
+    await deactivateDriver(env, organizationId, userId);
+  }
 }
 
 // Another organization's row is a 404, the same as a missing one.
@@ -78,18 +82,19 @@ export async function acceptInvite(env: Env, headers: Headers, invitationId: str
   if (!row) throw new NotFoundError();
   await authCall(() => createAuth(env).api.acceptInvitation({ headers, body: { invitationId } }));
   const [role] = parseRoles(row.role);
-  await syncDriversTeam(env, row.organizationId, userId, role);
+  await followRole(env, row.organizationId, userId, role);
 }
 
 export async function changeRole(env: Env, p: Principal, headers: Headers, memberId: string, role: OrgRole): Promise<void> {
   const target = await ownMember(env, p, memberId);
   assertMay(p, "member", "update", role, ...target.roles);
   await authCall(() => createAuth(env).api.updateMemberRole({ headers, body: { memberId, role, organizationId: p.organizationId } }));
-  await syncDriversTeam(env, p.organizationId, target.userId, role);
+  await followRole(env, p.organizationId, target.userId, role);
 }
 
 export async function removeMember(env: Env, p: Principal, headers: Headers, memberId: string): Promise<void> {
   const target = await ownMember(env, p, memberId);
   assertMay(p, "member", "delete", ...target.roles);
   await authCall(() => createAuth(env).api.removeMember({ headers, body: { memberIdOrEmail: memberId, organizationId: p.organizationId } }));
+  await followRole(env, p.organizationId, target.userId, null);
 }

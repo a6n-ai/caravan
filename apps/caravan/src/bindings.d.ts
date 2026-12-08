@@ -2,6 +2,7 @@
 declare namespace Cloudflare {
   interface Env {
     SECURITY_DB: D1Database;
+    ORG: DurableObjectNamespace<import("./do/org-do").OrgDO>;
     /** Relay's RelayRpc entrypoint, as far as this app calls it. */
     RELAY: {
       send(

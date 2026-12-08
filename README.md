@@ -55,7 +55,8 @@ const result = await caravan.putStops([{ externalId, date, revision, name, addre
 
 - `externalId` is your id for the stop. `revision` is your change number: raise it on every change.
 - No call throws. Send a change again until the result is `ok`. Repeats and late arrivals change nothing.
-- Read each item's result: `invalid` names the field that was refused.
+- Read each item's result. `invalid` names the field that was refused. `stale` means Caravan holds a change with
+  that revision or a higher one and kept it: for a removal, the stop is still there. Send it with a higher revision.
 
 ## Address lookup
 

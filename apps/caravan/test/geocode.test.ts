@@ -42,6 +42,14 @@ describe("address lookup", () => {
     expect(f.bodies[1]).not.toHaveProperty("Filter");
   });
 
+  it("keeps a long address within what AWS accepts, keeping its postal code", async () => {
+    const f = fake(match("PointAddress"));
+    await look(f, { ...address("Flat 12, ".repeat(22)), city: "Dubai", region: "Marina", postalCode: "00000" });
+    const text = f.bodies[0].QueryText as string;
+    expect(text.length).toBeLessThanOrEqual(200);
+    expect(text.endsWith(", Dubai, Marina, 00000")).toBe(true);
+  });
+
   it("tells no match apart from a failed call", async () => {
     expect((await look(fake({ ResultItems: [] }))).kind).toBe("not_found");
     expect((await look(fake({ __type: "ValidationException" }, 400))).kind).toBe("not_found");

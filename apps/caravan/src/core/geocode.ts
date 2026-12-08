@@ -7,6 +7,14 @@ export type Lookup = { kind: "found" | "doubtful"; lat: number; lng: number } | 
 type Geocoded = { ResultItems?: { Position?: number[]; PlaceType?: string; MatchScores?: { Overall?: number } }[] };
 
 const HOUSE = ["PointAddress", "InterpolatedAddress"];
+const LONGEST_QUERY = 200;
+
+// AWS refuses a longer query, which would read as "no such address". The line gives way, so the town and postal code stay.
+function queryText(a: Stop["address"]): string {
+  const place = [a.city, a.region, a.postalCode].filter(Boolean).join(", ");
+  const room = LONGEST_QUERY - (place ? place.length + 2 : 0);
+  return [a.line.slice(0, room), place].filter(Boolean).join(", ");
+}
 
 export const isDoubtful = (match: { score: number; placeType: string }): boolean => match.score < 0.9 || !HOUSE.includes(match.placeType);
 
@@ -22,7 +30,7 @@ export async function lookupAddress(env: Env, address: Stop["address"], fetcher?
     const out = await client.json<Geocoded>(`https://places.geo.${client.region}.amazonaws.com/v2/geocode`, {
       method: "POST",
       json: {
-        QueryText: [address.line, address.city, address.region, address.postalCode].filter(Boolean).join(", "),
+        QueryText: queryText(address),
         // The point is saved, which AWS only licenses for "Storage".
         IntendedUse: "Storage",
         MaxResults: 1,

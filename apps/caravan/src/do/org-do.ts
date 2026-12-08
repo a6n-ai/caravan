@@ -77,7 +77,9 @@ export class OrgDO extends DurableObject<Env> {
     const { externalId, revision } = input;
     const held = this.db.select().from(stop).where(eq(stop.externalId, externalId)).get();
     if (held && revision <= held.revision) {
-      return { externalId, result: revision === held.revision && !held.removed ? "unchanged" : "stale" };
+      // Only a true repeat is "unchanged": different data under a used revision was not accepted, and must say so.
+      const repeat = revision === held.revision && !held.removed && JSON.stringify(held.data) === JSON.stringify(input);
+      return { externalId, result: repeat ? "unchanged" : "stale" };
     }
     const key = addressKey(input.address);
     const now = new Date();

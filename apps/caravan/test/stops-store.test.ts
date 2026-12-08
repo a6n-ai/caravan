@@ -28,6 +28,13 @@ describe("stop store", () => {
     expect(await s.list()).toHaveLength(1);
   });
 
+  it("never answers \"unchanged\" to a change that reuses a revision", async () => {
+    const s = store("org_reuse");
+    await s.put(base);
+    expect(await s.put(stop({ address: { ...base.address, line: "99 Other St" } }))).toEqual(["stale"]);
+    expect((await s.list())[0].address.line).toBe("1 Main St");
+  });
+
   it("ignores an older change that arrives late", async () => {
     const s = store("org_old");
     await s.put(stop({ revision: 3, name: "New" }));

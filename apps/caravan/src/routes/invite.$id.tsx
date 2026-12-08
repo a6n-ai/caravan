@@ -1,7 +1,8 @@
+import { AuthButton, AuthForm, authLink } from "@foundry/console/auth-card";
 import { FormError } from "@foundry/console/form-error";
-import { Button, buttonVariants } from "@foundry/ui/button";
+import { buttonVariants } from "@foundry/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AuthCard, QUIET_LINK } from "../components/auth-card";
+import { AuthCard } from "../components/auth-card";
 import { signOut } from "../components/lib/auth-fetch";
 import { useSubmit } from "../components/lib/use-submit";
 import { ROLE_LABEL } from "../components/role-select";
@@ -27,10 +28,10 @@ function Invite() {
   if (!email)
     return (
       <AuthCard title="You are invited" description="Sign in with the address this invite was sent to.">
-        <Link to="/sign-in" search={{ redirect: `/invite/${id}` }} className={buttonVariants()}>
+        <Link to="/sign-in" search={{ redirect: `/invite/${id}` }} className={buttonVariants({ size: "lg", className: "h-11 w-full text-base" })}>
           Sign in
         </Link>
-        <Link to="/forgot-password" className={QUIET_LINK}>
+        <Link to="/forgot-password" className={authLink}>
           First time here? Set your password
         </Link>
       </AuthCard>
@@ -39,8 +40,8 @@ function Invite() {
   if (!invite)
     return (
       <AuthCard title="This invite cannot be used" description={`It is not for ${email}, or it is no longer open.`}>
-        <Button onClick={() => void signOut()}>Sign in with another address</Button>
-        <Link to="/" className={QUIET_LINK}>
+        <AuthButton onClick={() => void signOut()}>Sign in with another address</AuthButton>
+        <Link to="/" className={authLink}>
           Continue as {email}
         </Link>
       </AuthCard>
@@ -48,12 +49,12 @@ function Invite() {
 
   return (
     <AuthCard title={`Join ${invite.organizationName}`} description={invite.role ? `You are invited as ${ROLE_LABEL[invite.role].toLowerCase()}.` : undefined}>
-      <form method="post" onSubmit={onSubmit} className="grid gap-3">
+      <AuthForm method="post" onSubmit={onSubmit}>
         <FormError error={error} />
-        <Button type="submit" disabled={pending}>
+        <AuthButton type="submit" disabled={pending}>
           Accept invite
-        </Button>
-      </form>
+        </AuthButton>
+      </AuthForm>
     </AuthCard>
   );
 }

@@ -1,32 +1,20 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
+import { OrgSwitcher } from "@foundry/console/org-switcher";
 import { toast } from "@foundry/ui/toast";
 import { switchOrganizationFn } from "../console/shell.fns";
 import type { Shell } from "../shared/console";
 import { errorText } from "./lib/error-text";
+import { ROLE_LABEL } from "./role-select";
 
-export function OrgSwitcher({ shell }: { shell: Shell }) {
-  const current = shell.organization;
-  if (shell.organizations.length < 2 && current) return <span className="truncate px-2 py-1 text-sm font-semibold">{current.name}</span>;
-  async function open(organizationId: string) {
-    try {
-      await switchOrganizationFn({ data: { organizationId } });
-      window.location.assign("/");
-    } catch (err) {
-      toast.error(errorText(err));
-    }
+export async function openOrganization(organizationId: string): Promise<void> {
+  try {
+    await switchOrganizationFn({ data: { organizationId } });
+    window.location.assign("/");
+  } catch (err) {
+    toast.error(errorText(err));
   }
-  return (
-    <Select value={current?.id ?? ""} onValueChange={(id) => void open(id)}>
-      <SelectTrigger aria-label="Organization" className="w-full">
-        <SelectValue>{current?.name ?? "Choose an organization"}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {shell.organizations.map((o) => (
-          <SelectItem key={o.id} value={o.id}>
-            {o.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
+}
+
+export function ShellOrgSwitcher({ shell }: { shell: Shell }) {
+  const role = shell.roles[0];
+  return <OrgSwitcher activeId={shell.organization?.id} organizations={shell.organizations} role={role && ROLE_LABEL[role]} onSelect={(id) => void openOrganization(id)} />;
 }

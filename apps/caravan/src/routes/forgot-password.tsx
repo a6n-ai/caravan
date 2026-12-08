@@ -1,9 +1,8 @@
+import { AuthButton, AuthField, AuthForm, authLink } from "@foundry/console/auth-card";
 import { FormError } from "@foundry/console/form-error";
-import { Button } from "@foundry/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { AuthCard, QUIET_LINK } from "../components/auth-card";
-import { Field } from "../components/field";
+import { AuthCard } from "../components/auth-card";
 import { authPost } from "../components/lib/auth-fetch";
 import { useSubmit } from "../components/lib/use-submit";
 
@@ -19,15 +18,15 @@ function ForgotPassword() {
   return (
     <AuthCard title="Set your password" description={sent ? "If that address has an account, a link is on its way. It works for one hour." : "We will email you a link."}>
       {sent ? null : (
-        <form method="post" onSubmit={onSubmit} className="grid gap-3">
-          <Field label="Email" name="email" type="email" autoComplete="email" required />
+        <AuthForm method="post" onSubmit={onSubmit}>
+          <AuthField label="Email" name="email" type="email" autoComplete="email" required />
           <FormError error={error} />
-          <Button type="submit" disabled={pending}>
+          <AuthButton type="submit" disabled={pending}>
             Email me a link
-          </Button>
-        </form>
+          </AuthButton>
+        </AuthForm>
       )}
-      <Link to="/sign-in" className={QUIET_LINK}>
+      <Link to="/sign-in" className={authLink}>
         Back to sign in
       </Link>
     </AuthCard>

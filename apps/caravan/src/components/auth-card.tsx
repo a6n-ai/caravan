@@ -1,20 +1,21 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@foundry/ui/card";
+import { AuthCard as Page, AuthText } from "@foundry/console/auth-card";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-export const QUIET_LINK = "text-sm text-muted-foreground underline-offset-4 hover:underline";
-
-export function AuthCard({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
+function CaravanMark() {
   return (
-    <main className="flex min-h-svh items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>
-            <h1>{title}</h1>
-          </CardTitle>
-          {description ? <CardDescription>{description}</CardDescription> : null}
-        </CardHeader>
-        <CardContent className="grid gap-3">{children}</CardContent>
-      </Card>
-    </main>
+    <Link to="/" aria-label="Caravan home" className="flex items-center gap-2 text-base font-semibold tracking-tight">
+      <span aria-hidden="true" className="size-4 rounded-full bg-foreground" />
+      Caravan
+    </Link>
+  );
+}
+
+export function AuthCard({ title, description, footer, children }: { title: string; description?: string; footer?: string; children?: ReactNode }) {
+  return (
+    <Page brand={<CaravanMark />} title={title} footer={footer}>
+      {description ? <AuthText>{description}</AuthText> : null}
+      {children}
+    </Page>
   );
 }

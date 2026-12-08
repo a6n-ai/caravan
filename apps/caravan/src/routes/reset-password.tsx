@@ -1,8 +1,7 @@
+import { AuthButton, AuthField, AuthForm, authLink } from "@foundry/console/auth-card";
 import { FormError } from "@foundry/console/form-error";
-import { Button } from "@foundry/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AuthCard, QUIET_LINK } from "../components/auth-card";
-import { Field } from "../components/field";
+import { AuthCard } from "../components/auth-card";
 import { authPost } from "../components/lib/auth-fetch";
 import { useSubmit } from "../components/lib/use-submit";
 
@@ -21,15 +20,15 @@ function ResetPassword() {
   return (
     <AuthCard title="Choose a password" description={token ? "At least 8 characters." : "This link has expired or was already used."}>
       {token ? (
-        <form method="post" onSubmit={onSubmit} className="grid gap-3">
-          <Field label="New password" name="password" type="password" autoComplete="new-password" minLength={8} required />
+        <AuthForm method="post" onSubmit={onSubmit}>
+          <AuthField label="New password" name="password" type="password" autoComplete="new-password" minLength={8} required />
           <FormError error={error} />
-          <Button type="submit" disabled={pending}>
+          <AuthButton type="submit" disabled={pending}>
             Save password
-          </Button>
-        </form>
+          </AuthButton>
+        </AuthForm>
       ) : (
-        <Link to="/forgot-password" className={QUIET_LINK}>
+        <Link to="/forgot-password" className={authLink}>
           Send me a new link
         </Link>
       )}

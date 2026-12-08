@@ -1,5 +1,8 @@
+import { themeBootScript } from "@foundry/console/theme";
+import { InlineScript } from "@foundry/ui/inline-script";
 import { Toaster } from "@foundry/ui/toast";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { THEME_KEY } from "../shared/theme";
 import styles from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -12,11 +15,12 @@ export const Route = createRootRoute({
 
 function Root() {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <InlineScript html={themeBootScript(THEME_KEY)} />
         <HeadContent />
       </head>
-      <body>
+      <body className="admin-ui">
         <Outlet />
         <Toaster />
         <Scripts />

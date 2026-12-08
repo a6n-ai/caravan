@@ -133,7 +133,7 @@
   --page: #ffffff;
 }
 
-/* Dark is the default (src/lib/theme.ts). Vercel monochrome, the same tokens as relay (apps/relay/src/styles.css):
+/* Dark is the default (themeBootScript in routes/__root.tsx). Vercel monochrome, the same tokens as relay (apps/relay/src/styles.css):
    colour only carries meaning (blue links and focus, green, amber, red). Repeated on .admin-ui, which the light block sets. */
 .dark,
 .dark .admin-ui {

@@ -1,12 +1,13 @@
 import { AppShell } from "@foundry/console/app-shell";
 import { ConsoleRouterProvider } from "@foundry/console/router";
-import { Button } from "@foundry/ui/button";
+import { UserMenu } from "@foundry/console/user-menu";
 import { Outlet } from "@tanstack/react-router";
 import { KeyRound, Truck, Users } from "lucide-react";
 import type { Shell } from "../shared/console";
 import { pagesFor, type ConsolePath } from "../shared/pages";
+import { THEME_KEY } from "../shared/theme";
 import { signOut } from "./lib/auth-fetch";
-import { OrgSwitcher } from "./org-switcher";
+import { ShellOrgSwitcher } from "./org-switcher";
 import { tanstackConsoleRouter } from "./router-adapter";
 
 const ICONS: Record<ConsolePath, typeof Truck> = { "/drivers": Truck, "/members": Users, "/api-keys": KeyRound };
@@ -17,14 +18,9 @@ export function ConsoleLayout({ shell }: { shell: Shell }) {
     <ConsoleRouterProvider router={tanstackConsoleRouter}>
       <AppShell
         appName="Caravan"
-        brand={<OrgSwitcher shell={shell} />}
+        brand={<ShellOrgSwitcher shell={shell} />}
         nav={nav}
-        user={shell.user}
-        userMenu={
-          <Button variant="ghost" onClick={() => void signOut()}>
-            Sign out
-          </Button>
-        }
+        userMenu={<UserMenu email={shell.user.email} name={shell.user.name} themeKey={THEME_KEY} onSignOut={() => void signOut()} />}
       >
         <Outlet />
       </AppShell>

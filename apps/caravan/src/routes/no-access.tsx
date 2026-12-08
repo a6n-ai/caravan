@@ -1,8 +1,8 @@
-import { Button } from "@foundry/ui/button";
+import { AuthButton } from "@foundry/console/auth-card";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AuthCard } from "../components/auth-card";
 import { signOut } from "../components/lib/auth-fetch";
-import { OrgSwitcher } from "../components/org-switcher";
+import { openOrganization } from "../components/org-switcher";
 import { getShell } from "../console/shell.fns";
 import { pagesFor } from "../shared/pages";
 
@@ -23,10 +23,16 @@ function NoAccess() {
       title={shell.organization?.name ?? "Caravan"}
       description={shell.organization ? "Your route page is coming soon." : "You are not part of a team yet. Ask whoever runs it for an invite."}
     >
-      {shell.organizations.length > 1 || (!shell.organization && shell.organizations.length) ? <OrgSwitcher shell={shell} /> : null}
-      <Button variant="outline" onClick={() => void signOut()}>
+      {shell.organizations
+        .filter((o) => o.id !== shell.organization?.id)
+        .map((o) => (
+          <AuthButton key={o.id} variant="outline" onClick={() => void openOrganization(o.id)}>
+            Open {o.name}
+          </AuthButton>
+        ))}
+      <AuthButton variant="outline" onClick={() => void signOut()}>
         Sign out
-      </Button>
+      </AuthButton>
     </AuthCard>
   );
 }

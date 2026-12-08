@@ -1,8 +1,7 @@
+import { AuthButton, AuthField, AuthForm, authLink } from "@foundry/console/auth-card";
 import { FormError } from "@foundry/console/form-error";
-import { Button } from "@foundry/ui/button";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { AuthCard, QUIET_LINK } from "../components/auth-card";
-import { Field } from "../components/field";
+import { AuthCard } from "../components/auth-card";
 import { authPost } from "../components/lib/auth-fetch";
 import { useSubmit } from "../components/lib/use-submit";
 import { getShell } from "../console/shell.fns";
@@ -28,16 +27,16 @@ function SignIn() {
     return refused;
   });
   return (
-    <AuthCard title="Sign in to Caravan" description={reset ? "Your password is set. Sign in with it." : undefined}>
-      <form method="post" onSubmit={onSubmit} className="grid gap-3">
-        <Field label="Email" name="email" type="email" autoComplete="email" required />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" required />
+    <AuthCard title="Sign in to Caravan" description={reset ? "Your password is set. Sign in with it." : undefined} footer="Access is by invite. Ask whoever runs your team.">
+      <AuthForm method="post" onSubmit={onSubmit}>
+        <AuthField label="Email" name="email" type="email" autoComplete="email" required />
+        <AuthField label="Password" name="password" type="password" autoComplete="current-password" required />
         <FormError error={error} />
-        <Button type="submit" disabled={pending}>
+        <AuthButton type="submit" disabled={pending}>
           Sign in
-        </Button>
-      </form>
-      <Link to="/forgot-password" className={QUIET_LINK}>
+        </AuthButton>
+      </AuthForm>
+      <Link to="/forgot-password" className={authLink}>
         Forgot your password, or signing in for the first time?
       </Link>
     </AuthCard>

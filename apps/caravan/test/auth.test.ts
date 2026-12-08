@@ -77,7 +77,7 @@ describe("a stranger cannot lock someone out", () => {
   const wrong = ["not", "the", "password", "1"].join("-");
   const attempt = (email: string, password: string, cookie = "") => post("/sign-in/email", { email, password }, cookie ? { cookie } : {});
   const cookiesOf = (res: Response) => res.headers.getSetCookie().map((c) => c.split(";")[0]);
-  const knownCookie = (res: Response) => cookiesOf(res).find((c) => c.startsWith("dispatch.known="))!;
+  const knownCookie = (res: Response) => cookiesOf(res).find((c) => c.startsWith("caravan.known="))!;
   // Each call comes from a new network address, as an attacker rotating addresses would.
   const fill = async (email: string) => {
     for (let i = 0; i < 11; i++) await attempt(email, wrong);
@@ -97,7 +97,7 @@ describe("a stranger cannot lock someone out", () => {
     const known = knownCookie(await attempt("first@example.com", PASSWORD));
     await fill("second@example.com");
     expect((await attempt("second@example.com", PASSWORD, known)).status).toBe(429);
-    expect((await attempt("second@example.com", PASSWORD, "dispatch.known=forged.signature")).status).toBe(429);
+    expect((await attempt("second@example.com", PASSWORD, "caravan.known=forged.signature")).status).toBe(429);
   });
 
   it("gives the pass to a browser that has just set the password from the mail", async () => {
@@ -164,7 +164,7 @@ describe("a stranger cannot lock someone out", () => {
 
 describe("system mail", () => {
   const relayEnv = (send: Env["RELAY"]["send"]) => ({ ...env, MAILER: "relay", RELAY: { send }, RELAY_API_KEY: ["test", "key"].join("-") }) as Env;
-  const url = "https://dispatch.a6n.ai/api/auth/reset-password/TOKEN123?callbackURL=%2Freset-password";
+  const url = "https://caravan.a6n.ai/api/auth/reset-password/TOKEN123?callbackURL=%2Freset-password";
 
   it("sends through Relay as transactional mail with a repeat-safe key", async () => {
     const send = vi.fn(async () => ({}));

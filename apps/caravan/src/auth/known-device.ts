@@ -7,7 +7,7 @@ import type { Env } from "../env";
 import { sha256Hex } from "../shared/hash";
 import { newId } from "../shared/ids";
 
-export const KNOWN_COOKIE = "dispatch.known";
+export const KNOWN_COOKIE = "caravan.known";
 
 const MAX_AGE_S = 90 * 24 * 60 * 60;
 

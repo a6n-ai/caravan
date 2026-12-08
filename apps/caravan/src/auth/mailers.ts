@@ -38,8 +38,8 @@ function relay(env: Env): SystemMailer {
   };
   return {
     invite: (to, { url, orgName, role }) =>
-      send(to, "invite", `Join ${orgName} on Dispatch`, `You are invited to ${orgName} as ${role}.`, "Accept the invite", url),
-    reset: (to, { url }) => send(to, "reset", "Set your Dispatch password", "Use this link within one hour to set your password.", "Set password", url),
+      send(to, "invite", `Join ${orgName} on Caravan`, `You are invited to ${orgName} as ${role}.`, "Accept the invite", url),
+    reset: (to, { url }) => send(to, "reset", "Set your Caravan password", "Use this link within one hour to set your password.", "Set password", url),
   };
 }
 

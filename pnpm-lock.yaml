@@ -20,7 +20,7 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
-  apps/dispatch:
+  apps/caravan:
     dependencies:
       '@foundry/commons':
         specifier: github:a6n-ai/foundry#f17fd8451ae40e7c037b08a6b6adac2760802284&path:packages/commons

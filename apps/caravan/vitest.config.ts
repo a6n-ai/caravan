@@ -18,7 +18,7 @@ export default defineConfig({
         bindings: {
           TEST_SECURITY_MIGRATIONS: securityMigrations,
           MAILER: "memory",
-          BETTER_AUTH_SECRET: "dispatch-test-only-value-not-a-real-secret",
+          BETTER_AUTH_SECRET: "caravan-test-only-value-not-a-real-secret",
           BETTER_AUTH_URL: "http://localhost",
         },
       },

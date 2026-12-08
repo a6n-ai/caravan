@@ -1,5 +1,5 @@
 {
-  "name": "dispatch",
+  "name": "caravan",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate --config drizzle.security.config.ts",
-    "db:migrate:local": "wrangler d1 migrations apply dispatch-db --local"
+    "db:migrate:local": "wrangler d1 migrations apply caravan-db --local"
   },
   "dependencies": {
     "@foundry/commons": "github:a6n-ai/foundry#path:packages/commons",

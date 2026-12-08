@@ -58,7 +58,7 @@ export function createAuth(env: Env) {
         try {
           await pickMailer(env).reset(to.email, { url });
         } catch (error) {
-          console.error(`reset mail failed: ${error instanceof Error ? error.message : "unknown"}`);
+          console.error(`reset mail failed: ${error instanceof Error ? error.name : "unknown"}`);
         }
       },
       // The link reached the mailbox, which is what verification means; accepting an invitation requires it.
@@ -82,8 +82,13 @@ export function createAuth(env: Env) {
       before: createAuthMiddleware((ctx) => guardRequest(env, ctx)),
       after: createAuthMiddleware(async (ctx) => {
         const proved = ctx.path === "/sign-in/email" ? ctx.context.newSession?.user.email : ctx.path === "/reset-password" ? resetEmail : "";
-        const next = proved ? await issuePass(env, proved) : null;
-        if (next) await ctx.setSignedCookie(KNOWN_COOKIE, next, ctx.context.secret, knownCookieOptions(secure));
+        // Best effort: the person has already signed in, so a failure here must not turn that into an error.
+        try {
+          const next = proved ? await issuePass(env, proved) : null;
+          if (next) await ctx.setSignedCookie(KNOWN_COOKIE, next, ctx.context.secret, knownCookieOptions(secure));
+        } catch (error) {
+          console.error(`remember browser failed: ${error instanceof Error ? error.name : "unknown"}`);
+        }
       }),
     },
     // A new session starts in the person's oldest organization, so there is no "no organization chosen" state.
@@ -117,7 +122,7 @@ export function createAuth(env: Env) {
           try {
             await pickMailer(env).invite(email, { url: `${env.BETTER_AUTH_URL}/invite/${id}`, orgName: to.name, role });
           } catch (error) {
-            console.error(`invite mail failed: ${error instanceof Error ? error.message : "unknown"}`);
+            console.error(`invite mail failed: ${error instanceof Error ? error.name : "unknown"}`);
           }
         },
         // Drivers are members; the default of 100 is too small.

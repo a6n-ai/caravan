@@ -1,9 +1,9 @@
 {
-  "name": "dispatch-workspace",
+  "name": "caravan-workspace",
   "private": true,
   "packageManager": "pnpm@11.21.0",
   "scripts": {
-    "dev": "turbo run dev --filter=dispatch",
+    "dev": "turbo run dev --filter=caravan",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "check": "turbo run typecheck test"

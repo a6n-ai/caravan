@@ -1,7 +1,7 @@
-# Dispatch: agent guide
+# Caravan: agent guide
 
 Delivery planning for client organizations: drivers, routes, proof of delivery.
-One Cloudflare Worker (`apps/dispatch`, TanStack Start).
+One Cloudflare Worker (`apps/caravan`, TanStack Start).
 
 ## Commands
 
@@ -9,7 +9,7 @@ One Cloudflare Worker (`apps/dispatch`, TanStack Start).
 pnpm dev
 pnpm typecheck
 pnpm test
-pnpm --filter dispatch build
+pnpm --filter caravan build
 ```
 
 ## Conventions

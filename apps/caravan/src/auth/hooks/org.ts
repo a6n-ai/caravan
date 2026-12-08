@@ -15,7 +15,7 @@ export const organizationHooks = (env: Env) => ({
       await ensureDriversTeam(env, organization.id);
     } catch (error) {
       // Best effort: the seed calls it again.
-      console.error(`drivers team failed: ${error instanceof Error ? error.message : "unknown"}`);
+      console.error(`drivers team failed: ${error instanceof Error ? error.name : "unknown"}`);
     }
   },
   beforeCreateTeam: async ({ team }: { team: { name: string } }) => {

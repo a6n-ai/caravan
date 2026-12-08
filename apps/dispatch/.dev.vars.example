@@ -1,0 +1,6 @@
+# Copy to .dev.vars. Local values only; never real secrets in this file.
+BETTER_AUTH_SECRET=replace-me-with-32-or-more-random-characters
+BETTER_AUTH_URL=http://localhost:5173
+MAILER=console
+RELAY_API_KEY=
+SEED_SECRET=

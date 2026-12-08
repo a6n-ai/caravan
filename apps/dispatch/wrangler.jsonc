@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dispatch",
+  "compatibility_date": "2026-11-23",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "main": "src/server.ts",
+  "observability": { "enabled": true },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "dispatch.a6n.ai", "custom_domain": true }],
+  "vars": { "BETTER_AUTH_URL": "https://dispatch.a6n.ai", "MAILER": "relay" },
+  "d1_databases": [
+    // Placeholder id: the database is created on the first deploy, with the owner's yes.
+    { "binding": "SECURITY_DB", "database_name": "dispatch-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle/security" }
+  ],
+  "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }]
+}

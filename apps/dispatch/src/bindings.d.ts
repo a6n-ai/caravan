@@ -1,0 +1,18 @@
+// Ambient on purpose: no imports, so any layer can use Env without an import cycle.
+declare namespace Cloudflare {
+  interface Env {
+    SECURITY_DB: D1Database;
+    /** Relay's RelayRpc entrypoint, as far as this app calls it. */
+    RELAY: {
+      send(
+        apiKey: string,
+        input: { stream: "transactional"; to: string; subject: string; html: string; text: string; idempotencyKey: string },
+      ): Promise<unknown>;
+    };
+    BETTER_AUTH_SECRET: string;
+    BETTER_AUTH_URL: string;
+    RELAY_API_KEY: string;
+    SEED_SECRET: string;
+    MAILER: "memory" | "console" | "relay";
+  }
+}

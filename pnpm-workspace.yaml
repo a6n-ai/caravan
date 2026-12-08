@@ -1,0 +1,18 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
+  workerd: true
+
+# Git tarballs declare workspace:* internals. Overrides turn those into
+# github: path deps, which pnpm 11 treats as exotic subdeps unless this is off.
+blockExoticSubdeps: false
+
+overrides:
+  "esbuild@<=0.24.2": "^0.25.0"
+  # One copy only: a second one splits @better-auth/core and the plugin endpoints vanish from auth.api types.
+  "@better-auth/utils": "0.5.1"
+  "@foundry/commons": "github:a6n-ai/foundry#f17fd8451ae40e7c037b08a6b6adac2760802284&path:packages/commons"

@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins/admin";
 import { organization as organizationPlugin } from "better-auth/plugins/organization";
 import { waitUntil } from "cloudflare:workers";
@@ -10,10 +10,11 @@ import * as schema from "../db/security/schema";
 import type { Env } from "../env";
 import { newId } from "../shared/ids";
 import { organizationHooks } from "./hooks/org";
-import { deviceFor, issuePass, KNOWN_COOKIE, knownCookieOptions } from "./known-device";
+import { guardRequest } from "./hooks/request-guards";
+import { issuePass, KNOWN_COOKIE, knownCookieOptions } from "./known-device";
 import { pickMailer } from "./mailers";
 import { orgAc, orgRoles } from "./permissions";
-import { customRules, emailWithinCap } from "./rate-limit";
+import { customRules } from "./rate-limit";
 
 const ID_PREFIX: Record<string, string> = {
   user: "usr",
@@ -78,19 +79,28 @@ export function createAuth(env: Env) {
     // Workers Rate Limiting cannot express a 600 s window, so sign-in uses the database store.
     rateLimit: { enabled: true, storage: "database", window: 60, max: 100, customRules },
     hooks: {
-      before: createAuthMiddleware(async (ctx) => {
-        const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().toLowerCase() : "";
-        const pass = ctx.path === "/sign-in/email" && email ? await ctx.getSignedCookie(KNOWN_COOKIE, ctx.context.secret) : null;
-        const device = pass ? await deviceFor(env, email, pass) : null;
-        if (email && !(await emailWithinCap(env, ctx.path, email, device))) throw new APIError("TOO_MANY_REQUESTS");
-        // The reset link always lands on our reset page, whatever the caller asked for.
-        if (ctx.path === "/request-password-reset" && ctx.body) ctx.body.redirectTo = "/reset-password";
-      }),
+      before: createAuthMiddleware((ctx) => guardRequest(env, ctx)),
       after: createAuthMiddleware(async (ctx) => {
         const proved = ctx.path === "/sign-in/email" ? ctx.context.newSession?.user.email : ctx.path === "/reset-password" ? resetEmail : "";
         const next = proved ? await issuePass(env, proved) : null;
         if (next) await ctx.setSignedCookie(KNOWN_COOKIE, next, ctx.context.secret, knownCookieOptions(secure));
       }),
+    },
+    // A new session starts in the person's oldest organization, so there is no "no organization chosen" state.
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (created) => {
+            const [first] = await securityDb(env)
+              .select({ id: member.organizationId })
+              .from(member)
+              .where(eq(member.userId, created.userId))
+              .orderBy(member.createdAt)
+              .limit(1);
+            return { data: { ...created, activeOrganizationId: first?.id ?? null } };
+          },
+        },
+      },
     },
     session: { expiresIn: 30 * DAY_S, cookieCache: { enabled: true, maxAge: 5 * 60 } },
     plugins: [
@@ -102,6 +112,14 @@ export function createAuth(env: Env) {
         // Organizations come from the seed only.
         allowUserToCreateOrganization: false,
         teams: { enabled: true, defaultTeam: { enabled: false } },
+        requireEmailVerificationOnInvitation: true,
+        sendInvitationEmail: async ({ id, email, role, organization: to }) => {
+          try {
+            await pickMailer(env).invite(email, { url: `${env.BETTER_AUTH_URL}/invite/${id}`, orgName: to.name, role });
+          } catch (error) {
+            console.error(`invite mail failed: ${error instanceof Error ? error.message : "unknown"}`);
+          }
+        },
         // Drivers are members; the default of 100 is too small.
         membershipLimit: 500,
       }),

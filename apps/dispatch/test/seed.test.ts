@@ -57,7 +57,9 @@ describe("first-owner setup", () => {
     await insertUser("wants@example.com", PASSWORD);
     const cookie = (await signIn("wants@example.com", PASSWORD)).get("cookie")!;
     const res = await post("/organization/create", { name: "Mine", slug: "mine" }, { cookie });
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(404);
+    const asThem = createAuth(env).api.createOrganization({ headers: new Headers({ cookie }), body: { name: "Mine", slug: "mine" } });
+    await expect(asThem).rejects.toMatchObject({ statusCode: 403 });
     expect(await db().select().from(organization).where(eq(organization.slug, "mine"))).toHaveLength(0);
   });
 });
@@ -78,25 +80,24 @@ describe("the Drivers team stays", () => {
 
   it("cannot be renamed, removed or doubled, and no other team can take its name", async () => {
     const { organizationId, cookie, driversId } = await ownerOf("guard");
-    const as = (path: string, body: object) => post(path, body, { cookie });
+    const api = createAuth(env).api;
+    const headers = new Headers({ cookie });
     // A second team first: Better Auth refuses removing the only team by itself, which would prove nothing.
-    const other = await as("/organization/create-team", { name: "Kitchen", organizationId });
-    expect(other.status).toBe(200);
-    const { id } = (await other.json()) as { id: string };
-
-    expect((await as("/organization/update-team", { teamId: driversId, data: { name: "Riders", organizationId } })).status).toBe(403);
-    expect((await as("/organization/remove-team", { teamId: driversId, organizationId })).status).toBe(403);
-    expect((await as("/organization/create-team", { name: " drivers ", organizationId })).status).toBe(403);
-    expect((await as("/organization/update-team", { teamId: id, data: { name: "DRIVERS", organizationId } })).status).toBe(403);
+    const { id } = await api.createTeam({ headers, body: { name: "Kitchen", organizationId } });
+    const refused = { statusCode: 403 };
+    await expect(api.updateTeam({ headers, body: { teamId: driversId, data: { name: "Riders", organizationId } } })).rejects.toMatchObject(refused);
+    await expect(api.removeTeam({ headers, body: { teamId: driversId, organizationId } })).rejects.toMatchObject(refused);
+    await expect(api.createTeam({ headers, body: { name: " drivers ", organizationId } })).rejects.toMatchObject(refused);
+    await expect(api.updateTeam({ headers, body: { teamId: id, data: { name: "DRIVERS", organizationId } } })).rejects.toMatchObject(refused);
     expect((await teamsOf(organizationId)).map((t) => t.name).sort()).toEqual(["Drivers", "Kitchen"]);
   });
 });
 
-describe("roles hold over the web too", () => {
+describe("Better Auth itself holds the roles", () => {
   async function person(organizationId: string, email: string, role: "admin" | "dispatcher" | "driver") {
     const userId = await insertUser(email, PASSWORD);
     const added = await createAuth(env).api.addMember({ body: { userId, organizationId, role } });
-    return { memberId: added!.id, cookie: (await signIn(email, PASSWORD)).get("cookie")! };
+    return { memberId: added!.id, headers: await signIn(email, PASSWORD) };
   }
 
   it("lets an admin give every role but owner, and never touch an owner", async () => {
@@ -104,12 +105,13 @@ describe("roles hold over the web too", () => {
     const [ownerRow] = await db().select().from(member).where(eq(member.userId, userId));
     const boss = await person(organizationId, "admin@web.example", "admin");
     const rider = await person(organizationId, "rider@web.example", "driver");
-    const as = (path: string, body: object) => post(path, { organizationId, ...body }, { cookie: boss.cookie });
+    const api = createAuth(env).api;
+    const { headers } = boss;
 
-    expect((await as("/organization/update-member-role", { memberId: rider.memberId, role: "dispatcher" })).status).toBe(200);
-    expect((await as("/organization/update-member-role", { memberId: rider.memberId, role: "owner" })).status).toBeGreaterThanOrEqual(400);
-    expect((await as("/organization/update-member-role", { memberId: ownerRow.id, role: "driver" })).status).toBeGreaterThanOrEqual(400);
-    expect((await as("/organization/remove-member", { memberIdOrEmail: ownerRow.id })).status).toBeGreaterThanOrEqual(400);
+    await api.updateMemberRole({ headers, body: { organizationId, memberId: rider.memberId, role: "dispatcher" } });
+    await expect(api.updateMemberRole({ headers, body: { organizationId, memberId: rider.memberId, role: "owner" } })).rejects.toThrow();
+    await expect(api.updateMemberRole({ headers, body: { organizationId, memberId: ownerRow.id, role: "driver" } })).rejects.toThrow();
+    await expect(api.removeMember({ headers, body: { organizationId, memberIdOrEmail: ownerRow.id } })).rejects.toThrow();
     expect((await membersOf(organizationId)).map((m) => m.role).sort()).toEqual(["admin", "dispatcher", "owner"]);
   });
 
@@ -117,11 +119,12 @@ describe("roles hold over the web too", () => {
     const { organizationId } = await seed(env, input("quiet"));
     const planner = await person(organizationId, "planner@quiet.example", "dispatcher");
     const rider = await person(organizationId, "rider@quiet.example", "driver");
-    const as = (path: string, body: object) => post(path, { organizationId, ...body }, { cookie: planner.cookie });
+    const api = createAuth(env).api;
+    const { headers } = planner;
 
-    expect((await as("/organization/update-member-role", { memberId: rider.memberId, role: "admin" })).status).toBeGreaterThanOrEqual(400);
-    expect((await as("/organization/create-team", { name: "Mine" })).status).toBeGreaterThanOrEqual(400);
-    expect((await as("/organization/remove-member", { memberIdOrEmail: rider.memberId })).status).toBeGreaterThanOrEqual(400);
+    await expect(api.updateMemberRole({ headers, body: { organizationId, memberId: rider.memberId, role: "admin" } })).rejects.toThrow();
+    await expect(api.createTeam({ headers, body: { organizationId, name: "Mine" } })).rejects.toThrow();
+    await expect(api.removeMember({ headers, body: { organizationId, memberIdOrEmail: rider.memberId } })).rejects.toThrow();
     expect(await membersOf(organizationId)).toHaveLength(3);
   });
 });

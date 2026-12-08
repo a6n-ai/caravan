@@ -1,0 +1,95 @@
+import { AppError, ForbiddenError, NotFoundError } from "@foundry/commons/errors";
+import { isAPIError } from "better-auth/api";
+import { getOrgAdapter } from "better-auth/plugins/organization";
+import { and, eq } from "drizzle-orm";
+import { createAuth } from "../auth";
+import { requireSession } from "../auth/session";
+import { ensureDriversTeam } from "../core/drivers-team";
+import { securityDb } from "../db/security/client";
+import { invitation, member, user } from "../db/security/schema";
+import type { Env } from "../env";
+import { allows, canAssign } from "../shared/permissions";
+import { parseRoles, type OrgRole } from "../shared/roles";
+import type { Principal } from "./principal";
+
+// Better Auth's refusals keep their text and status; anything else is a 500 further up.
+async function authCall<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!isAPIError(err) || err.statusCode >= 500) throw err;
+    throw new AppError(err.message, [403, 404, 429].includes(err.statusCode) ? err.statusCode : 400);
+  }
+}
+
+// The one place Drivers team membership follows a role. Removing a member clears it inside Better Auth.
+async function syncDriversTeam(env: Env, organizationId: string, userId: string, role: OrgRole): Promise<void> {
+  // The context type is narrower per plugin set than the helper declares; it is the same object.
+  const context = (await createAuth(env).$context) as unknown as Parameters<typeof getOrgAdapter>[0];
+  const teams = getOrgAdapter(context, { teams: { enabled: true } });
+  const teamId = await ensureDriversTeam(env, organizationId);
+  if (role === "driver") await teams.findOrCreateTeamMember({ teamId, userId });
+  else await teams.removeTeamMember({ teamId, userId });
+}
+
+// Another organization's row is a 404, the same as a missing one.
+async function ownMember(env: Env, p: Principal, memberId: string) {
+  const [row] = await securityDb(env)
+    .select({ userId: member.userId, role: member.role })
+    .from(member)
+    .where(and(eq(member.id, memberId), eq(member.organizationId, p.organizationId)));
+  if (!row) throw new NotFoundError();
+  return { userId: row.userId, roles: parseRoles(row.role) };
+}
+
+// Nobody changes access wider than their own, either what is given or what the person already holds.
+function assertMay(p: Principal, resource: "member" | "invitation", action: string, ...touched: OrgRole[]): void {
+  if (!allows(p.roles, resource, action) || !touched.every((role) => canAssign(p.roles, role))) throw new ForbiddenError();
+}
+
+export async function inviteMember(env: Env, p: Principal, headers: Headers, input: { email: string; role: OrgRole }): Promise<{ id: string }> {
+  assertMay(p, "invitation", "create", input.role);
+  const email = input.email.trim().toLowerCase();
+  const { id } = await authCall(() =>
+    createAuth(env).api.createInvitation({ headers, body: { email, role: input.role, organizationId: p.organizationId } }),
+  );
+  // Sign-up is closed, so an invite is the only thing that makes a person. An existing one is left alone.
+  await securityDb(env).insert(user).values({ name: email.split("@")[0], email }).onConflictDoNothing({ target: user.email });
+  return { id };
+}
+
+export async function cancelInvite(env: Env, p: Principal, headers: Headers, invitationId: string): Promise<void> {
+  const [row] = await securityDb(env)
+    .select({ role: invitation.role })
+    .from(invitation)
+    .where(and(eq(invitation.id, invitationId), eq(invitation.organizationId, p.organizationId)));
+  if (!row) throw new NotFoundError();
+  assertMay(p, "invitation", "cancel", ...parseRoles(row.role));
+  await authCall(() => createAuth(env).api.cancelInvitation({ headers, body: { invitationId } }));
+}
+
+// Better Auth checks that the invite is pending, unexpired and addressed to this verified person.
+export async function acceptInvite(env: Env, headers: Headers, invitationId: string): Promise<void> {
+  const { userId } = await requireSession(env, headers);
+  const [row] = await securityDb(env)
+    .select({ organizationId: invitation.organizationId, role: invitation.role })
+    .from(invitation)
+    .where(eq(invitation.id, invitationId));
+  if (!row) throw new NotFoundError();
+  await authCall(() => createAuth(env).api.acceptInvitation({ headers, body: { invitationId } }));
+  const [role] = parseRoles(row.role);
+  await syncDriversTeam(env, row.organizationId, userId, role);
+}
+
+export async function changeRole(env: Env, p: Principal, headers: Headers, memberId: string, role: OrgRole): Promise<void> {
+  const target = await ownMember(env, p, memberId);
+  assertMay(p, "member", "update", role, ...target.roles);
+  await authCall(() => createAuth(env).api.updateMemberRole({ headers, body: { memberId, role, organizationId: p.organizationId } }));
+  await syncDriversTeam(env, p.organizationId, target.userId, role);
+}
+
+export async function removeMember(env: Env, p: Principal, headers: Headers, memberId: string): Promise<void> {
+  const target = await ownMember(env, p, memberId);
+  assertMay(p, "member", "delete", ...target.roles);
+  await authCall(() => createAuth(env).api.removeMember({ headers, body: { memberIdOrEmail: memberId, organizationId: p.organizationId } }));
+}

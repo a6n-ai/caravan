@@ -1,0 +1,63 @@
+import { z } from "zod";
+
+export const MAX_BATCH = 500;
+
+const text = (max: number) => z.string().trim().max(max);
+const needed = (max: number) => text(max).min(1);
+const optional = (max: number) => text(max).nullable().default(null);
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Times look like 09:30");
+const revision = z.number().int().min(0);
+const externalId = needed(64);
+
+export const pointSchema = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
+
+const addressSchema = z.object({
+  line: needed(200),
+  unit: optional(40),
+  city: optional(80),
+  region: optional(80),
+  postalCode: optional(20),
+  country: z.string().trim().min(2).max(3).nullable().default(null),
+});
+
+export const stopDateSchema = z.iso.date();
+
+export const stopSchema = z.object({
+  externalId,
+  date: stopDateSchema,
+  /** The app's change number. A change with a lower one than Caravan holds is ignored. */
+  revision,
+  brand: optional(40),
+  name: needed(120),
+  phone: optional(40),
+  email: z.email().nullable().default(null),
+  address: addressSchema,
+  point: pointSchema.nullable().default(null),
+  notes: text(2000).default(""),
+  extras: z.array(z.object({ label: needed(40), value: text(500) })).max(10).default([]),
+  serviceMinutes: z.number().int().min(1).max(240),
+  load: z.number().min(0).nullable().default(null),
+  window: z
+    .object({ from: time, to: time })
+    .refine((w) => w.to > w.from, { message: "The window must end after it starts", path: ["to"] })
+    .nullable()
+    .default(null),
+  messages: z.boolean().default(true),
+});
+
+export const stopRemovalSchema = z.object({ externalId, revision });
+
+export type Stop = z.output<typeof stopSchema>;
+/** What an app sends: everything with a default may be left out. */
+export type StopInput = z.input<typeof stopSchema>;
+export type StopRemoval = z.output<typeof stopRemovalSchema>;
+export type Point = z.output<typeof pointSchema>;
+
+export type StopLocation = {
+  status: "pending" | "found" | "doubtful" | "not_found";
+  point: Point | null;
+  source: "app" | "lookup" | "staff" | null;
+};
+export type StopView = Stop & { location: StopLocation };
+export type StopResult = { externalId: string; result: "saved" | "removed" | "unchanged" | "stale" | "invalid"; error?: string };
+export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string };

@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - "apps/caravan/**"
+      - "packages/sdk/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - ".github/workflows/deploy.yml"

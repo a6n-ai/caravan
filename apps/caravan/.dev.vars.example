@@ -1,6 +1,8 @@
-# Copy to .dev.vars. Local values only; never real secrets in this file.
-BETTER_AUTH_SECRET=replace-me-with-32-or-more-random-characters
-BETTER_AUTH_URL=http://localhost:5173
-MAILER=console
+# Local development only. Copy to .dev.vars (never committed).
+# Any long random text, for example: openssl rand -hex 32
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3100
+# memory keeps mail on this machine; read it at http://localhost:3100/api/dev/walk
+MAILER=memory
+# Only needed with MAILER=relay.
 RELAY_API_KEY=
-SEED_SECRET=

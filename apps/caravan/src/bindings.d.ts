@@ -14,7 +14,6 @@ declare namespace Cloudflare {
     BETTER_AUTH_SECRET: string;
     BETTER_AUTH_URL: string;
     RELAY_API_KEY: string;
-    SEED_SECRET: string;
     MAILER: "memory" | "console" | "relay";
   }
 }

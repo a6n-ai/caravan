@@ -4,11 +4,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "node scripts/build.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate --config drizzle.security.config.ts",
-    "db:migrate:local": "wrangler d1 migrations apply caravan-db --local"
+    "db:migrate:local": "wrangler d1 migrations apply caravan-db --local",
+    "check:prod-build": "node scripts/check-prod-build.mjs",
+    "provision": "node scripts/provision.ts",
+    "deploy": "node scripts/deploy.ts"
   },
   "dependencies": {
     "@better-auth/api-key": "1.7.29",

@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { sha256Hex } from "../shared/hash";
 
 export type SystemMailer = {
   invite(to: string, m: { url: string; orgName: string; role: string }): Promise<void>;
@@ -22,11 +23,6 @@ const consoleMailer: SystemMailer = {
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
-async function sha256(s: string): Promise<string> {
-  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 function relay(env: Env): SystemMailer {
   const send = async (to: string, kind: string, subject: string, line: string, action: string, url: string) => {
     await env.RELAY.send(env.RELAY_API_KEY, {
@@ -37,7 +33,7 @@ function relay(env: Env): SystemMailer {
       html: `<p>${escapeHtml(line)}</p><p><a href="${escapeHtml(url)}">${action}</a></p>`,
       text: `${line}\n\n${action}: ${url}`,
       // Hashed: Relay keeps the key, and the url carries a sign-in secret.
-      idempotencyKey: `${kind}:${await sha256(`${to} ${url}`)}`,
+      idempotencyKey: `${kind}:${await sha256Hex(`${to} ${url}`)}`,
     });
   };
   return {

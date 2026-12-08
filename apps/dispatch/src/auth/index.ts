@@ -9,7 +9,7 @@ import { securityDb } from "../db/security/client";
 import * as schema from "../db/security/schema";
 import type { Env } from "../env";
 import { newId } from "../shared/ids";
-import { emailMark, KNOWN_COOKIE, knownCookieOptions } from "./known-device";
+import { deviceFor, issuePass, KNOWN_COOKIE, knownCookieOptions } from "./known-device";
 import { pickMailer } from "./mailers";
 import { customRules, emailWithinCap } from "./rate-limit";
 
@@ -78,14 +78,16 @@ export function createAuth(env: Env) {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().toLowerCase() : "";
-        const knownBrowser = ctx.path === "/sign-in/email" && email !== "" && (await ctx.getSignedCookie(KNOWN_COOKIE, ctx.context.secret)) === (await emailMark(email));
-        if (email && !knownBrowser && !(await emailWithinCap(env, ctx.path, email))) throw new APIError("TOO_MANY_REQUESTS");
+        const pass = ctx.path === "/sign-in/email" && email ? await ctx.getSignedCookie(KNOWN_COOKIE, ctx.context.secret) : null;
+        const device = pass ? await deviceFor(env, email, pass) : null;
+        if (email && !(await emailWithinCap(env, ctx.path, email, device))) throw new APIError("TOO_MANY_REQUESTS");
         // The reset link always lands on our reset page, whatever the caller asked for.
         if (ctx.path === "/request-password-reset" && ctx.body) ctx.body.redirectTo = "/reset-password";
       }),
       after: createAuthMiddleware(async (ctx) => {
         const proved = ctx.path === "/sign-in/email" ? ctx.context.newSession?.user.email : ctx.path === "/reset-password" ? resetEmail : "";
-        if (proved) await ctx.setSignedCookie(KNOWN_COOKIE, await emailMark(proved), ctx.context.secret, knownCookieOptions(secure));
+        const next = proved ? await issuePass(env, proved) : null;
+        if (next) await ctx.setSignedCookie(KNOWN_COOKIE, next, ctx.context.secret, knownCookieOptions(secure));
       }),
     },
     session: { expiresIn: 30 * DAY_S, cookieCache: { enabled: true, maxAge: 5 * 60 } },

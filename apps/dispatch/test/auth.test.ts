@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { memoryMail, pickMailer } from "../src/auth/mailers";
+import { deviceFor, issuePass } from "../src/auth/known-device";
 import { requireSession } from "../src/auth/session";
 import { securityDb } from "../src/db/security/client";
 import { user } from "../src/db/security/schema";
@@ -107,6 +108,42 @@ describe("a stranger cannot lock someone out", () => {
     const known = knownCookie(await post("/reset-password", { token, newPassword: PASSWORD }));
     await fill("fresh@example.com");
     expect((await attempt("fresh@example.com", PASSWORD, known)).status).toBe(200);
+  });
+
+  const resetPassword = async (email: string, newPassword: string) => {
+    const before = mailTo(email).length;
+    await post("/request-password-reset", { email });
+    await expect.poll(() => mailTo(email)).toHaveLength(before + 1);
+    const token = new URL(mailTo(email)[before].url).pathname.split("/").pop()!;
+    expect((await post("/reset-password", { token, newPassword })).status).toBe(200);
+  };
+
+  it("still limits a known browser, on its own count", async () => {
+    await insertUser("leaked@example.com", PASSWORD);
+    const first = knownCookie(await attempt("leaked@example.com", PASSWORD));
+    const second = knownCookie(await attempt("leaked@example.com", PASSWORD));
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i++) statuses.push((await attempt("leaked@example.com", wrong, first)).status);
+    expect(statuses[10]).toBe(429);
+    expect((await attempt("leaked@example.com", PASSWORD, second)).status).toBe(200);
+  });
+
+  it("ends the pass when the password changes", async () => {
+    await insertUser("changed@example.com", PASSWORD);
+    const old = knownCookie(await attempt("changed@example.com", PASSWORD));
+    const next = `${PASSWORD}-next`;
+    await resetPassword("changed@example.com", next);
+    await fill("changed@example.com");
+    expect((await attempt("changed@example.com", next, old)).status).toBe(429);
+  });
+
+  it("ends the pass after ninety days", async () => {
+    await insertUser("aged@example.com", PASSWORD);
+    const issued = Date.now();
+    const pass = (await issuePass(env, "aged@example.com", issued))!;
+    const day = 24 * 60 * 60 * 1000;
+    expect(await deviceFor(env, "aged@example.com", pass, issued + 89 * day)).toEqual(expect.any(String));
+    expect(await deviceFor(env, "aged@example.com", pass, issued + 91 * day)).toBeNull();
   });
 
   it("gives no pass for a wrong password", async () => {

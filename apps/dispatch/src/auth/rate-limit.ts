@@ -2,8 +2,8 @@ import { sql } from "drizzle-orm";
 import { securityDb } from "../db/security/client";
 import { rateLimit } from "../db/security/schema";
 import type { Env } from "../env";
+import { sha256Hex } from "../shared/hash";
 import { newId } from "../shared/ids";
-import { emailMark } from "./known-device";
 
 const WINDOW_S = 600;
 
@@ -16,18 +16,19 @@ export const customRules = {
 };
 
 // These also count per email address, so changing network address cannot mail-bomb or guess against one person.
+// A known browser counts under its own device id instead, with the same limit.
 const EMAIL_SCOPE: Partial<Record<string, string>> = { "/sign-in/email": "pw-email", "/request-password-reset": "reset-email" };
 
 // One upsert keeps the count race-free. Resolves true for paths with no per-email cap.
-export async function emailWithinCap(env: Env, path: string, email: string): Promise<boolean> {
+export async function emailWithinCap(env: Env, path: string, email: string, device: string | null = null): Promise<boolean> {
   const scope = EMAIL_SCOPE[path];
   if (!scope) return true;
   const now = Date.now();
-  const hex = await emailMark(email);
+  const key = device ? `pw-device:${device}` : `${scope}:${await sha256Hex(email)}`;
   const expired = sql`${rateLimit.lastRequest} < ${now - WINDOW_S * 1000}`;
   const [row] = await securityDb(env)
     .insert(rateLimit)
-    .values({ id: newId("rtl"), key: `${scope}:${hex}`, count: 1, lastRequest: now })
+    .values({ id: newId("rtl"), key, count: 1, lastRequest: now })
     .onConflictDoUpdate({
       target: rateLimit.key,
       set: {

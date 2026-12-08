@@ -128,6 +128,16 @@ describe("a stranger cannot lock someone out", () => {
     expect((await attempt("leaked@example.com", PASSWORD, second)).status).toBe(200);
   });
 
+  it("gives no extra tries for collecting many passes", async () => {
+    await insertUser("many@example.com", PASSWORD);
+    const passes: string[] = [];
+    for (let i = 0; i < 4; i++) passes.push(knownCookie(await attempt("many@example.com", PASSWORD)));
+    for (const pass of passes.slice(0, 3)) {
+      for (let i = 0; i < 10; i++) expect((await attempt("many@example.com", wrong, pass)).status).toBe(401);
+    }
+    expect((await attempt("many@example.com", wrong, passes[3])).status).toBe(429);
+  }, 60_000);
+
   it("ends the pass when the password changes", async () => {
     await insertUser("changed@example.com", PASSWORD);
     const old = knownCookie(await attempt("changed@example.com", PASSWORD));

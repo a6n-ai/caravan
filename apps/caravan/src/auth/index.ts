@@ -1,3 +1,4 @@
+import { apiKey as apiKeyPlugin } from "@better-auth/api-key";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
@@ -8,6 +9,7 @@ import { eq } from "drizzle-orm";
 import { securityDb } from "../db/security/client";
 import * as schema from "../db/security/schema";
 import type { Env } from "../env";
+import { KEY_PREFIX } from "../shared/api-key";
 import { newId } from "../shared/ids";
 import { organizationHooks } from "./hooks/org";
 import { guardRequest } from "./hooks/request-guards";
@@ -110,6 +112,8 @@ export function createAuth(env: Env) {
     session: { expiresIn: 30 * DAY_S, cookieCache: { enabled: true, maxAge: 5 * 60 } },
     plugins: [
       admin(),
+      // Organization-owned; checked against the database on every call, so revoking is immediate.
+      apiKeyPlugin({ references: "organization", defaultPrefix: KEY_PREFIX, rateLimit: { enabled: false } }),
       organizationPlugin({
         ac: orgAc,
         roles: orgRoles,

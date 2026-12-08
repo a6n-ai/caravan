@@ -11,6 +11,7 @@
     "db:migrate:local": "wrangler d1 migrations apply caravan-db --local"
   },
   "dependencies": {
+    "@better-auth/api-key": "1.7.29",
     "@foundry/commons": "github:a6n-ai/foundry#path:packages/commons",
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-start": "1.169.7",

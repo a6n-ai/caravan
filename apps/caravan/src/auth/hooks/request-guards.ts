@@ -5,9 +5,9 @@ import { emailWithinCap } from "../rate-limit";
 
 type HookCtx = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
-// People and organizations are changed and read only through services/, which apply the role rules, scope to one
+// People, organizations and API keys are changed and read only through services/, which apply the role rules, scope to one
 // organization and keep the Drivers team right. Server calls carry no request, so only the web is closed.
-const SERVER_ONLY = ["/organization/", "/admin/"];
+const SERVER_ONLY = ["/organization/", "/admin/", "/api-key/"];
 
 export async function guardRequest(env: Env, ctx: HookCtx): Promise<void> {
   if (ctx.request && SERVER_ONLY.some((prefix) => ctx.path.startsWith(prefix))) throw new APIError("NOT_FOUND");

@@ -14,6 +14,8 @@
     { "binding": "SECURITY_DB", "database_name": "caravan-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle/security" }
   ],
   "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
+  // Per key. The namespace id is account-wide; Relay uses 1001.
+  "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "2001", "simple": { "limit": 600, "period": 60 } }],
   "durable_objects": { "bindings": [{ "name": "ORG", "class_name": "OrgDO" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OrgDO"] }],
   "workflows": [{ "name": "caravan-ops", "binding": "OPS", "class_name": "OpsWorkflow" }]

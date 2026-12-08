@@ -4,6 +4,7 @@ import { securityDb } from "../db/security/client";
 import { member, user } from "../db/security/schema";
 import { orgFor } from "../do/client";
 import type { Env } from "../env";
+import type { RosterRow } from "../shared/console";
 import { driverInput, type Driver, type DriverInput } from "../shared/driver";
 import { allows } from "../shared/permissions";
 import { parseRoles } from "../shared/roles";
@@ -31,6 +32,24 @@ export async function listDrivers(env: Env, p: Principal): Promise<Driver[]> {
   const names = new Map(named.map((u) => [u.id, u.name]));
   // Active only while still a driver here, even if the store was never told.
   return profiles.map((profile) => ({ ...profile, active: profile.active && drivers.has(profile.userId), name: names.get(profile.userId) ?? "" }));
+}
+
+/** Everyone who drives here now, set up or not. */
+export async function driverRoster(env: Env, p: Principal): Promise<RosterRow[]> {
+  const profiles = new Map((await listDrivers(env, p)).map((d) => [d.userId, d]));
+  const people = await securityDb(env)
+    .select({ userId: member.userId, role: member.role, name: user.name, email: user.email })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(eq(member.organizationId, p.organizationId))
+    .orderBy(user.email);
+  return people
+    .filter((person) => parseRoles(person.role).includes("driver"))
+    .map(({ userId, name, email }) => {
+      const d = profiles.get(userId);
+      const profile = d ? { code: d.code, shiftStart: d.shiftStart, shiftEnd: d.shiftEnd, maxStops: d.maxStops, active: d.active } : null;
+      return { userId, name, email, profile };
+    });
 }
 
 export async function saveDriver(env: Env, p: Principal, userId: string, input: DriverInput): Promise<void> {

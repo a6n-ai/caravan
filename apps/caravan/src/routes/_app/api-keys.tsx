@@ -1,0 +1,99 @@
+import { ConfirmDialog } from "@foundry/console/confirm-dialog";
+import { CreateDialog } from "@foundry/console/create-dialog";
+import { FormError } from "@foundry/console/form-error";
+import { PageHeader } from "@foundry/console/page-header";
+import { ResourceTable } from "@foundry/console/resource-table";
+import { confirmAction } from "@foundry/console/run-action";
+import { Button } from "@foundry/ui/button";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { Field } from "../../components/field";
+import { errorText } from "../../components/lib/error-text";
+import { requirePage } from "../../components/lib/require-page";
+import { useSubmit } from "../../components/lib/use-submit";
+import { createKeyFn, getApiKeys, revokeKeyFn } from "../../console/api-keys.fns";
+import type { ApiKeyRow } from "../../shared/console";
+
+export const Route = createFileRoute("/_app/api-keys")({
+  beforeLoad: ({ context }) => requirePage(context.shell, "/api-keys"),
+  loader: () => getApiKeys(),
+  component: ApiKeys,
+});
+
+function ApiKeys() {
+  const keys = Route.useLoaderData();
+  const router = useRouter();
+  const reload = () => router.invalidate();
+  const [revoking, setRevoking] = useState<ApiKeyRow | null>(null);
+  return (
+    <>
+      <PageHeader
+        crumbs={[{ label: "API keys" }]}
+        description="Lets your own apps talk to Caravan."
+        actions={
+          <CreateDialog trigger="Create key" title="Create key">
+            {(done, lock) => <NewKey lock={lock} created={() => void reload()} done={done} />}
+          </CreateDialog>
+        }
+      />
+      <ResourceTable<ApiKeyRow>
+        label="API keys"
+        rows={keys}
+        rowKey={(k) => k.id}
+        rowLabel={(k) => k.name}
+        empty="No keys yet."
+        columns={[
+          { header: "Name", cell: (k) => k.name },
+          { header: "Starts with", cell: (k) => (k.start ? <code>{k.start}</code> : "") },
+          { header: "Created", cell: (k) => k.createdAt.slice(0, 10), secondary: true },
+        ]}
+        menu={(k) => [{ label: "Revoke", destructive: true, onSelect: () => setRevoking(k) }]}
+      />
+      <ConfirmDialog
+        open={revoking !== null}
+        onOpenChange={(open) => !open && setRevoking(null)}
+        title={`Revoke ${revoking?.name ?? "this key"}?`}
+        description="Anything using it stops working at once."
+        confirmLabel="Revoke key"
+        onConfirm={async () => {
+          if (revoking) await confirmAction(() => revokeKeyFn({ data: { id: revoking.id } }), "Key revoked", reload, errorText);
+          setRevoking(null);
+        }}
+      />
+    </>
+  );
+}
+
+// The secret lives only in this component's state: closing the dialog forgets it.
+function NewKey({ lock, created, done }: { lock: (locked: boolean) => void; created: () => void; done: () => void }) {
+  const [secret, setSecret] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const { pending, error, onSubmit } = useSubmit(async (form) => {
+    const made = await createKeyFn({ data: { name: String(form.get("name")) } });
+    lock(true);
+    setSecret(made.secret);
+    created();
+  });
+  if (secret)
+    return (
+      <div className="grid gap-3">
+        <p className="text-sm text-muted-foreground">Copy it now. It will not be shown again.</p>
+        <code className="rounded-md border bg-muted p-3 text-sm break-all">{secret}</code>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => void navigator.clipboard.writeText(secret).then(() => setCopied(true))}>
+            {copied ? "Copied" : "Copy key"}
+          </Button>
+          <Button onClick={done}>Done</Button>
+        </div>
+      </div>
+    );
+  return (
+    <form method="post" onSubmit={onSubmit} className="grid gap-3">
+      <Field label="Name" name="name" maxLength={32} placeholder="Online shop" required />
+      <FormError error={error} />
+      <Button type="submit" disabled={pending}>
+        Create key
+      </Button>
+    </form>
+  );
+}

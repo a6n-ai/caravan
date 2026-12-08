@@ -1,0 +1,158 @@
+import { env, SELF } from "cloudflare:test";
+import { AuthError, ForbiddenError, NotFoundError } from "@foundry/commons/errors";
+import { beforeAll, describe, expect, it } from "vitest";
+import { createAuth } from "../src/auth";
+import * as ops from "../src/console/ops";
+import { acceptInviteFor, invitePage, loadShell, switchOrganization } from "../src/console/session-ops";
+import { createApiKey } from "../src/services/api-keys";
+import { pagesFor } from "../src/shared/pages";
+import { safeRedirect } from "../src/shared/redirect";
+import { invitee, join, ORIGIN, org } from "./console-helpers";
+import { applyMigrations } from "./migrate";
+
+beforeAll(applyMigrations);
+
+const visit = (path: string, headers?: Headers) =>
+  SELF.fetch(`${ORIGIN}${path}`, { redirect: "manual", headers: { accept: "text/html", cookie: headers?.get("cookie") ?? "" } });
+const goesTo = (res: Response) => {
+  expect(res.status).toBeGreaterThanOrEqual(300);
+  expect(res.status).toBeLessThan(400);
+  return res.headers.get("location");
+};
+
+// Every console operation, with input that would be accepted from someone allowed to run it.
+const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
+  membersPage: (h) => ops.membersPage(env, h),
+  invite: (h) => ops.invite(env, h, { email: "x@y.example", role: "driver" }),
+  cancelInvitation: (h) => ops.cancelInvitation(env, h, { invitationId: "inv_nothing" }),
+  setRole: (h) => ops.setRole(env, h, { memberId: "mbr_nothing", role: "driver" }),
+  remove: (h) => ops.remove(env, h, { memberId: "mbr_nothing" }),
+  driversPage: (h) => ops.driversPage(env, h),
+  saveProfile: (h) => ops.saveProfile(env, h, { userId: "usr_nothing", profile: { code: null, shiftStart: "09:00", shiftEnd: "17:00", maxStops: 10, active: true } }),
+  apiKeysPage: (h) => ops.apiKeysPage(env, h),
+  createKey: (h) => ops.createKey(env, h, { name: "k" }),
+  revokeKey: (h) => ops.revokeKey(env, h, { id: "key_nothing" }),
+};
+
+describe("who sees what", () => {
+  it("sends a signed-out visitor to sign-in, remembering the page", async () => {
+    expect(goesTo(await visit("/members"))).toBe("/sign-in?redirect=%2Fmembers");
+    expect(goesTo(await visit("/drivers"))).toBe("/sign-in?redirect=%2Fdrivers");
+  });
+
+  it("refuses every console operation when signed out", async () => {
+    const stranger = new Headers({ origin: ORIGIN });
+    for (const [name, run] of Object.entries(everyOp)) await expect(run(stranger), name).rejects.toThrow(AuthError);
+    expect(await loadShell(env, stranger)).toBeNull();
+  });
+
+  it("lands a driver on no-access and refuses every console operation", async () => {
+    const { organizationId } = await org("drv");
+    const driver = await join(organizationId, "rider@drv.example", "driver");
+    for (const [name, run] of Object.entries(everyOp)) await expect(run(driver.headers), name).rejects.toThrow(ForbiddenError);
+    expect(goesTo(await visit("/drivers", driver.headers))).toBe("/");
+    expect(goesTo(await visit("/", driver.headers))).toBe("/no-access");
+    const page = await visit("/no-access", driver.headers);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("Your route page is coming soon.");
+  });
+
+  it("shows a dispatcher Drivers but not Members or API keys", async () => {
+    const { organizationId } = await org("disp");
+    const dispatcher = await join(organizationId, "plan@disp.example", "dispatcher");
+    expect(pagesFor(["dispatcher"]).map((p) => p.to)).toEqual(["/drivers"]);
+    expect(goesTo(await visit("/", dispatcher.headers))).toBe("/drivers");
+    expect(goesTo(await visit("/members", dispatcher.headers))).toBe("/");
+    expect(goesTo(await visit("/api-keys", dispatcher.headers))).toBe("/");
+    const page = await visit("/drivers", dispatcher.headers);
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain('href="/drivers"');
+    expect(html).not.toContain('href="/members"');
+    expect(html).not.toContain('href="/api-keys"');
+    await expect(ops.membersPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
+    await expect(ops.apiKeysPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
+  });
+
+  it("refuses a write from another origin", async () => {
+    const { owner } = await org("csrf");
+    const foreign = new Headers(owner.headers);
+    foreign.set("origin", "https://evil.example");
+    await expect(ops.createKey(env, foreign, { name: "k" })).rejects.toThrow(ForbiddenError);
+    await expect(acceptInviteFor(env, foreign, { invitationId: "inv_x" })).rejects.toThrow(ForbiddenError);
+    await expect(switchOrganization(env, foreign, { organizationId: owner.p.organizationId })).rejects.toThrow(ForbiddenError);
+  });
+
+  it("ignores a redirect that leaves the site", () => {
+    for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example", "javascript:alert(1)", "%2F%2Fevil.example", "", undefined, 7]) {
+      expect(safeRedirect(bad), String(bad)).toBe("/");
+    }
+    expect(safeRedirect("/invite/inv_1")).toBe("/invite/inv_1");
+    expect(safeRedirect("/drivers?x=1")).toBe("/drivers?x=1");
+  });
+});
+
+describe("what the pages carry", () => {
+  it("takes an invited person from sign-in to their invite, then into the organization", async () => {
+    const { organizationId, owner } = await org("inv");
+    const { id, headers } = await invitee(owner, "new@inv.example", "dispatcher");
+    expect(goesTo(await visit("/", headers))).toBe(`/invite/${id}`);
+    expect(await invitePage(env, headers, id)).toEqual({ organizationName: "Org inv", role: "dispatcher" });
+    await acceptInviteFor(env, headers, { invitationId: id });
+    expect((await loadShell(env, headers))?.organization?.id).toBe(organizationId);
+    expect(goesTo(await visit("/", headers))).toBe("/drivers");
+  });
+
+  it("shows an invite only to the person it was sent to", async () => {
+    const { owner } = await org("other");
+    const { id } = await invitee(owner, "mine@other.example", "admin");
+    expect(await invitePage(env, owner.headers, id)).toBeNull();
+    const signedOut = await visit(`/invite/${id}`);
+    expect(signedOut.status).toBe(200);
+    expect(await signedOut.text()).not.toContain("Org other");
+  });
+
+  it("lists only its own organization's people, drivers and keys, and no key secret", async () => {
+    const a = await org("mine-a");
+    const b = await org("mine-b");
+    await join(a.organizationId, "d@mine-a.example", "driver");
+    await join(b.organizationId, "d@mine-b.example", "driver");
+    const made = await ops.createKey(env, a.owner.headers, { name: "Shop" });
+    await createApiKey(env, b.owner.p, { name: "Other shop" });
+
+    const members = await ops.membersPage(env, a.owner.headers);
+    expect(members.members.map((m) => m.email).filter((e) => e.endsWith("mine-b.example"))).toEqual([]);
+    expect(members.assignable).toEqual(["owner", "admin", "dispatcher", "driver"]);
+
+    // A driver nobody has set up yet still shows, with no profile.
+    const roster = await ops.driversPage(env, a.owner.headers);
+    expect(roster).toEqual([expect.objectContaining({ email: "d@mine-a.example", profile: null })]);
+
+    const keys = await ops.apiKeysPage(env, a.owner.headers);
+    expect(keys.map((k) => k.name)).toEqual(["Shop"]);
+    expect(JSON.stringify(keys)).not.toContain(made.secret);
+    expect(Object.keys(keys[0]).sort()).toEqual(["createdAt", "id", "name", "start"]);
+    await ops.revokeKey(env, a.owner.headers, { id: made.id });
+    expect(await ops.apiKeysPage(env, a.owner.headers)).toEqual([]);
+  });
+
+  it("offers an admin no way to touch an owner", async () => {
+    const { organizationId, owner } = await org("ceil");
+    const admin = await join(organizationId, "admin@ceil.example", "admin");
+    const page = await ops.membersPage(env, admin.headers);
+    expect(page.assignable).toEqual(["admin", "dispatcher", "driver"]);
+    expect(page.members.find((m) => m.email === owner.email)?.manageable).toBe(false);
+  });
+
+  it("switches only between the person's own organizations", async () => {
+    const a = await org("sw-a");
+    const b = await org("sw-b");
+    await expect(switchOrganization(env, a.owner.headers, { organizationId: b.organizationId })).rejects.toThrow(NotFoundError);
+    const both = await join(a.organizationId, "two@sw.example", "driver");
+    await createAuth(env).api.addMember({ body: { userId: both.p.userId, organizationId: b.organizationId, role: "admin" } });
+    expect((await loadShell(env, both.headers))?.organizations).toHaveLength(2);
+    await switchOrganization(env, both.headers, { organizationId: b.organizationId });
+    expect((await loadShell(env, both.headers))?.organization?.id).toBe(b.organizationId);
+    expect(goesTo(await visit("/", both.headers))).toBe("/drivers");
+  });
+});

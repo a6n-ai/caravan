@@ -1,15 +1,27 @@
 import { ForbiddenError, NotFoundError, ValidationError } from "@foundry/commons/errors";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { createAuth } from "../auth";
 import { securityDb } from "../db/security/client";
 import { apiKey, member } from "../db/security/schema";
 import type { Env } from "../env";
 import { KEY_PREFIX } from "../shared/api-key";
+import type { ApiKeyRow } from "../shared/console";
 import { allows } from "../shared/permissions";
 import type { KeyPrincipal, Principal } from "./principal";
 
 function assertMayManage(p: Principal): void {
   if (!allows(p.roles, "apikey", "manage")) throw new ForbiddenError();
+}
+
+/** Live keys only. The stored hash is never selected. */
+export async function listApiKeys(env: Env, p: Principal): Promise<ApiKeyRow[]> {
+  assertMayManage(p);
+  const rows = await securityDb(env)
+    .select({ id: apiKey.id, name: apiKey.name, start: apiKey.start, createdAt: apiKey.createdAt })
+    .from(apiKey)
+    .where(and(eq(apiKey.referenceId, p.organizationId), eq(apiKey.enabled, true)))
+    .orderBy(desc(apiKey.createdAt));
+  return rows.map((r) => ({ id: r.id, name: r.name ?? "", start: r.start, createdAt: r.createdAt.toISOString() }));
 }
 
 /** The secret is returned once; only its hash is stored. */

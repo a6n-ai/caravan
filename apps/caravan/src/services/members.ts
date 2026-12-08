@@ -1,16 +1,17 @@
 import { AppError, ForbiddenError, NotFoundError } from "@foundry/commons/errors";
 import { isAPIError } from "better-auth/api";
 import { getOrgAdapter } from "better-auth/plugins/organization";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { createAuth } from "../auth";
 import { requireSession } from "../auth/session";
 import { ensureDriversTeam } from "../core/drivers-team";
 import { securityDb } from "../db/security/client";
 import { invitation, member, user } from "../db/security/schema";
 import type { Env } from "../env";
+import type { MembersPage } from "../shared/console";
 import { allows, canAssign } from "../shared/permissions";
 import { deactivateDriver } from "./drivers";
-import { parseRoles, type OrgRole } from "../shared/roles";
+import { ORG_ROLES, parseRoles, type OrgRole } from "../shared/roles";
 import type { Principal } from "./principal";
 
 // Better Auth's refusals keep their text and status; anything else is a 500 further up.
@@ -49,6 +50,31 @@ async function ownMember(env: Env, p: Principal, memberId: string) {
 // Nobody changes access wider than their own, either what is given or what the person already holds.
 function assertMay(p: Principal, resource: "member" | "invitation", action: string, ...touched: OrgRole[]): void {
   if (!allows(p.roles, resource, action) || !touched.every((role) => canAssign(p.roles, role))) throw new ForbiddenError();
+}
+
+export async function listMembers(env: Env, p: Principal): Promise<MembersPage> {
+  assertMay(p, "member", "update");
+  const db = securityDb(env);
+  const members = await db
+    .select({ id: member.id, userId: member.userId, role: member.role, name: user.name, email: user.email })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(eq(member.organizationId, p.organizationId))
+    .orderBy(user.email);
+  const invites = await db
+    .select({ id: invitation.id, email: invitation.email, role: invitation.role })
+    .from(invitation)
+    .where(and(eq(invitation.organizationId, p.organizationId), eq(invitation.status, "pending"), gt(invitation.expiresAt, new Date())))
+    .orderBy(invitation.email);
+  const within = (roles: OrgRole[]) => roles.every((role) => canAssign(p.roles, role));
+  return {
+    members: members.map(({ userId, role, ...m }) => {
+      const roles = parseRoles(role);
+      return { ...m, role: roles[0] ?? null, manageable: userId !== p.userId && within(roles) };
+    }),
+    invites: invites.map(({ role, ...i }) => ({ ...i, role: parseRoles(role)[0] ?? null, cancellable: within(parseRoles(role)) })),
+    assignable: ORG_ROLES.filter((role) => canAssign(p.roles, role)),
+  };
 }
 
 export async function inviteMember(env: Env, p: Principal, headers: Headers, input: { email: string; role: OrgRole }): Promise<{ id: string }> {

@@ -1,3 +1,4 @@
+import { Toaster } from "@foundry/ui/toast";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import styles from "../styles.css?url";
 
@@ -17,6 +18,7 @@ function Root() {
       </head>
       <body>
         <Outlet />
+        <Toaster />
         <Scripts />
       </body>
     </html>

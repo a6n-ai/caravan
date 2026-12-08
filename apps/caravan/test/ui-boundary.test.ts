@@ -33,4 +33,9 @@ describe("UI import boundary", () => {
     }
     expect(bad).toEqual([]);
   });
+
+  it("never loads server-only modules into a page", () => {
+    const bad = ui.filter(([, text]) => /(?:from|import\(?)\s*["'](cloudflare:|@tanstack\/react-start\/server["'])/.test(text)).map(([rel]) => rel);
+    expect(bad).toEqual([]);
+  });
 });

@@ -1,9 +1,12 @@
 import { env, SELF } from "cloudflare:test";
 import { AuthError, ForbiddenError, NotFoundError } from "@foundry/commons/errors";
 import { beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { createAuth } from "../src/auth";
 import * as ops from "../src/console/ops";
 import { acceptInviteFor, invitePage, loadShell, switchOrganization } from "../src/console/session-ops";
+import { securityDb } from "../src/db/security/client";
+import { session } from "../src/db/security/schema";
 import { createApiKey } from "../src/services/api-keys";
 import { pagesFor } from "../src/shared/pages";
 import { safeRedirect } from "../src/shared/redirect";
@@ -81,6 +84,18 @@ describe("who sees what", () => {
     await expect(ops.createKey(env, foreign, { name: "k" })).rejects.toThrow(ForbiddenError);
     await expect(acceptInviteFor(env, foreign, { invitationId: "inv_x" })).rejects.toThrow(ForbiddenError);
     await expect(switchOrganization(env, foreign, { organizationId: owner.p.organizationId })).rejects.toThrow(ForbiddenError);
+  });
+
+  it("keeps someone who uses the console signed in", async () => {
+    const { owner } = await org("stay");
+    // Two days into a thirty day session, which is due for renewal.
+    await securityDb(env)
+      .update(session)
+      .set({ expiresAt: new Date(Date.now() + 28 * 24 * 60 * 60 * 1000) })
+      .where(eq(session.userId, owner.p.userId));
+    const res = await visit("/drivers", owner.headers);
+    expect(res.status).toBe(200);
+    expect(res.headers.getSetCookie().join("\n")).toMatch(/session_token=[^;]+;.*Max-Age=2592000/i);
   });
 
   it("ignores a redirect that leaves the site", () => {

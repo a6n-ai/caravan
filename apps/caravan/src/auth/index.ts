@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins/admin";
 import { organization as organizationPlugin } from "better-auth/plugins/organization";
+import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { waitUntil } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { securityDb } from "../db/security/client";
@@ -132,6 +133,8 @@ export function createAuth(env: Env) {
         // Drivers are members; the default of 100 is too small.
         membershipLimit: 500,
       }),
+      // Last. Passes cookies set during server calls to the browser, so a session in use is renewed.
+      tanstackStartCookies(),
     ],
   });
 }

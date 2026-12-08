@@ -2,6 +2,7 @@ import handler from "@tanstack/react-start/server-entry";
 
 export { OrgDO } from "./do/org-do";
 export { OpsWorkflow } from "./jobs/ops-workflow";
+export { CaravanRpc } from "./rpc/caravan-rpc";
 
 const SECURITY_HEADERS: Record<string, string> = {
   "content-security-policy": "frame-ancestors 'self'",

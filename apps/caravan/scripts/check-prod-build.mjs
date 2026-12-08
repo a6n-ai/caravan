@@ -17,7 +17,7 @@ const scan = (dir, forbidden) => {
 
 build(() => {
   scan("dist/server", [DEV_ROUTE]);
-  scan("dist/client", [DEV_ROUTE, "BETTER_AUTH_SECRET", "RELAY_API_KEY"]);
+  scan("dist/client", [DEV_ROUTE, "BETTER_AUTH_SECRET", "RELAY_API_KEY", "AWS_SECRET_ACCESS_KEY"]);
 });
 
 if (bad.length) {

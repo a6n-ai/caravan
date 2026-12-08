@@ -23,6 +23,8 @@ import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevWalkRouteImport } from './routes/api/dev/walk'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
+import { Route as ApiV1StopsRouteImport } from './routes/api/v1/stops'
+import { Route as ApiV1StopsRemoveRouteImport } from './routes/api/v1/stops.remove'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -93,6 +95,16 @@ const ApiV1MeRoute = ApiV1MeRouteImport.update({
   path: '/api/v1/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1StopsRoute = ApiV1StopsRouteImport.update({
+  id: '/api/v1/stops',
+  path: '/api/v1/stops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1StopsRemoveRoute = ApiV1StopsRemoveRouteImport.update({
+  id: '/remove',
+  path: '/remove',
+  getParentRoute: () => ApiV1StopsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -108,6 +120,8 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/stops': typeof ApiV1StopsRouteWithChildren
+  '/api/v1/stops/remove': typeof ApiV1StopsRemoveRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -123,6 +137,8 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/stops': typeof ApiV1StopsRouteWithChildren
+  '/api/v1/stops/remove': typeof ApiV1StopsRemoveRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -140,6 +156,8 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/stops': typeof ApiV1StopsRouteWithChildren
+  '/api/v1/stops/remove': typeof ApiV1StopsRemoveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -157,6 +175,8 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/v1/me'
+    | '/api/v1/stops'
+    | '/api/v1/stops/remove'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -172,6 +192,8 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/v1/me'
+    | '/api/v1/stops'
+    | '/api/v1/stops/remove'
   id:
     | '__root__'
     | '/'
@@ -188,6 +210,8 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/v1/me'
+    | '/api/v1/stops'
+    | '/api/v1/stops/remove'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -202,6 +226,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiDevWalkRoute: typeof ApiDevWalkRoute
   ApiV1MeRoute: typeof ApiV1MeRoute
+  ApiV1StopsRoute: typeof ApiV1StopsRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -304,6 +329,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1MeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/stops': {
+      id: '/api/v1/stops'
+      path: '/api/v1/stops'
+      fullPath: '/api/v1/stops'
+      preLoaderRoute: typeof ApiV1StopsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/stops/remove': {
+      id: '/api/v1/stops/remove'
+      path: '/remove'
+      fullPath: '/api/v1/stops/remove'
+      preLoaderRoute: typeof ApiV1StopsRemoveRouteImport
+      parentRoute: typeof ApiV1StopsRoute
+    }
   }
 }
 
@@ -321,6 +360,18 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface ApiV1StopsRouteChildren {
+  ApiV1StopsRemoveRoute: typeof ApiV1StopsRemoveRoute
+}
+
+const ApiV1StopsRouteChildren: ApiV1StopsRouteChildren = {
+  ApiV1StopsRemoveRoute: ApiV1StopsRemoveRoute,
+}
+
+const ApiV1StopsRouteWithChildren = ApiV1StopsRoute._addFileChildren(
+  ApiV1StopsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
@@ -333,6 +384,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiDevWalkRoute: ApiDevWalkRoute,
   ApiV1MeRoute: ApiV1MeRoute,
+  ApiV1StopsRoute: ApiV1StopsRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

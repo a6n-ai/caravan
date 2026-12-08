@@ -10,8 +10,7 @@
   "routes": [{ "pattern": "caravan.a6n.ai", "custom_domain": true }],
   "vars": { "BETTER_AUTH_URL": "https://caravan.a6n.ai", "MAILER": "relay" },
   "d1_databases": [
-    // Placeholder id: the database is created on the first deploy, with the owner's yes.
-    { "binding": "SECURITY_DB", "database_name": "caravan-db", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle/security" }
+    { "binding": "SECURITY_DB", "database_name": "caravan-db", "database_id": "a3fc5f71-9499-4204-b8f5-e62c812ebefd", "migrations_dir": "drizzle/security" }
   ],
   "services": [{ "binding": "RELAY", "service": "relay", "entrypoint": "RelayRpc" }],
   // Per key. The namespace id is account-wide; Relay uses 1001.

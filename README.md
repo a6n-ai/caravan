@@ -2,8 +2,9 @@
 
 Delivery planning for client organizations. One Cloudflare Worker (`apps/caravan`, TanStack Start).
 
-Built so far: invite-only sign-in, roles (owner, admin, dispatcher, driver), members, driver profiles and
-organization API keys. Route planning, the driver's route page and proof of delivery are not built yet.
+Built so far: invite-only sign-in, roles (owner, admin, dispatcher, driver), members, driver profiles,
+organization API keys, and an API and SDK for delivery stops with address lookup. The stops screen, route
+planning, the driver's route page and proof of delivery are not built yet.
 
 ## Run it locally
 
@@ -36,8 +37,32 @@ pnpm --filter caravan run check:prod-build      # no dev route or secret names i
 
 ## API
 
-`GET /api/v1/me` with `Authorization: Bearer ck_...` answers `{ organizationId, name }`. Create keys on the
-API keys page. A key is shown once.
+Send `Authorization: Bearer ck_...`. Create keys on the API keys page. A key is shown once.
+
+| Call | Does |
+| --- | --- |
+| `GET /api/v1/me` | Answers `{ organizationId, name }` |
+| `PUT /api/v1/stops` `{ stops }` | Creates or changes up to 500 stops |
+| `POST /api/v1/stops/remove` `{ stops: [{ externalId, revision }] }` | Removes stops |
+| `GET /api/v1/stops?date=YYYY-MM-DD` | That day's stops, each with its map point or why it has none |
+
+Apps use `@caravan/sdk`, which also works over a service binding to the `CaravanRpc` entrypoint:
+
+```ts
+const caravan = createCaravanClient({ apiKey, binding: env.CARAVAN }); // or { apiKey, url }
+const result = await caravan.putStops([{ externalId, date, revision, name, address: { line }, serviceMinutes: 3 }]);
+```
+
+- `externalId` is your id for the stop. `revision` is your change number: raise it on every change.
+- No call throws. Send a change again until the result is `ok`. Repeats and late arrivals change nothing.
+- Read each item's result: `invalid` names the field that was refused.
+
+## Address lookup
+
+A stop sent without a `point` is looked up once per building with AWS and stays "pending" until then. It needs
+an AWS user that may only geocode: deploy `deployment/aws/geo-iam.yaml` in `us-east-1`, create one access key
+for that user, then in `apps/caravan` run `pnpm exec wrangler secret put AWS_ACCESS_KEY_ID` and
+`pnpm exec wrangler secret put AWS_SECRET_ACCESS_KEY`. Each organization is limited to 1000 lookups a day.
 
 ## First deploy
 

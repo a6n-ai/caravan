@@ -1,0 +1,27 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Address lookup for the Caravan Worker - one user that may only geocode.
+
+# Deploy (signed in as an admin user, not root):
+#   aws cloudformation deploy --region us-east-1 --stack-name caravan-geo --template-file deployment/aws/geo-iam.yaml --capabilities CAPABILITY_NAMED_IAM
+# Then create one access key for the user and set it as Worker secrets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.
+# The key is not created here, so it never appears in a stack output.
+
+Resources:
+  GeocodePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: caravan-geocode
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: Geocode
+            Effect: Allow
+            Action: geo-places:Geocode
+            Resource: !Sub "arn:aws:geo-places:${AWS::Region}::provider/default"
+
+  GeocodeUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: caravan-geocode
+      ManagedPolicyArns:
+        - !Ref GeocodePolicy

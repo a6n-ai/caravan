@@ -24,6 +24,7 @@ CREATE TABLE stop (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX stop_date ON stop (date, removed);
+CREATE INDEX stop_address ON stop (address_key);
 CREATE TABLE address_point (
   key TEXT PRIMARY KEY,
   status TEXT NOT NULL,

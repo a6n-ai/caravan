@@ -8,7 +8,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "caravan.a6n.ai", "custom_domain": true }],
-  "vars": { "BETTER_AUTH_URL": "https://caravan.a6n.ai", "MAILER": "relay" },
+  "vars": { "BETTER_AUTH_URL": "https://caravan.a6n.ai", "MAILER": "relay", "AWS_REGION": "us-east-1" },
   "d1_databases": [
     { "binding": "SECURITY_DB", "database_name": "caravan-db", "database_id": "a3fc5f71-9499-4204-b8f5-e62c812ebefd", "migrations_dir": "drizzle/security" }
   ],

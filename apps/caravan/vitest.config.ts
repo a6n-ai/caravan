@@ -18,6 +18,9 @@ export default defineConfig({
         bindings: {
           TEST_SECURITY_MIGRATIONS: securityMigrations,
           MAILER: "memory",
+          // Empty, so a local .dev.vars never lets a test reach AWS.
+          AWS_ACCESS_KEY_ID: "",
+          AWS_SECRET_ACCESS_KEY: "",
           BETTER_AUTH_SECRET: "caravan-test-only-value-not-a-real-secret",
           BETTER_AUTH_URL: "http://localhost",
         },

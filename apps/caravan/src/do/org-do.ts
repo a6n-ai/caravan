@@ -5,6 +5,7 @@ import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlit
 import { addressKey } from "../core/address-key";
 import type { Env } from "../env";
 import type { DriverInput, DriverProfile } from "../shared/driver";
+import { runLookups } from "./lookups";
 import { migrate } from "./migrations";
 import * as schema from "./org-schema";
 import { locationOf } from "./stop-location";
@@ -61,10 +62,18 @@ export class OrgDO extends DurableObject<Env> {
 
   async putStops(organizationId: string, stops: Stop[]): Promise<StopResult[]> {
     this.bind(organizationId);
-    return this.ctx.storage.transactionSync(() => stops.map((s) => this.putStop(s)));
+    let newAddresses = 0;
+    const results = this.ctx.storage.transactionSync(() => stops.map((s) => this.putStop(s, () => newAddresses++)));
+    // Now, even if an alarm is already set: that one may be hours away, waiting to retry something else.
+    if (newAddresses) await this.ctx.storage.setAlarm(Date.now());
+    return results;
   }
 
-  private putStop(input: Stop): StopResult {
+  async alarm(): Promise<void> {
+    await runLookups(this.ctx.storage, this.env);
+  }
+
+  private putStop(input: Stop, added: () => void): StopResult {
     const { externalId, revision } = input;
     const held = this.db.select().from(stop).where(eq(stop.externalId, externalId)).get();
     if (held && revision <= held.revision) {
@@ -75,7 +84,8 @@ export class OrgDO extends DurableObject<Env> {
     const row = { date: input.date, revision, removed: false, data: input, addressKey: key, updatedAt: now };
     this.db.insert(stop).values({ externalId, ...row }).onConflictDoUpdate({ target: stop.externalId, set: row }).run();
     if (!input.point) {
-      this.db.insert(addressPoint).values({ key, status: "pending", attempts: 0, nextTryAt: now.getTime(), updatedAt: now }).onConflictDoNothing().run();
+      const row = { key, status: "pending" as const, attempts: 0, nextTryAt: now.getTime(), updatedAt: now };
+      if (this.db.insert(addressPoint).values(row).onConflictDoNothing().returning({ key: addressPoint.key }).all().length) added();
     }
     return { externalId, result: "saved" };
   }

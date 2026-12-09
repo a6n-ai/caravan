@@ -1,13 +1,17 @@
-import { env, SELF } from "cloudflare:test";
+import { deliverySchema } from "@caravan/sdk";
+import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { AuthError, ForbiddenError, NotFoundError } from "@foundry/commons/errors";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createAuth } from "../src/auth";
+import { addressKey } from "../src/core/address-key";
+import { orgFor } from "../src/do/client";
 import * as ops from "../src/console/ops";
 import { acceptInviteFor, invitePage, loadShell, switchOrganization } from "../src/console/session-ops";
 import { securityDb } from "../src/db/security/client";
 import { session } from "../src/db/security/schema";
 import { createApiKey } from "../src/services/api-keys";
+import { todayUtc } from "../src/shared/console";
 import { DEFAULT_FIELD_SETTINGS } from "../src/shared/delivery-fields";
 import { pagesFor } from "../src/shared/pages";
 import { safeRedirect } from "../src/shared/redirect";
@@ -15,6 +19,7 @@ import { invitee, join, ORIGIN, org } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
 beforeAll(applyMigrations);
+afterEach(() => vi.useRealTimers());
 
 const visit = (path: string, headers?: Headers) =>
   SELF.fetch(`${ORIGIN}${path}`, { redirect: "manual", headers: { accept: "text/html", cookie: headers?.get("cookie") ?? "" } });
@@ -108,6 +113,43 @@ describe("who sees what", () => {
     const dispatcherHtml = await (await visit("/dashboard", dispatcher.headers)).text();
     expect(dispatcherHtml).toContain("Today");
     expect(dispatcherHtml).not.toContain("Recent activity");
+  });
+
+  it("keeps app names and people out of a dispatcher's dashboard", async () => {
+    const { organizationId, owner } = await org("leak");
+    await ops.createKey(env, owner.headers, { name: "Secret app" });
+    const dispatcher = await join(organizationId, "plan@leak.example", "dispatcher");
+    const html = await (await visit("/dashboard", dispatcher.headers)).text();
+    expect(html).toContain("Today");
+    for (const hidden of ["Secret app", "owner@leak.example"]) expect(html).not.toContain(hidden);
+    expect(await (await visit("/dashboard", owner.headers)).text()).toContain("Secret app");
+  });
+
+  it("sends a driver who opens the dashboard to no-access", async () => {
+    const { organizationId } = await org("drvdash");
+    const driver = await join(organizationId, "rider@drvdash.example", "driver");
+    expect(goesTo(await visit("/dashboard", driver.headers))).toBe("/");
+    expect(goesTo(await visit("/", driver.headers))).toBe("/no-access");
+  });
+
+  it("shows an owner recent activity and addresses that could not be found", async () => {
+    const { organizationId, owner } = await org("dashfull");
+    const key = await ops.createKey(env, owner.headers, { name: "Shop app" });
+    const address = { line: "77 Hidden Lane", city: "Toronto" };
+    const sent = deliverySchema.parse({ externalId: "d1", date: todayUtc(), revision: 1, name: "Zelda Quill", address, serviceMinutes: 3 });
+    // Freeze the clock so "today" cannot roll over between the write and the page.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now());
+    const stub = orgFor(env, organizationId);
+    await stub.putDeliveries(organizationId, [sent], { kind: "key", id: key.id }, "api");
+    const quiet = await (await visit("/dashboard", owner.headers)).text();
+    expect(quiet).toContain("Shop app received 1 delivery");
+    expect(quiet).not.toContain("could not be found");
+    await runInDurableObject(stub, (_o, state) => {
+      state.storage.sql.exec("UPDATE address_point SET status = 'not_found' WHERE key = ?", addressKey(sent.address));
+    });
+    // The server render splits "1 address" into text pieces with comment markers between them.
+    expect((await (await visit("/dashboard", owner.headers)).text()).replaceAll("<!-- -->", "")).toContain("1 address could not be found");
   });
 
   it("refuses a write from another origin", async () => {

@@ -38,14 +38,15 @@ export const BUILT_IN_LABEL: Record<BuiltIn, string> = {
   notes: "Notes",
 };
 
-/** What a person can type in: a brand, a window and a load need a structure the form does not offer. */
-export const BY_HAND: readonly BuiltIn[] = BUILT_IN.filter((k) => k !== "brand" && k !== "window" && k !== "load");
+/** What a person can type in: every built-in field. */
+export const BY_HAND: readonly BuiltIn[] = BUILT_IN;
 
 const ALWAYS_LABEL: Record<string, string> = { date: "Date", "address.line": "Address line" };
 
 /** The longest text the form takes per built-in field. Keep in step with packages/sdk/src/deliveries.ts (a test checks it). */
 export const TEXT_LIMIT: Partial<Record<BuiltIn, number>> = {
   name: 120,
+  brand: 40,
   phone: 40,
   email: 200,
   orderRef: 64,
@@ -90,6 +91,12 @@ export function ignoredLabels(ignored: string[], settings: Pick<FieldSettings, "
   );
 }
 
+/** The two times of a window as one value: none when both are empty, "half" when only one is filled. */
+export function windowValue(from: string, to: string): { from: string; to: string } | null | "half" {
+  if (!from && !to) return null;
+  return from && to ? { from, to } : "half";
+}
+
 /** What goes under `fields` for the own fields a person filled in; an empty one is left out. */
 export function ownFieldValues(
   own: readonly OwnField[],
@@ -101,7 +108,8 @@ export function ownFieldValues(
   for (const f of own) {
     const entered = typed(`fields.${f.key}`);
     if (f.type === "yesNo") {
-      if (flags[f.key] || f.required) out[f.key] = flags[f.key] ?? false;
+      // No key when unanswered: a required one is refused by name on the server.
+      if (f.key in flags) out[f.key] = flags[f.key];
     } else if (f.type === "choice") {
       if (choices[f.key]) out[f.key] = choices[f.key];
     } else if (entered) {

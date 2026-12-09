@@ -2,7 +2,7 @@ import { deliverySchema } from "@caravan/sdk";
 import { describe, expect, it } from "vitest";
 import { checkDelivery, issueText } from "../src/core/check-delivery";
 import { deliveryJsonSchema } from "../src/core/delivery-json-schema";
-import { BUILT_IN, BY_HAND, DEFAULT_FIELD_SETTINGS, TEXT_LIMIT, ignoredLabels, ownFieldValues, plainError, settingsProblem, type FieldSettings, type OwnField, type Presence } from "../src/shared/delivery-fields";
+import { BUILT_IN, BY_HAND, DEFAULT_FIELD_SETTINGS, TEXT_LIMIT, ignoredLabels, ownFieldValues, plainError, settingsProblem, windowValue, type FieldSettings, type OwnField, type Presence } from "../src/shared/delivery-fields";
 
 const base = { externalId: "d1", date: "2026-12-09", revision: 1, address: { line: "1 Main St" } };
 
@@ -356,6 +356,7 @@ describe("saying a refusal in plain words", () => {
   });
 
   it("keeps the form's limits equal to the SDK's", () => {
+    expect(TEXT_LIMIT.brand).toBe(40);
     for (const [key, max] of Object.entries(TEXT_LIMIT)) {
       if (key === "email") continue;
       const at = (n: number) => (key.startsWith("address.") ? { address: { line: "a", [key.slice(8)]: "x".repeat(n) } } : { [key]: "x".repeat(n) });
@@ -370,19 +371,24 @@ describe("saying a refusal in plain words", () => {
     expect(plainError("constructor: required", s)).toBe("constructor: required");
   });
 
-  it("leaves an own choice out once it is set back to none, a yes or no only when on or required", () => {
-    const fields = [own({ key: "gate", type: "choice" }), own({ key: "fragile", type: "yesNo" }), own({ key: "boxes", type: "number" })];
+  it("leaves an own choice out once it is set back to none, a yes or no only when answered", () => {
+    const fields = [own({ key: "gate", type: "choice" }), own({ key: "fragile", type: "yesNo" }), own({ key: "sealed", type: "yesNo", required: true }), own({ key: "boxes", type: "number" })];
     const typed = (v: Record<string, string>) => (name: string) => v[name] ?? "";
     expect(ownFieldValues(fields, typed({ "fields.boxes": "3" }), {}, { gate: "Front door" })).toEqual({ gate: "Front door", boxes: 3 });
     expect(ownFieldValues(fields, typed({}), {}, { gate: "" })).toEqual({});
     expect(ownFieldValues(fields, typed({}), { fragile: true }, {})).toEqual({ fragile: true });
+    expect(ownFieldValues(fields, typed({}), { fragile: false, sealed: false }, {})).toEqual({ fragile: false, sealed: false });
   });
 
-  it("offers every built-in field except the ones that need a structure", () => {
-    expect(BY_HAND).not.toContain("brand");
-    expect(BY_HAND).not.toContain("window");
-    expect(BY_HAND).not.toContain("load");
-    expect(BY_HAND).toContain("phone");
-    expect(BY_HAND).toHaveLength(BUILT_IN.length - 3);
+  it("builds a window from two times, none, or refuses half of one", () => {
+    expect(windowValue("", "")).toBeNull();
+    expect(windowValue("09:00", "12:00")).toEqual({ from: "09:00", to: "12:00" });
+    expect(windowValue("09:00", "")).toBe("half");
+    expect(windowValue("", "12:00")).toBe("half");
+  });
+
+  it("offers every built-in field, brand, window and load among them", () => {
+    expect(BY_HAND).toEqual(BUILT_IN);
+    for (const key of ["brand", "window", "load"] as const) expect(BY_HAND).toContain(key);
   });
 });

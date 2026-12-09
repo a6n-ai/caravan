@@ -33,7 +33,7 @@ customer details.
 
 Names never come from the store, which holds only ids. `services/dashboard.ts` and `services/api-keys.ts` look up
 the names of people and API keys in D1, limited to the caller's organization, after the store answers. A person who
-left or a key that was revoked is named "A former member" or "An app".
+left is named "A former member". A revoked key keeps its name. A key that was deleted is named "An app".
 
 A delivery typed in by staff is saved through the same write as an app's, with source `hand`, id `hand_<nanoid>`
 and revision 1, and is checked against the fields in force like any other. Because a delivery has one source, an app
@@ -69,7 +69,7 @@ Each organization's store is placed once, in the `region` given when the organiz
 - Always required (`externalId`, `revision`, `date`, `address.line`) and always honoured (`messages`) are not settings.
 - Each delivery has one source, and only that source may change or remove it. Revisions are compared within a source.
 - A daily alarm clears the details of deliveries past the retention period; a delivery keeps its id, revision,
-  date and source. Future dates are never cleared. Staff-fixed map points stay.
+  date and source. Future dates are never cleared. For an address where staff placed the pin, the address and the pin are kept, without a name or anything else, so nobody fixes the same address twice.
 - The audit log holds no customer details and is never cleaned up. No activity line holds a customer detail or a
   delivery id: the console reads only when, who, what and how many.
 - A delivery added by hand has source `hand`, so no app can change or remove it.

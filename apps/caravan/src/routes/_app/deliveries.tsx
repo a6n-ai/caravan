@@ -38,7 +38,7 @@ const pinText = (r: DeliveryRow) => (r.pin === "found" && r.pinSource === "staff
 function Deliveries() {
   const rows = Route.useLoaderData();
   const search = Route.useSearch();
-  const { pin } = search;
+  const pin = search.pin === "not_found";
   const date = dayOf(search);
   const { shell } = Route.useRouteContext();
   const navigate = Route.useNavigate();
@@ -80,7 +80,7 @@ function Deliveries() {
         <Button
           variant={pin ? "default" : "outline"}
           size="sm"
-          aria-pressed={pin === "not_found"}
+          aria-pressed={pin}
           onClick={() => void navigate({ search: (prev) => ({ ...prev, pin: pin ? undefined : "not_found" }) })}
         >
           Not found only

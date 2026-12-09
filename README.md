@@ -67,7 +67,7 @@ zone.
 
 ## API
 
-Send `Authorization: Bearer ck_...`. Create keys on the API keys page. A key is shown once.
+Send `Authorization: Bearer ck_...`. Create keys on the Connected apps page ("Connect an app"). A key is shown once.
 
 | Call | Does |
 | --- | --- |
@@ -130,15 +130,16 @@ Each organization chooses how many days after the delivery date its customer det
 90 (Settings, "Customer details"). A clean-up runs each day at 03:00 UTC and, for every delivery past that, clears
 all its details (name, address, phone, email, notes, order number and own fields) and the map points looked up
 for them. A delivery keeps its id, revision, date, source and whether it was removed. A delivery dated in the
-future is never touched. A map point that staff fixed by hand is kept. Saving a shorter period tells the person
+future is never touched. For an address where staff placed the pin, the address and the pin are kept, without a name or anything else, so nobody fixes the same address twice. Saving a shorter period tells the person
 saving how many deliveries will lose their details.
+
 ## Audit log
 
 Each organization's store keeps one line for every accepted change: when, who (API key, person or the system),
 what (received, changed, removed, details deleted, fields changed, retention changed, address fixed), and the
 delivery id and revision. It is kept for good: the retention period never touches it and nothing deletes it. It
-never holds customer details, so deleting them stays real. The only reader is the dashboard's recent activity and
-the connected apps' last-sent times; both show names and counts, not delivery ids. No API reads it.
+never holds customer details, so deleting them stays real. The only readers are the dashboard's recent activity,
+the connected apps' last-sent times and their 30-day delivery counts; all show names and counts, not delivery ids. No API reads it.
 
 ## Address lookup
 

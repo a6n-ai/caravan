@@ -64,6 +64,7 @@ describe("dashboard", () => {
   });
 
   it("gives a dispatcher only today", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-09T12:00:00Z") });
     const { organizationId, owner } = await org("dash-disp");
     const key = await createApiKey(env, owner.p, { name: "Shop" });
     await putDeliveries(env, asKey(organizationId, key.id), [sent("d1")]);

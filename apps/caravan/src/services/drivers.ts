@@ -50,13 +50,15 @@ export async function driverRoster(env: Env, p: Principal): Promise<DriversPage>
       const profile = d ? { code: d.code, shiftStart: d.shiftStart, shiftEnd: d.shiftEnd, maxStops: d.maxStops, active: d.active } : null;
       return { userId, name, email, profile };
     });
-  // Pending and unexpired, as on the Members page.
+  // Only people who may invite see who is waiting: a dispatcher gets no emails.
+  if (!allows(p.roles, "invitation", "create")) return { drivers, invites: [] };
+  // Pending and unexpired, as on the Members page. One per email while pending, so the email is the key.
   const waiting = await securityDb(env)
-    .select({ id: invitation.id, email: invitation.email, role: invitation.role })
+    .select({ email: invitation.email, role: invitation.role })
     .from(invitation)
     .where(and(eq(invitation.organizationId, p.organizationId), eq(invitation.status, "pending"), gt(invitation.expiresAt, new Date())))
     .orderBy(invitation.email);
-  const invites = waiting.filter((i) => parseRoles(i.role).includes("driver")).map(({ id, email }) => ({ id, email }));
+  const invites = waiting.filter((i) => parseRoles(i.role).includes("driver")).map(({ email }) => ({ email }));
   return { drivers, invites };
 }
 

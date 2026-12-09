@@ -35,7 +35,7 @@ function Drivers() {
   const canAdd = allows(shell.roles, "invitation", "create");
   const rows: Row[] = [
     ...drivers.map((d): Row => ({ key: d.userId, email: d.email, name: d.name, driver: d })),
-    ...invites.map((i): Row => ({ key: `invite:${i.id}`, email: i.email, name: i.email, driver: null })),
+    ...invites.map((i): Row => ({ key: `invite:${i.email}`, email: i.email, name: i.email, driver: null })),
   ];
   return (
     <>

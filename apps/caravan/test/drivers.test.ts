@@ -10,7 +10,7 @@ import { cancelInvite, changeRole, inviteMember, removeMember } from "../src/ser
 import type { Principal } from "../src/services/principal";
 import { seed } from "../src/services/seed";
 import type { OrgRole } from "../src/shared/roles";
-import { insertUser, invitee, org as headedOrg, signIn } from "./console-helpers";
+import { insertUser, invitee, join as joinAs, org as headedOrg, signIn } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
 beforeAll(applyMigrations);
@@ -141,13 +141,37 @@ describe("drivers waiting to join", () => {
     expect(after.drivers).toContainEqual(expect.objectContaining({ email: "new@w.example", profile: null }));
   });
 
-  it("leaves out invites for other roles, expired and cancelled ones", async () => {
-    const { owner } = await headedOrg("not-waiting");
+  it("leaves out an invite for another role", async () => {
+    const { owner } = await headedOrg("nw-role");
     await inviteMember(env, owner.p, owner.headers, { email: "plan@nw.example", role: "dispatcher" });
+    expect((await driverRoster(env, owner.p)).invites).toEqual([]);
+  });
+
+  it("leaves out an expired invite", async () => {
+    const { owner } = await headedOrg("nw-expired");
     const old = await inviteMember(env, owner.p, owner.headers, { email: "old@nw.example", role: "driver" });
     await securityDb(env).update(invitation).set({ expiresAt: new Date(Date.now() - 60_000) }).where(eq(invitation.id, old.id));
+    expect((await driverRoster(env, owner.p)).invites).toEqual([]);
+  });
+
+  it("leaves out a cancelled invite", async () => {
+    const { owner } = await headedOrg("nw-cancelled");
     const gone = await inviteMember(env, owner.p, owner.headers, { email: "gone@nw.example", role: "driver" });
     await cancelInvite(env, owner.p, owner.headers, gone.id);
     expect((await driverRoster(env, owner.p)).invites).toEqual([]);
+  });
+
+  it("does not show a dispatcher the pending invites", async () => {
+    const { organizationId, owner } = await headedOrg("nw-dispatcher");
+    const dispatcher = await joinAs(organizationId, "plan@nwd.example", "dispatcher");
+    const { id } = await invitee(owner, "secret@nwd.example", "driver");
+    const page = await driverRoster(env, dispatcher.p);
+    expect(page.invites).toEqual([]);
+    const json = JSON.stringify(page);
+    expect(json).not.toContain("secret@nwd.example");
+    expect(json).not.toContain(id);
+    const seen = (await driverRoster(env, owner.p)).invites;
+    expect(seen).toEqual([{ email: "secret@nwd.example" }]);
+    expect(seen[0]).not.toHaveProperty("id");
   });
 });

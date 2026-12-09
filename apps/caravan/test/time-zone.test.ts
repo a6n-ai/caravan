@@ -17,7 +17,7 @@ describe("todayIn", () => {
 });
 
 describe("formatIn", () => {
-  it("shows UTC exactly as formatUtc does", () => {
+  it("shows UTC with no zone", () => {
     expect(formatIn(null, "2026-12-09T14:05:59.999Z")).toBe("2026-12-09 14:05 UTC");
   });
   it("shows local time with the zone's short name", () => {

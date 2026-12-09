@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { orgFor } from "../src/do/client";
 import { securityDb } from "../src/db/security/client";
 import { user } from "../src/db/security/schema";
 import { createApiKey, revokeApiKey } from "../src/services/api-keys";
@@ -10,8 +11,8 @@ import { saveDriver } from "../src/services/drivers";
 import { saveFieldSettings } from "../src/services/field-settings";
 import { changeRole, inviteMember, removeMember } from "../src/services/members";
 import { activityText } from "../src/shared/activity";
-import { todayUtc } from "../src/shared/console";
 import { DEFAULT_FIELD_SETTINGS } from "../src/shared/delivery-fields";
+import { todayIn } from "../src/shared/time-zone";
 import { join, org } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -20,7 +21,7 @@ afterEach(() => vi.useRealTimers());
 
 const shift = (code: string) => ({ code, shiftStart: "09:00", shiftEnd: "17:00", maxStops: 40, active: true });
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-const sent = (externalId: string, date = todayUtc(), more: object = {}) => ({ externalId, date, revision: 1, name: "Zelda Quill", address: { line: "77 Hidden Lane", city: "Toronto" }, serviceMinutes: 3, ...more });
+const sent = (externalId: string, date = todayIn(null), more: object = {}) => ({ externalId, date, revision: 1, name: "Zelda Quill", address: { line: "77 Hidden Lane", city: "Toronto" }, serviceMinutes: 3, ...more });
 const asKey = (organizationId: string, keyId: string) => ({ organizationId, keyId, userId: null, roles: [] as [] });
 const words = (page: Awaited<ReturnType<typeof readDashboard>>) => page.activity!.map(activityText);
 
@@ -37,7 +38,21 @@ describe("dashboard", () => {
     await saveDriver(env, owner.p, two.p.userId, shift("A2"));
     await changeRole(env, owner.p, owner.headers, two.memberId, "dispatcher");
     const page = await readDashboard(env, owner.p);
-    expect(page.today).toMatchObject({ date: todayUtc(), deliveries: 2, driversOnShift: 1 });
+    expect(page.today).toMatchObject({ date: todayIn(null), deliveries: 2, driversOnShift: 1 });
+  });
+
+  it.each([
+    ["toronto", "America/Toronto", "2026-12-10T03:30:00Z", "2026-12-09"],
+    ["kolkata", "Asia/Kolkata", "2026-12-09T20:00:00Z", "2026-12-10"],
+    ["utc", null, "2026-12-10T03:30:00Z", "2026-12-10"],
+  ])("counts the day on the wall of %s", async (label, zone, now, day) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) });
+    const { organizationId, owner } = await org(`dash-zone-${label}`);
+    if (zone) await orgFor(env, organizationId).saveTimeZone(organizationId, zone, { kind: "person", id: "u1" });
+    const key = await createApiKey(env, owner.p, { name: "Shop" });
+    await putDeliveries(env, asKey(organizationId, key.id), [sent("z1", day), sent("z2", day), sent("z3", "2026-12-08"), sent("z4", "2026-12-11")]);
+    const page = await readDashboard(env, owner.p);
+    expect(page.today).toMatchObject({ date: day, deliveries: 2 });
   });
 
   it("does not call a current member with an empty name a former one", async () => {
@@ -94,7 +109,7 @@ describe("dashboard", () => {
   it("never shows customer details in activity", async () => {
     const { organizationId, owner } = await org("dash-privacy");
     const key = await createApiKey(env, owner.p, { name: "Shop" });
-    const results = await putDeliveries(env, asKey(organizationId, key.id), [sent("ext-secret-77", todayUtc(), { phone: "416-555-0199", orderRef: "ORD-48151623" })]);
+    const results = await putDeliveries(env, asKey(organizationId, key.id), [sent("ext-secret-77", todayIn(null), { phone: "416-555-0199", orderRef: "ORD-48151623" })]);
     expect(results[0].result).toBe("saved");
     const text = JSON.stringify((await readDashboard(env, owner.p)).activity);
     for (const hidden of ["Zelda", "Hidden Lane", "Toronto", "416-555-0199", "ext-secret-77", "ORD-48151623"]) expect(text).not.toContain(hidden);

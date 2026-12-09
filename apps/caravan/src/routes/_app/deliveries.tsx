@@ -12,12 +12,13 @@ import { Field } from "../../components/field";
 import { errorText } from "../../components/lib/error-text";
 import { requirePage } from "../../components/lib/require-page";
 import { fixAddressFn, getDeliveries } from "../../console/deliveries.fns";
-import { todayUtc, type DeliveryRow } from "../../shared/console";
+import type { DeliveryRow } from "../../shared/console";
 import { allows } from "../../shared/permissions";
+import { todayIn } from "../../shared/time-zone";
 
 const MAX_ROWS = 500;
 // The router keeps a refused date in the search next to the checked one, so every reader checks it again.
-const dayOf = (search: { date?: string }) => (isDate(search.date) ? search.date : todayUtc());
+const dayOf = (search: { date?: string }, zone: string | null) => (isDate(search.date) ? search.date : todayIn(zone));
 const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
 
 export const Route = createFileRoute("/_app/deliveries")({
@@ -27,8 +28,9 @@ export const Route = createFileRoute("/_app/deliveries")({
     ...(s.pin === "not_found" ? { pin: "not_found" as const } : {}),
   }),
   beforeLoad: ({ context }) => requirePage(context.shell, "/deliveries"),
-  loaderDeps: ({ search }) => ({ date: dayOf(search) }),
-  loader: ({ deps }) => getDeliveries({ data: { date: deps.date } }),
+  // Deps see only the search, so a missing date stays undefined here and the loader fills it in from the zone.
+  loaderDeps: ({ search }) => ({ date: isDate(search.date) ? search.date : undefined }),
+  loader: ({ deps, context }) => getDeliveries({ data: { date: deps.date ?? todayIn(context.shell.timeZone) } }),
   component: Deliveries,
 });
 
@@ -39,8 +41,8 @@ function Deliveries() {
   const rows = Route.useLoaderData();
   const search = Route.useSearch();
   const pin = search.pin === "not_found";
-  const date = dayOf(search);
   const { shell } = Route.useRouteContext();
+  const date = dayOf(search, shell.timeZone);
   const navigate = Route.useNavigate();
   const router = useRouter();
   const canWrite = allows(shell.roles, "delivery", "write");
@@ -50,7 +52,7 @@ function Deliveries() {
     <>
       <PageHeader
         crumbs={[{ label: "Deliveries" }]}
-        description={`${pin ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date} (UTC)`}
+        description={`${pin ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date}${shell.timeZone === null ? " (UTC)" : ""}`}
         actions={
           <div className="flex flex-wrap items-end gap-3">
             <Field

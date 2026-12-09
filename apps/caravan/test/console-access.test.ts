@@ -11,7 +11,7 @@ import { acceptInviteFor, invitePage, loadShell, switchOrganization } from "../s
 import { securityDb } from "../src/db/security/client";
 import { session } from "../src/db/security/schema";
 import { createApiKey } from "../src/services/api-keys";
-import { todayUtc } from "../src/shared/console";
+import { todayIn } from "../src/shared/time-zone";
 import { DEFAULT_FIELD_SETTINGS } from "../src/shared/delivery-fields";
 import { pagesFor } from "../src/shared/pages";
 import { safeRedirect } from "../src/shared/redirect";
@@ -49,10 +49,10 @@ const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
   countExpiredPage: (h) => ops.countExpiredPage(env, h, { days: 90 }),
   timeZonePage: (h) => ops.timeZonePage(env, h),
   saveTimeZoneOp: (h) => ops.saveTimeZoneOp(env, h, { zone: "Europe/Paris" }),
-  deliveriesPage: (h) => ops.deliveriesPage(env, h, { date: todayUtc() }),
+  deliveriesPage: (h) => ops.deliveriesPage(env, h, { date: todayIn(null) }),
   deliveryFormPage: (h) => ops.deliveryFormPage(env, h),
   fixAddressOp: (h) => ops.fixAddressOp(env, h, { externalId: "d_nothing", lat: 43.6, lng: -79.4 }),
-  addDeliveryOp: (h) => ops.addDeliveryOp(env, h, { date: todayUtc(), address: { line: "1 Main St" } }),
+  addDeliveryOp: (h) => ops.addDeliveryOp(env, h, { date: todayIn(null), address: { line: "1 Main St" } }),
 };
 
 describe("who sees what", () => {
@@ -150,7 +150,7 @@ describe("who sees what", () => {
     // Freeze the clock so "today" cannot roll over between the write and the page.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now());
-    const sent = deliverySchema.parse({ externalId: "d1", date: todayUtc(), revision: 1, name: "Zelda Quill", address, serviceMinutes: 3 });
+    const sent = deliverySchema.parse({ externalId: "d1", date: todayIn(null), revision: 1, name: "Zelda Quill", address, serviceMinutes: 3 });
     const stub = orgFor(env, organizationId);
     await stub.putDeliveries(organizationId, [sent], { kind: "key", id: key.id }, "api");
     const quiet = await (await visit("/dashboard", owner.headers)).text();
@@ -171,7 +171,7 @@ describe("who sees what", () => {
     // Freeze the clock so "today" cannot roll over between the write and the page.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now());
-    const sent = deliverySchema.parse({ externalId: "d1", date: todayUtc(), revision: 1, name: "Ana Test", address: { line: "9 Fair Rd" }, serviceMinutes: 3 });
+    const sent = deliverySchema.parse({ externalId: "d1", date: todayIn(null), revision: 1, name: "Ana Test", address: { line: "9 Fair Rd" }, serviceMinutes: 3 });
     await orgFor(env, organizationId).putDeliveries(organizationId, [sent], { kind: "key", id: key.id }, "api");
     const page = await visit("/deliveries", owner.headers);
     expect(page.status).toBe(200);
@@ -187,7 +187,7 @@ describe("who sees what", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now());
     const dispatcher = await join(organizationId, "plan@dhand.example", "dispatcher");
-    await ops.addDeliveryOp(env, dispatcher.headers, { date: todayUtc(), name: "Hand Hana", address: { line: "4 Walk Way" } });
+    await ops.addDeliveryOp(env, dispatcher.headers, { date: todayIn(null), name: "Hand Hana", address: { line: "4 Walk Way" } });
     for (const who of [owner, dispatcher]) {
       const page = await (await visit("/deliveries", who.headers)).text();
       expect(page).toContain("Add delivery");
@@ -195,7 +195,7 @@ describe("who sees what", () => {
       expect(shown).toContain("Hand Hana");
       expect(shown).toContain("By hand");
     }
-    expect(await ops.deliveriesPage(env, owner.headers, { date: todayUtc() })).toEqual([expect.objectContaining({ name: "Hand Hana", from: "hand" })]);
+    expect(await ops.deliveriesPage(env, owner.headers, { date: todayIn(null) })).toEqual([expect.objectContaining({ name: "Hand Hana", from: "hand" })]);
   });
 
   it("describes the Not found only filter and keeps the full day otherwise", async () => {
@@ -203,7 +203,7 @@ describe("who sees what", () => {
     const key = await ops.createKey(env, owner.headers, { name: "Shop app" });
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now());
-    const send = (externalId: string, name: string, line: string) => deliverySchema.parse({ externalId, date: todayUtc(), revision: 1, name, address: { line }, serviceMinutes: 3 });
+    const send = (externalId: string, name: string, line: string) => deliverySchema.parse({ externalId, date: todayIn(null), revision: 1, name, address: { line }, serviceMinutes: 3 });
     const lost = send("d1", "Lost Larry", "1 Gone Way");
     const stub = orgFor(env, organizationId);
     await stub.putDeliveries(organizationId, [lost, send("d2", "Found Fiona", "2 Easy St")], { kind: "key", id: key.id }, "api");
@@ -227,7 +227,7 @@ describe("who sees what", () => {
     vi.setSystemTime(Date.now());
     const send = (externalId: string, name: string, date: string) => deliverySchema.parse({ externalId, date, revision: 1, name, address: { line: `${name} Rd` }, serviceMinutes: 3 });
     const other = "2020-01-15";
-    await orgFor(env, organizationId).putDeliveries(organizationId, [send("d1", "Today Tess", todayUtc()), send("d2", "Old Olga", other)], { kind: "key", id: key.id }, "api");
+    await orgFor(env, organizationId).putDeliveries(organizationId, [send("d1", "Today Tess", todayIn(null)), send("d2", "Old Olga", other)], { kind: "key", id: key.id }, "api");
     const shown = async (path: string) => (await (await visit(path, owner.headers)).text()).replace(/<script[\s\S]*?<\/script>/g, "");
     const old = await shown(`/deliveries?date=${other}`);
     expect(old).toContain("Old Olga");
@@ -236,7 +236,7 @@ describe("who sees what", () => {
     expect(bad.status).toBe(200);
     const page = await bad.text();
     expect(page).toContain("Today Tess");
-    expect(page).toContain(`on ${todayUtc()} (UTC)`);
+    expect(page).toContain(`on ${todayIn(null)} (UTC)`);
   });
 
   it("refuses a write from another origin", async () => {

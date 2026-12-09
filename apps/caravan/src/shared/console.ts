@@ -50,12 +50,3 @@ export type DeliveryRow = {
 
 /** What the add form needs: the fields in force, with retired fields and retired choices left out. */
 export type DeliveryForm = { builtIn: FieldSettings["builtIn"]; own: OwnField[]; defaultServiceMinutes: number };
-
-/** The UTC date every "today" on the console means. */
-export const todayUtc = (): string => new Date().toISOString().slice(0, 10);
-
-/** A moment as `YYYY-MM-DD HH:MM UTC`, so no one reads it as local time. */
-export const formatUtc = (at: number | string): string => {
-  const date = new Date(at);
-  return Number.isNaN(date.getTime()) ? "" : `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-};

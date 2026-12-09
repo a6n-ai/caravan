@@ -5,8 +5,9 @@ import { apiKey, member, user } from "../db/security/schema";
 import { orgFor } from "../do/client";
 import type { Env } from "../env";
 import { groupActivity, type ActivityLine } from "../shared/activity";
-import { todayUtc, type DashboardPage } from "../shared/console";
+import type { DashboardPage } from "../shared/console";
 import { allows } from "../shared/permissions";
+import { todayIn } from "../shared/time-zone";
 import { listApps } from "./api-keys";
 import { driverRoster, listDrivers } from "./drivers";
 import type { Principal } from "./principal";
@@ -48,7 +49,7 @@ async function activityLines(env: Env, organizationId: string, groups: Group[]):
 export async function readDashboard(env: Env, p: Principal): Promise<DashboardPage> {
   if (!allows(p.roles, "delivery", "read")) throw new ForbiddenError();
   const org = orgFor(env, p.organizationId);
-  const date = todayUtc();
+  const date = todayIn(await org.timeZone(p.organizationId));
   const may = (resource: "apikey" | "settings" | "invitation", action: string) => allows(p.roles, resource, action);
   const wantRoster = may("invitation", "create");
   const [today, allApps, fields, roster, listed] = await Promise.all([

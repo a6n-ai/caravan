@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 import { requirePage } from "../../components/lib/require-page";
 import { getDashboard } from "../../console/dashboard.fns";
 import { activityText } from "../../shared/activity";
-import { formatUtc, type DashboardPage } from "../../shared/console";
+import type { DashboardPage } from "../../shared/console";
+import { formatIn } from "../../shared/time-zone";
 
 export const Route = createFileRoute("/_app/dashboard")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/dashboard"),
@@ -39,6 +40,7 @@ const Muted = ({ children }: { children: ReactNode }) => <p className="text-sm t
 
 function Dashboard() {
   const { today, apps, gettingStarted, activity } = Route.useLoaderData();
+  const { shell } = Route.useRouteContext();
   const numbers = [
     ["Deliveries today", today.deliveries],
     ["Drivers on shift", today.driversOnShift],
@@ -49,7 +51,7 @@ function Dashboard() {
       <PageHeader crumbs={[{ label: "Dashboard" }]} description="How things stand today." />
       <div className="grid gap-4 p-4 pb-10 md:grid-cols-2">
         <Panel id="dash-today" title="Today" className="md:col-span-2">
-          <p className="mb-3 text-sm text-muted-foreground">{today.date} (UTC)</p>
+          <p className="mb-3 text-sm text-muted-foreground">{today.date}{shell.timeZone === null ? " (UTC)" : ""}</p>
           <dl className="grid gap-4 sm:grid-cols-3">
             {numbers.map(([label, n]) => (
               <div key={label}>
@@ -68,7 +70,7 @@ function Dashboard() {
             </p>
           </Panel>
         ) : null}
-        {apps ? <Apps apps={apps} /> : null}
+        {apps ? <Apps apps={apps} zone={shell.timeZone} /> : null}
         {gettingStarted ? <Steps done={gettingStarted} /> : null}
         {activity ? (
           <Panel id="dash-activity" title="Recent activity" className="md:col-span-2">
@@ -78,7 +80,7 @@ function Dashboard() {
                   <li key={i} className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-4">
                     <span className="min-w-0 break-words">{activityText(line)}</span>
                     <time className="shrink-0 text-sm text-muted-foreground" dateTime={line.at}>
-                      {formatUtc(line.at)}
+                      {formatIn(shell.timeZone, line.at)}
                     </time>
                   </li>
                 ))}
@@ -93,7 +95,7 @@ function Dashboard() {
   );
 }
 
-function Apps({ apps }: { apps: NonNullable<DashboardPage["apps"]> }) {
+function Apps({ apps, zone }: { apps: NonNullable<DashboardPage["apps"]>; zone: string | null }) {
   return (
     <Panel id="dash-apps" title="Connected apps">
       {apps.length ? (
@@ -101,7 +103,7 @@ function Apps({ apps }: { apps: NonNullable<DashboardPage["apps"]> }) {
           {apps.map((app) => (
             <li key={app.id} className="min-w-0">
               <p className="break-words font-medium">{app.name}</p>
-              <p className="text-sm text-muted-foreground">Last delivery received: {app.lastAt ? formatUtc(app.lastAt) : "Nothing yet"}</p>
+              <p className="text-sm text-muted-foreground">Last delivery received: {app.lastAt ? formatIn(zone, app.lastAt) : "Nothing yet"}</p>
             </li>
           ))}
         </ul>

@@ -12,7 +12,8 @@ import { errorText } from "../../components/lib/error-text";
 import { requirePage } from "../../components/lib/require-page";
 import { useSubmit } from "../../components/lib/use-submit";
 import { createKeyFn, getApiKeys, revokeKeyFn } from "../../console/api-keys.fns";
-import { APP_WINDOW_DAYS, formatUtc, type AppRow } from "../../shared/console";
+import { APP_WINDOW_DAYS, type AppRow } from "../../shared/console";
+import { formatIn } from "../../shared/time-zone";
 
 export const Route = createFileRoute("/_app/api-keys")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/api-keys"),
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_app/api-keys")({
 
 function ApiKeys() {
   const keys = Route.useLoaderData();
+  const { shell } = Route.useRouteContext();
   const router = useRouter();
   const reload = () => router.invalidate();
   const [revoking, setRevoking] = useState<AppRow | null>(null);
@@ -45,7 +47,7 @@ function ApiKeys() {
         columns={[
           { header: "Name", cell: (k) => k.name },
           { header: "Starts with", cell: (k) => (k.start ? <code>{k.start}</code> : "") },
-          { header: "Last delivery received", cell: (k) => (k.lastAt ? formatUtc(k.lastAt) : "Nothing yet") },
+          { header: "Last delivery received", cell: (k) => (k.lastAt ? formatIn(shell.timeZone, k.lastAt) : "Nothing yet") },
           { header: `Deliveries (${APP_WINDOW_DAYS} days)`, cell: (k) => k.deliveries, numeric: true },
           { header: "Created", cell: (k) => k.createdAt.slice(0, 10), secondary: true },
         ]}

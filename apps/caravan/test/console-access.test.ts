@@ -168,9 +168,17 @@ describe("what the pages carry", () => {
     const keys = await ops.apiKeysPage(env, a.owner.headers);
     expect(keys.map((k) => k.name)).toEqual(["Shop"]);
     expect(JSON.stringify(keys)).not.toContain(made.secret);
-    expect(Object.keys(keys[0]).sort()).toEqual(["createdAt", "id", "name", "start"]);
+    expect(Object.keys(keys[0]).sort()).toEqual(["createdAt", "deliveries", "id", "kind", "lastAt", "name", "start"]);
     await ops.revokeKey(env, a.owner.headers, { id: made.id });
     expect(await ops.apiKeysPage(env, a.owner.headers)).toEqual([]);
+  });
+
+  it("calls the keys page Connected apps", async () => {
+    const { owner } = await org("apps-page");
+    await ops.createKey(env, owner.headers, { name: "Shop" });
+    const html = await (await visit("/api-keys", owner.headers)).text();
+    expect(html).toContain("Connected apps");
+    expect(html).toContain("Last delivery received");
   });
 
   it("offers an admin no way to touch an owner", async () => {

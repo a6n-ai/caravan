@@ -1,6 +1,6 @@
 // Every console operation, each checking its own permission. The *.fns.ts files are the web doors to these.
 import type { Env } from "../env";
-import { createApiKey, listApiKeys, revokeApiKey } from "../services/api-keys";
+import { createApiKey, listApps, revokeApiKey } from "../services/api-keys";
 import { countExpired, readFieldSettings, readRetention, saveFieldSettings, saveRetention } from "../services/field-settings";
 import { driverRoster, saveDriver } from "../services/drivers";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
@@ -41,7 +41,7 @@ export async function saveProfile(env: Env, headers: Headers, input: { userId: s
 }
 
 export const apiKeysPage = async (env: Env, headers: Headers) =>
-  listApiKeys(env, await requireActor(env, headers, { resource: "apikey", action: "manage" }));
+  listApps(env, await requireActor(env, headers, { resource: "apikey", action: "manage" }));
 
 export async function createKey(env: Env, headers: Headers, input: { name: string }) {
   const p = await requireActor(env, headers, { resource: "apikey", action: "manage", write: true });

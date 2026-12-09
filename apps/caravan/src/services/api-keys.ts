@@ -1,11 +1,12 @@
 import { ForbiddenError, NotFoundError, ValidationError } from "@foundry/commons/errors";
 import { and, desc, eq } from "drizzle-orm";
 import { createAuth } from "../auth";
+import { orgFor } from "../do/client";
 import { securityDb } from "../db/security/client";
 import { apiKey, member } from "../db/security/schema";
 import type { Env } from "../env";
 import { KEY_PREFIX } from "../shared/api-key";
-import type { ApiKeyRow } from "../shared/console";
+import { APP_WINDOW_DAYS, type ApiKeyRow, type AppRow } from "../shared/console";
 import { allows } from "../shared/permissions";
 import type { KeyPrincipal, Principal } from "./principal";
 
@@ -22,6 +23,22 @@ export async function listApiKeys(env: Env, p: Principal): Promise<ApiKeyRow[]> 
     .where(and(eq(apiKey.referenceId, p.organizationId), eq(apiKey.enabled, true)))
     .orderBy(desc(apiKey.createdAt));
   return rows.map((r) => ({ id: r.id, name: r.name ?? "", start: r.start, createdAt: r.createdAt.toISOString() }));
+}
+
+/** Live keys with when each last sent and how many deliveries it sent in the window, from one store call. */
+export async function listApps(env: Env, p: Principal): Promise<AppRow[]> {
+  const keys = await listApiKeys(env, p);
+  // shortcut: the store reads at most 100 keys, so any beyond the newest 100 show no activity; page the ids when an organization needs more.
+  const since = Date.now() - APP_WINDOW_DAYS * 86_400_000;
+  const seen = new Map(
+    (await orgFor(env, p.organizationId).appActivity(p.organizationId, keys.slice(0, 100).map((k) => k.id), since)).map((a) => [a.keyId, a]),
+  );
+  return keys
+    .map((k): AppRow => {
+      const a = seen.get(k.id);
+      return { ...k, kind: "key", lastAt: a?.lastAt != null ? new Date(a.lastAt).toISOString() : null, deliveries: a?.deliveries ?? 0 };
+    })
+    .sort((x, y) => (x.lastAt === y.lastAt ? 0 : x.lastAt === null ? 1 : y.lastAt === null ? -1 : x.lastAt < y.lastAt ? 1 : -1));
 }
 
 /** The secret is returned once; only its hash is stored. */

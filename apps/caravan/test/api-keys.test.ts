@@ -2,7 +2,8 @@ import { env, SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { withKey } from "../src/api/route";
 import { createAuth } from "../src/auth";
-import { createApiKey, resolveApiKey, revokeApiKey } from "../src/services/api-keys";
+import { createApiKey, listApps, resolveApiKey, revokeApiKey } from "../src/services/api-keys";
+import { putDeliveries } from "../src/services/deliveries";
 import type { Principal } from "../src/services/principal";
 import { seed } from "../src/services/seed";
 import type { OrgRole } from "../src/shared/roles";
@@ -12,6 +13,7 @@ import { applyMigrations } from "./migrate";
 beforeAll(applyMigrations);
 
 const PASSWORD = ["correct", "horse", "battery", "1"].join("-");
+const sent = (externalId: string) => ({ externalId, date: "2026-12-09", revision: 1, name: "A", address: { line: "1 Main St" }, serviceMinutes: 3 });
 const me = (secret?: string) => SELF.fetch(`${ORIGIN}/api/v1/me`, secret ? { headers: { authorization: `Bearer ${secret}` } } : {});
 
 async function org(slug: string) {
@@ -39,6 +41,33 @@ describe("organization API keys", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ organizationId, name: "Org keys" });
     expect(await resolveApiKey(env, secret)).toEqual({ organizationId, keyId: id, userId: null, roles: [] });
+  });
+
+  it("shows when each app last sent and how many deliveries", async () => {
+    const { organizationId, owner } = await org("apps");
+    const shop = await createApiKey(env, owner, { name: "Shop" });
+    const spare = await createApiKey(env, owner, { name: "Spare" });
+    await putDeliveries(env, { organizationId, keyId: shop.id, userId: null, roles: [] }, [sent("a1"), sent("a2")]);
+    const apps = await listApps(env, owner);
+    expect(apps.map((a) => a.name)).toEqual(["Shop", "Spare"]);
+    expect(apps[0]).toMatchObject({ id: shop.id, kind: "key", deliveries: 2 });
+    expect(new Date(apps[0].lastAt!).toISOString()).toBe(apps[0].lastAt);
+    expect(apps[1]).toMatchObject({ id: spare.id, deliveries: 0, lastAt: null });
+  });
+
+  it("leaves out a revoked app and another organization's activity", async () => {
+    const a = await org("apps-a");
+    const b = await org("apps-b");
+    const mine = await createApiKey(env, a.owner, { name: "Mine" });
+    const gone = await createApiKey(env, a.owner, { name: "Gone" });
+    const theirs = await createApiKey(env, b.owner, { name: "Theirs" });
+    await putDeliveries(env, { organizationId: a.organizationId, keyId: gone.id, userId: null, roles: [] }, [sent("g1")]);
+    await putDeliveries(env, { organizationId: b.organizationId, keyId: theirs.id, userId: null, roles: [] }, [sent("t1"), sent("t2"), sent("t3")]);
+    await revokeApiKey(env, a.owner, gone.id);
+    const apps = await listApps(env, a.owner);
+    expect(apps).toHaveLength(1);
+    expect(apps[0]).toMatchObject({ id: mine.id, deliveries: 0, lastAt: null });
+    await expect(listApps(env, await join(a.organizationId, "d@apps-a.example", "driver"))).rejects.toMatchObject({ status: 403 });
   });
 
   it("refuses no key, a made-up key and a revoked key", async () => {

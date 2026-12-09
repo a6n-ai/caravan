@@ -22,3 +22,7 @@ export type RosterRow = { userId: string; name: string; email: string; profile: 
 export type DriversPage = { drivers: RosterRow[]; invites: { email: string }[] };
 
 export type ApiKeyRow = { id: string; name: string; start: string | null; createdAt: string };
+
+export const APP_WINDOW_DAYS = 30;
+
+export type AppRow = ApiKeyRow & { kind: "key"; lastAt: string | null; deliveries: number };

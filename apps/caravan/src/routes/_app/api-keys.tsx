@@ -12,7 +12,7 @@ import { errorText } from "../../components/lib/error-text";
 import { requirePage } from "../../components/lib/require-page";
 import { useSubmit } from "../../components/lib/use-submit";
 import { createKeyFn, getApiKeys, revokeKeyFn } from "../../console/api-keys.fns";
-import type { ApiKeyRow } from "../../shared/console";
+import { APP_WINDOW_DAYS, type AppRow } from "../../shared/console";
 
 export const Route = createFileRoute("/_app/api-keys")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/api-keys"),
@@ -24,27 +24,29 @@ function ApiKeys() {
   const keys = Route.useLoaderData();
   const router = useRouter();
   const reload = () => router.invalidate();
-  const [revoking, setRevoking] = useState<ApiKeyRow | null>(null);
+  const [revoking, setRevoking] = useState<AppRow | null>(null);
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "API keys" }]}
-        description="Lets your own apps talk to Caravan."
+        crumbs={[{ label: "Connected apps" }]}
+        description="Apps that send you deliveries."
         actions={
-          <CreateDialog trigger="Create key" title="Create key">
+          <CreateDialog trigger="Connect an app" title="Create key">
             {(done, lock) => <NewKey lock={lock} created={() => void reload()} done={done} />}
           </CreateDialog>
         }
       />
-      <ResourceTable<ApiKeyRow>
-        label="API keys"
+      <ResourceTable<AppRow>
+        label="Connected apps"
         rows={keys}
         rowKey={(k) => k.id}
         rowLabel={(k) => k.name}
-        empty="No keys yet."
+        empty="No apps connected yet."
         columns={[
           { header: "Name", cell: (k) => k.name },
           { header: "Starts with", cell: (k) => (k.start ? <code>{k.start}</code> : "") },
+          { header: "Last delivery received", cell: (k) => (k.lastAt ? `${k.lastAt.slice(0, 10)} ${k.lastAt.slice(11, 16)}` : "Nothing yet") },
+          { header: `Deliveries (${APP_WINDOW_DAYS} days)`, cell: (k) => k.deliveries, numeric: true },
           { header: "Created", cell: (k) => k.createdAt.slice(0, 10), secondary: true },
         ]}
         menu={(k) => [{ label: "Revoke", destructive: true, onSelect: () => setRevoking(k) }]}

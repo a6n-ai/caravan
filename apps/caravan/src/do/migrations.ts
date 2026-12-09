@@ -63,6 +63,9 @@ CREATE TABLE audit_log (
   revision INTEGER
 );
 `,
+  `
+CREATE INDEX audit_actor ON audit_log (actor_kind, actor_id, at);
+`,
 ];
 
 /** How many scripts this isolate has run; tests read it. */

@@ -48,6 +48,20 @@ describe("organization store migrations", () => {
     });
   });
 
+  it("upgrades a v3 store with audit lines", async () => {
+    await runInDurableObject(orgFor(env, "org_v3"), async (_instance, state) => {
+      await state.storage.deleteAll();
+      for (const script of ORG_MIGRATIONS.slice(0, 3)) state.storage.sql.exec(script);
+      state.storage.kv.put("schema_version", 3);
+      state.storage.sql.exec("INSERT INTO audit_log (at, actor_kind, actor_id, action) VALUES (1, 'key', 'A', 'received'), (2, 'person', 'u1', 'fields_changed')");
+
+      expect(migrate(state.storage)).toBe(ORG_MIGRATIONS.length);
+
+      expect(state.storage.sql.exec("SELECT id FROM audit_log").toArray()).toHaveLength(2);
+      expect(state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name = 'audit_actor'").toArray()).toHaveLength(1);
+    });
+  });
+
   it("migrates once when the first requests arrive together", async () => {
     const before = applied.count;
     const lists = await Promise.all(Array.from({ length: 5 }, () => orgFor(env, "org_race").listDrivers("org_race")));

@@ -7,9 +7,10 @@ import { checkDelivery } from "../core/check-delivery";
 import { deliveryJsonSchema } from "../core/delivery-json-schema";
 import type { Env } from "../env";
 import { DEFAULT_FIELD_SETTINGS, MAX_SETTINGS_BYTES, settingsProblem, type FieldSettings } from "../shared/delivery-fields";
+import type { AppActivity, AuditAction, AuditRow } from "../shared/activity";
 import type { DriverInput, DriverProfile } from "../shared/driver";
 import { sha256Hex } from "../shared/hash";
-import { record, type Actor, type Source } from "./audit";
+import { APP_DELIVERIES_SQL, APP_LAST_SQL, record, type Actor, type Source } from "./audit";
 import { cleanupDue, countExpired, RETENTION_PROBLEM, retentionDays, runCleanup, scheduleCleanup, validRetention } from "./cleanup";
 import { runLookups } from "./lookups";
 import { migrate } from "./migrations";
@@ -18,6 +19,7 @@ import { locationOf } from "./delivery-location";
 
 const { driver, delivery, addressPoint, deliverySchemaVersion } = schema;
 
+const MAX_APP_KEYS = 100;
 const FOREIGN = "This delivery came from somewhere else";
 
 type FieldsInForce = { version: number; settings: FieldSettings; json: object };
@@ -177,6 +179,39 @@ export class OrgDO extends DurableObject<Env> {
   async countExpired(organizationId: string, days: number): Promise<number> {
     this.bind(organizationId);
     return countExpired(this.ctx.storage, Date.now(), days);
+  }
+
+  /** At most MAX_APP_KEYS ids are read; each gets one answer, in the order given. */
+  async appActivity(organizationId: string, keyIds: string[], since: number): Promise<AppActivity[]> {
+    this.bind(organizationId);
+    const sql = this.ctx.storage.sql;
+    return keyIds.slice(0, MAX_APP_KEYS).map((keyId) => ({
+      keyId,
+      lastAt: sql.exec<{ at: number | null }>(APP_LAST_SQL, keyId).one().at,
+      deliveries: sql.exec<{ n: number }>(APP_DELIVERIES_SQL, keyId, since).one().n,
+    }));
+  }
+
+  async dashboard(organizationId: string, today: string): Promise<{ deliveries: number; lookingUp: number; notFound: number; activity: AuditRow[] }> {
+    this.bind(organizationId);
+    const sql = this.ctx.storage.sql;
+    const deliveries = sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM delivery WHERE date = ? AND removed = 0 AND data IS NOT NULL", today).one().n;
+    // A building counts once however many deliveries wait on it; one sent with its own point never waits on a lookup.
+    const buildings = (status: string) =>
+      sql
+        .exec<{ n: number }>(
+          `SELECT COUNT(DISTINCT d.address_key) AS n FROM delivery d JOIN address_point a ON a.key = d.address_key
+           WHERE d.date >= ? AND d.removed = 0 AND d.data IS NOT NULL AND json_extract(d.data, '$.point') IS NULL AND a.status = ?`,
+          today,
+          status,
+        )
+        .one().n;
+    const activity = sql
+      .exec<{ at: number; actorKind: AuditRow["actorKind"]; actorId: string; action: AuditAction }>(
+        "SELECT at, actor_kind AS actorKind, actor_id AS actorId, action FROM audit_log ORDER BY id DESC LIMIT 200",
+      )
+      .toArray();
+    return { deliveries, lookingUp: buildings("pending"), notFound: buildings("not_found"), activity };
   }
 
   private putDelivery(input: SentDelivery, hash: string, ctx: WriteContext, added: () => void): DeliveryResult {

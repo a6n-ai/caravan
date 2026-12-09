@@ -108,6 +108,14 @@ describe("importing deliveries from a file", () => {
     expect(sent).toMatchObject({ saved: 1 });
   });
 
+  it("a row with no address is refused in plain words, not schema text", async () => {
+    const s = await store("imp-no-address");
+    const bare = { row: 1, delivery: { date: DATE, name: "Person 1" } };
+    for (const answer of [await s.check([bare]), await s.send([bare])]) {
+      expect(answer.refused).toEqual([{ row: 1, error: "Address line: required" }]);
+    }
+  });
+
   it("a row the organization's required fields refuse is refused by label, and the rest are saved", async () => {
     const s = await store("imp-required");
     await ops.saveFields(env, s.owner.headers, { ...DEFAULT_FIELD_SETTINGS, builtIn: { ...DEFAULT_FIELD_SETTINGS.builtIn, brand: "required" } });

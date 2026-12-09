@@ -6,13 +6,7 @@ export type Table = ReturnType<typeof tableOf>;
 
 /** Maps the whole file, drops repeats, then splits what can go to the server from what is refused here. */
 export function prepare(table: Table, mapping: Mapping, targets: Target[], format: DateFormat | null, decimalComma: boolean) {
-  // A required field mapped to a column that is blank on this row would reach the server as a missing key; say it here in the form's own words.
-  const required = targets.filter((t) => t.required && mapping.includes(t.key));
-  const mapped = table.data.map((r) => {
-    const m = mapRow(r, mapping, targets, { format, decimalComma });
-    for (const t of required) if (valueOf(m.delivery, t.key) === "" && !m.problems.some((p) => p.startsWith(`${t.label}:`) || p.startsWith(`${t.label} `))) m.problems.push(`${t.label}: required`);
-    return m;
-  });
+  const mapped = table.data.map((r) => mapRow(r, mapping, targets, { format, decimalComma }));
   const { kept, sameOrderNumber, identical } = dedupeRows(mapped);
   const ready = kept.filter((r) => !r.problems.length);
   const local: Refusal[] = kept.filter((r) => r.problems.length).map((r) => ({ row: r.row, error: [...new Set(r.problems)].join("; ") }));

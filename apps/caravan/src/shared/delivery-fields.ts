@@ -41,7 +41,8 @@ export const BUILT_IN_LABEL: Record<BuiltIn, string> = {
 /** What a person can type in: every built-in field. */
 export const BY_HAND: readonly BuiltIn[] = BUILT_IN;
 
-const ALWAYS_LABEL: Record<string, string> = { date: "Date", "address.line": "Address line" };
+// A missing `address` object is the missing line: the line is its only required key.
+const ALWAYS_LABEL: Record<string, string> = { date: "Date", address: "Address line", "address.line": "Address line" };
 
 /** The longest text the form takes per built-in field. Keep in step with packages/sdk/src/deliveries.ts (a test checks it). */
 export const TEXT_LIMIT: Partial<Record<BuiltIn, number>> = {
@@ -63,6 +64,7 @@ export const REASON = { tooLong: " is too long", wholeNumber: " must be a whole 
 
 /** Zod's wording for a refusal, as a sentence about the field. Never repeats what was typed. */
 function plainMessage(label: string, message: string): string {
+  if (message.endsWith("received undefined")) return `${label}: required`;
   if (message.startsWith("Too big")) return `${label}${REASON.tooLong}`;
   if (message.startsWith("Too small")) return `${label} is too short`;
   if (/expected (int|number)/.test(message)) return `${label}${REASON.wholeNumber}`;

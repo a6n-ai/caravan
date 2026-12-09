@@ -201,6 +201,12 @@ export function mapRow(
     else delivery[key] = result.value;
   });
 
+  for (const t of targets) {
+    if (!t.required || !mapping.includes(t.key) || filled(t.key)) continue;
+    if (!t.key.startsWith("window.")) problems.push(`${t.label}: required`);
+    // The two times are one field to staff; a lone time is already reported below.
+    else if (t.key === "window.from" && !halfWindow) problems.push(`${BUILT_IN_LABEL.window}: required`);
+  }
   if (halfWindow) problems.push(`${BUILT_IN_LABEL.window}: fill in both times`);
   else if (windowOk && times.from && times.to) delivery.window = { from: times.from, to: times.to };
   if (Object.keys(address).length) delivery.address = address;

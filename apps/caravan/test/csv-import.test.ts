@@ -260,6 +260,21 @@ describe("mapRow", () => {
     expect(map(["window.from", "window.to"], ["9:00", ""]).problems).toEqual(["Time window: fill in both times"]);
   });
 
+  it("a blank cell under a required target is a problem named by its label", () => {
+    expect(map(["date", "address.line"], ["2026-12-09", "  "]).problems).toEqual(["Address line: required"]);
+    expect(map(["date", "address.line"], ["", "1 Main St"]).problems).toEqual(["Date: required"]);
+    const strict = importTargets(form({ phone: "required" }, [own({ key: "gate", label: "Gate code", type: "text", required: true })]));
+    const m = mapRow({ row: 2, cells: ["", ""] }, ["phone", "fields.gate"], strict, options);
+    expect(m.problems).toEqual(["Phone: required", "Gate code: required"]);
+  });
+
+  it("a required window left blank is reported once, not once per time", () => {
+    const strict = importTargets(form({ window: "required" }));
+    const at = (cells: string[]) => mapRow({ row: 2, cells }, ["window.from", "window.to"], strict, options).problems;
+    expect(at(["9:00", ""])).toEqual(["Time window: fill in both times"]);
+    expect(at(["", ""])).toEqual(["Time window: required"]);
+  });
+
   it("a problem never contains the cell's text", () => {
     const typed = ["Zq7-secret", "Qx9-secret", "Wv3-secret"];
     const long = "L".repeat(500) + "-secret";

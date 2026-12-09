@@ -20,12 +20,11 @@ import * as schema from "./org-schema";
 import { locationOf } from "./delivery-location";
 import { EXISTS, FOREIGN, NOT_HERE, type StaffDelivery } from "./delivery-errors";
 import { isStaffMade } from "../shared/staff-made";
+import { addressText } from "../shared/address-text";
 
 const { driver, delivery, addressPoint, deliverySchemaVersion } = schema;
 
 const MAX_APP_KEYS = 100;
-
-const addressText = (a: { line: string; city?: string | null }) => [a.line, a.city].filter(Boolean).join(", ");
 
 type FieldsInForce = { version: number; settings: FieldSettings; json: object };
 type WriteContext = { by: Actor; source: Source; version: number; settings: FieldSettings };
@@ -41,6 +40,13 @@ function sortKeys(v: unknown): unknown {
 function stored(data: Delivery): Delivery {
   const { extras: _dropped, ...rest } = data as Delivery & { extras?: unknown };
   return { ...rest, orderRef: rest.orderRef ?? null, fields: rest.fields ?? {} };
+}
+
+/** Two deliveries alike in everything but the revision, keys in order as the hash reads them. */
+function sameDelivery(a: Delivery, b: Delivery): boolean {
+  const { revision: _a, ...x } = a;
+  const { revision: _b, ...y } = b;
+  return JSON.stringify(sortKeys(x)) === JSON.stringify(sortKeys(y));
 }
 
 // One per organization: everything it plans and delivers lives here, so no query can cross organizations.
@@ -163,7 +169,13 @@ export class OrgDO extends DurableObject<Env> {
       if (held && held.source !== source) return { externalId, result: "invalid", error: FOREIGN };
       if (held && !held.removed && held.inputHash === hash) return { externalId, result: "unchanged" };
       const { version, settings } = this.currentFields();
-      return this.putDelivery({ ...item, revision: held ? held.revision + 1 : 1 }, hash, { by, source, version, settings }, () => newAddresses++);
+      const revision = held ? held.revision + 1 : 1;
+      // The edit form sends back what the check filled in (default minutes, the fallback name) as if typed, so the hash cannot tell.
+      if (held?.data) {
+        const checked = checkDelivery({ ...item, revision }, settings, addressText(item.address));
+        if (checked.ok && sameDelivery(checked.delivery, stored(held.data))) return { externalId, result: "unchanged", ...(checked.ignored.length && { ignored: checked.ignored }) };
+      }
+      return this.putDelivery({ ...item, revision }, hash, { by, source, version, settings }, () => newAddresses++);
     });
     await this.afterWrite(newAddresses, [result]);
     return result;

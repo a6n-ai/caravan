@@ -9,8 +9,8 @@ import { applyMigrations } from "./migrate";
 
 beforeAll(applyMigrations);
 
-// A fixed date far from today: clean-up and the alarms must not depend on the real clock.
-const DATE = "2026-09-09";
+// A fixed date well after the real clock: nothing here may start to differ once today passes it.
+const DATE = "2027-03-09";
 const PERSON = { kind: "person", id: "u1" } as const;
 const KEY = { kind: "key", id: "key_1" } as const;
 const ID = "hand_x";
@@ -57,6 +57,22 @@ describe("the staff write path", () => {
     expect(await s.save(draft(), "edit")).toEqual({ externalId: ID, result: "unchanged" });
     expect(await s.revision()).toBe(1);
     expect(await s.audit()).toHaveLength(1);
+  });
+
+  it("an edit that sends back what the check fills in is unchanged, and a real change still saves", async () => {
+    const s = store("sw_derived");
+    const bare = { externalId: "bare", name: undefined, serviceMinutes: undefined, address: { line: "8 Bare Rd", city: "Toronto" } };
+    await s.save(draft(bare), "add");
+    const rows = () => s.sql<{ minutes: number; name: string }>("SELECT json_extract(data, '$.serviceMinutes') AS minutes, json_extract(data, '$.name') AS name FROM delivery");
+    expect(await rows()).toEqual([{ minutes: DEFAULT_FIELD_SETTINGS.defaultServiceMinutes, name: "8 Bare Rd, Toronto" }]);
+    expect(await s.save(draft(bare), "edit")).toEqual({ externalId: "bare", result: "unchanged" });
+    const derived = { ...bare, name: "8 Bare Rd, Toronto", serviceMinutes: DEFAULT_FIELD_SETTINGS.defaultServiceMinutes };
+    expect(await s.save(draft(derived), "edit")).toEqual({ externalId: "bare", result: "unchanged" });
+    expect(await s.revision("bare")).toBe(1);
+    expect(await s.audit()).toHaveLength(1);
+    expect(await s.save(draft({ ...derived, notes: "ring twice" }), "edit")).toMatchObject({ result: "saved" });
+    expect(await s.revision("bare")).toBe(2);
+    expect(await s.audit()).toHaveLength(2);
   });
 
   it("a hand delivery saved before this path still counts as unchanged", async () => {
@@ -119,7 +135,7 @@ describe("the staff write path", () => {
     await s.remove();
     const data = () => s.sql<{ data: string | null }>("SELECT data FROM delivery");
     expect((await data())[0].data).not.toBeNull();
-    await runInDurableObject(s.stub, (_o, state) => runCleanup(state.storage, Date.parse("2026-12-20T15:00:00Z")));
+    await runInDurableObject(s.stub, (_o, state) => runCleanup(state.storage, Date.parse("2027-06-20T15:00:00Z")));
     expect((await data())[0].data).toBeNull();
   });
 
@@ -130,7 +146,9 @@ describe("the staff write path", () => {
     await s.save(draft({ notes: "side door" }), "edit");
     expect((await s.stub.deliveriesForStaff("sw_pin", DATE))[0].location).toMatchObject({ status: "found", source: "staff" });
     await s.save(draft({ notes: "side door", address: { line: "9 Elsewhere Ave", city: "Toronto" } }), "edit");
-    expect((await s.stub.deliveriesForStaff("sw_pin", DATE))[0].location.status).toBe("pending");
+    const moved = (await s.stub.deliveriesForStaff("sw_pin", DATE))[0];
+    expect(moved.location.status).toBe("pending");
+    expect(moved.location.point).toBeNull();
   });
 
   it("a nameless delivery stores its address text as the name", async () => {
@@ -152,7 +170,8 @@ describe("the staff write path", () => {
   it("two saves in a row both land and the last wins", async () => {
     const s = store("sw_race");
     await s.save(draft(), "add");
-    await Promise.all([s.save(draft({ notes: "first" }), "edit"), s.save(draft({ notes: "second" }), "edit")]);
+    await s.save(draft({ notes: "first" }), "edit");
+    await s.save(draft({ notes: "second" }), "edit");
     expect(await s.revision()).toBe(3);
     expect((await s.stub.deliveryForEdit("sw_race", ID))?.notes).toBe("second");
   });

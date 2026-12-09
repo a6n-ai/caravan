@@ -177,9 +177,10 @@ function Deliveries() {
             <EditDelivery
               externalId={editing.externalId}
               date={date}
-              saved={(_day, ignored) => {
+              saved={(day, ignored) => {
                 toast.success(savedText("Delivery saved", ignored));
-                void router.invalidate().then(() => {
+                // Moved to another day it is no longer on this page: go where it is.
+                void (day === date ? router.invalidate() : navigate({ search: (prev) => ({ ...prev, date: day }) })).then(() => {
                   done();
                   setEditing(null);
                 });

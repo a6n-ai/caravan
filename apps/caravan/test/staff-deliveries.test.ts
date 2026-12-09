@@ -18,6 +18,8 @@ const DATE = "2026-12-09";
 const KEY = { kind: "key", id: "key_1" } as const;
 const sent = (over: Partial<DeliveryInput> = {}) =>
   deliverySchema.parse({ externalId: "d1", date: DATE, revision: 1, name: "Zelda Quill", address: { line: "77 Hidden Lane", city: "Toronto" }, serviceMinutes: 3, ...over });
+// Far from today, so nothing here depends on the real clock.
+const FAR = "2027-04-14";
 const hand = { date: DATE, name: "Hand Person", address: { line: "5 Walk St", city: "Toronto" } };
 
 async function store(slug: string) {
@@ -269,6 +271,60 @@ describe("editing and removing by hand", () => {
     const { externalId } = await addByHand(env, s.owner.p, hand);
     await ops.saveFields(env, s.owner.headers, settingsWith({ phone: "off" }));
     expect(await editByHand(env, s.owner.p, { ...hand, externalId, phone: "416-555-0100" })).toEqual({ ignored: ["Phone"] });
+  });
+
+  it("readEditable gives no name for one the store made up, and saving the prefill changes nothing", async () => {
+    const s = await store("sd-fallback-name");
+    const bare = await addByHand(env, s.owner.p, { date: FAR, address: { line: "8 Bare Rd", city: "Toronto" } });
+    const named = await addByHand(env, s.owner.p, { ...hand, date: FAR });
+    const ref = await addByHand(env, s.owner.p, { date: FAR, orderRef: "A-77", address: { line: "1 Ref St" } });
+    await s.stub.putDeliveries(s.organizationId, [sent({ externalId: "hand_old", date: FAR, name: "hand_old" })], { kind: "person", id: "u" }, "hand");
+    expect((await readEditable(env, s.owner.p, bare.externalId)).name).toBeNull();
+    expect((await readEditable(env, s.owner.p, named.externalId)).name).toBe("Hand Person");
+    expect((await readEditable(env, s.owner.p, ref.externalId)).name).toBeNull();
+    expect((await readEditable(env, s.owner.p, "hand_old")).name).toBeNull();
+
+    for (const { externalId } of [bare, ref]) {
+      const shown = await readEditable(env, s.owner.p, externalId);
+      const typed = Object.fromEntries(Object.entries(shown).filter(([, v]) => v !== null));
+      await editByHand(env, s.owner.p, typed);
+      expect(await s.sql("SELECT revision FROM delivery WHERE external_id = ?", externalId), externalId).toEqual([{ revision: 1 }]);
+    }
+  });
+
+  it("an edit names a built-in field turned off and an own field retired since, when they held something", async () => {
+    const s = await store("sd-hidden");
+    const gate: OwnField = { key: "gate", label: "Gate", type: "text", required: false, driverSees: true, retired: false, choices: [] };
+    await ops.saveFields(env, s.owner.headers, { ...DEFAULT_FIELD_SETTINGS, own: [gate] });
+    const full = { ...hand, date: FAR, phone: "416-555-0100", fields: { gate: "North" } };
+    const { externalId } = await addByHand(env, s.owner.p, full);
+    const plain = await addByHand(env, s.owner.p, { ...hand, date: FAR });
+    expect(await editByHand(env, s.owner.p, { ...hand, date: FAR, externalId: plain.externalId, notes: "ring" })).toEqual({ ignored: [] });
+
+    await ops.saveFields(env, s.owner.headers, { ...settingsWith({ phone: "off" }), own: [gate] });
+    expect(await editByHand(env, s.owner.p, { ...hand, date: FAR, externalId, notes: "ring twice", fields: { gate: "North" } })).toEqual({ ignored: ["Phone"] });
+
+    await ops.saveFields(env, s.owner.headers, { ...settingsWith({ phone: "off" }), own: [{ ...gate, retired: true }] });
+    expect(await editByHand(env, s.owner.p, { ...hand, date: FAR, externalId, notes: "ring thrice" })).toEqual({ ignored: ["Gate"] });
+    expect(await editByHand(env, s.owner.p, { ...hand, date: FAR, externalId: plain.externalId, notes: "ring" })).toEqual({ ignored: [] });
+  });
+
+  it("a half window is refused on the server too, naming the field and never the time", async () => {
+    const s = await store("sd-half-window");
+    const { externalId } = await addByHand(env, s.owner.p, hand);
+    for (const window of [{ from: "09:17" }, { to: "09:17" }]) {
+      for (const run of [() => addByHand(env, s.owner.p, { ...hand, window }), () => editByHand(env, s.owner.p, { ...hand, externalId, window })]) {
+        const error = await refusal(run);
+        expect(error, JSON.stringify(window)).toBeInstanceOf(ValidationError);
+        expect(error?.message).toMatch(/window/i);
+        expect(error?.message).not.toContain("09:17");
+      }
+    }
+  });
+
+  it("an id too long to be ours is as unreadable as none", async () => {
+    const s = await store("sd-long-id");
+    await expect(editByHand(env, s.owner.p, { ...hand, externalId: "h".repeat(129) })).rejects.toThrow(new ValidationError("That delivery could not be read. Reload the page and try again."));
   });
 
   it("a dispatcher can add, edit and remove; a driver cannot", async () => {

@@ -49,7 +49,7 @@ export type DeliveryRow = {
 };
 
 /** A hand delivery as the edit form shows it: no pin, no opt-out flag, no revision. */
-export type EditableDelivery = Pick<Delivery, "externalId" | "date" | "name" | "phone" | "email" | "address" | "notes" | "serviceMinutes" | "orderRef" | "brand" | "window" | "load" | "fields">;
+export type EditableDelivery = Omit<Pick<Delivery, "externalId" | "date" | "name" | "phone" | "email" | "address" | "notes" | "serviceMinutes" | "orderRef" | "brand" | "window" | "load" | "fields">, "name"> & { name: string | null };
 
 /** What the add form needs: the fields in force, with retired fields and retired choices left out. */
 export type DeliveryForm = { builtIn: FieldSettings["builtIn"]; own: OwnField[]; defaultServiceMinutes: number };

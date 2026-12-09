@@ -1,4 +1,4 @@
-import { deliveryDateSchema, deliverySchema, pointSchema, type DeliveryResult } from "@caravan/sdk";
+import { deliveryDateSchema, deliverySchema, pointSchema, type Delivery, type DeliveryResult } from "@caravan/sdk";
 import { ForbiddenError, NotFoundError, ValidationError } from "@foundry/commons/errors";
 import { nanoid } from "nanoid";
 import { issueText } from "../core/check-delivery";
@@ -7,7 +7,8 @@ import { orgFor } from "../do/client";
 import { FOREIGN, NOT_HERE } from "../do/delivery-errors";
 import type { Env } from "../env";
 import type { DeliveryForm, DeliveryRow, EditableDelivery } from "../shared/console";
-import { ignoredLabels, plainError } from "../shared/delivery-fields";
+import { addressText, isFallbackName } from "../shared/address-text";
+import { BUILT_IN, ignoredLabels, plainError, type FieldSettings } from "../shared/delivery-fields";
 import { isStaffMade } from "../shared/staff-made";
 import { allows } from "../shared/permissions";
 import type { Principal } from "./principal";
@@ -20,7 +21,7 @@ export async function listStaffDeliveries(env: Env, p: Principal, date: unknown)
   if (!parsed.success) throw new ValidationError("Give the date as YYYY-MM-DD");
   const rows = await orgFor(env, p.organizationId).deliveriesForStaff(p.organizationId, parsed.data);
   return rows.map((d) => {
-    const address = [d.address.line, d.address.city].filter(Boolean).join(", ");
+    const address = addressText(d.address);
     return {
       externalId: d.externalId,
       // Left unnamed, a hand delivery is stored under its made-up id, which means nothing to staff.
@@ -79,6 +80,22 @@ async function settled(env: Env, p: Principal, result: DeliveryResult, verb: "ch
   return result.ignored?.length ? ignoredLabels(result.ignored, await staffSettings(env, p)) : [];
 }
 
+const filled = (v: unknown) => v !== null && v !== undefined && v !== "";
+
+/** What a delivery still holds in fields the organization no longer takes: they are left out of the form, so an edit drops them. */
+function hiddenKeys(held: Delivery, settings: FieldSettings): string[] {
+  const builtIn = BUILT_IN.filter((key) => {
+    if (settings.builtIn[key] !== "off") return false;
+    const value: unknown = key.startsWith("address.") ? held.address[key.slice(8) as "unit"] : held[key as "name"];
+    // Off, these two are still filled in by the store, so holding a value is not a sign they were kept.
+    if (key === "name") return !isFallbackName(held);
+    if (key === "serviceMinutes") return filled(value) && value !== settings.defaultServiceMinutes;
+    return filled(value);
+  });
+  const own = Object.entries(held.fields).filter(([key, value]) => filled(value) && settings.own.find((f) => f.key === key)?.retired !== false).map(([key]) => `fields.${key}`);
+  return [...builtIn, ...own];
+}
+
 const readable = (input: unknown): input is Record<string, unknown> => !!input && typeof input === "object" && !Array.isArray(input);
 
 export async function addByHand(env: Env, p: Principal, input: unknown): Promise<{ externalId: string; ignored: string[] }> {
@@ -92,10 +109,15 @@ export async function addByHand(env: Env, p: Principal, input: unknown): Promise
 
 export async function editByHand(env: Env, p: Principal, input: unknown): Promise<{ ignored: string[] }> {
   if (!allows(p.roles, "delivery", "write")) throw new ForbiddenError();
-  if (!readable(input) || typeof input.externalId !== "string" || !input.externalId) throw new ValidationError(UNREADABLE);
+  if (!readable(input) || typeof input.externalId !== "string" || !input.externalId || input.externalId.length > 128) throw new ValidationError(UNREADABLE);
   const item = await typedDelivery(env, p, input, input.externalId);
-  const result = await orgFor(env, p.organizationId).saveByStaff(p.organizationId, item, byPerson(p), "hand", "edit");
-  return { ignored: await settled(env, p, result, "changed") };
+  const org = orgFor(env, p.organizationId);
+  const held = await org.deliveryForEdit(p.organizationId, input.externalId);
+  const result = await org.saveByStaff(p.organizationId, item, byPerson(p), "hand", "edit");
+  const ignored = await settled(env, p, result, "changed");
+  if (result.result !== "saved" || !held) return { ignored };
+  const settings = await staffSettings(env, p);
+  return { ignored: [...new Set([...ignored, ...ignoredLabels(hiddenKeys(held, settings), settings)])] };
 }
 
 export async function removeByHand(env: Env, p: Principal, input: { externalId: string }): Promise<void> {
@@ -108,6 +130,8 @@ export async function readEditable(env: Env, p: Principal, externalId: string): 
   const org = orgFor(env, p.organizationId);
   const held = await org.deliveryForEdit(p.organizationId, externalId);
   if (!held) throw (await org.liveSource(p.organizationId, externalId)) ? new ValidationError(notHand("changed")) : new NotFoundError(NOT_HERE);
-  const { externalId: id, date, name, phone, email, address, notes, serviceMinutes, orderRef, brand, window, load, fields } = held;
+  const { externalId: id, date, name: stored, phone, email, address, notes, serviceMinutes, orderRef, brand, window, load, fields } = held;
+  // A name the store made up is not something to retype, and saving it back would pin it as if typed.
+  const name = isFallbackName(held) ? null : stored;
   return { externalId: id, date, name, phone, email, address, notes, serviceMinutes, orderRef, brand, window, load, fields };
 }

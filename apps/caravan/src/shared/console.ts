@@ -1,3 +1,4 @@
+import type { ActivityLine } from "./activity";
 import type { DriverInput } from "./driver";
 import type { OrgRole } from "./roles";
 
@@ -26,6 +27,14 @@ export type ApiKeyRow = { id: string; name: string; start: string | null; create
 export const APP_WINDOW_DAYS = 30;
 
 export type AppRow = ApiKeyRow & { kind: "key"; lastAt: string | null; deliveries: number };
+
+export type DashboardPage = {
+  today: { date: string; deliveries: number; driversOnShift: number; lookingUp: number; notFound: number };
+  apps: AppRow[] | null;
+  // An item is null when its page is not the viewer's; the card is null when all is done or nothing is theirs.
+  gettingStarted: { fields: boolean | null; driver: boolean | null; app: boolean | null } | null;
+  activity: ActivityLine[] | null;
+};
 
 /** The UTC date every "today" on the console means. */
 export const todayUtc = (): string => new Date().toISOString().slice(0, 10);

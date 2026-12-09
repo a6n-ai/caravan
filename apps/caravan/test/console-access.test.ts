@@ -33,6 +33,7 @@ const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
   remove: (h) => ops.remove(env, h, { memberId: "mbr_nothing" }),
   driversPage: (h) => ops.driversPage(env, h),
   saveProfile: (h) => ops.saveProfile(env, h, { userId: "usr_nothing", profile: { code: null, shiftStart: "09:00", shiftEnd: "17:00", maxStops: 10, active: true } }),
+  dashboardPage: (h) => ops.dashboardPage(env, h),
   apiKeysPage: (h) => ops.apiKeysPage(env, h),
   createKey: (h) => ops.createKey(env, h, { name: "k" }),
   revokeKey: (h) => ops.revokeKey(env, h, { id: "key_nothing" }),

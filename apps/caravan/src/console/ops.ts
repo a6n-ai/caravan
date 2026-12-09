@@ -2,6 +2,7 @@
 import type { Env } from "../env";
 import { createApiKey, listApps, revokeApiKey } from "../services/api-keys";
 import { countExpired, readFieldSettings, readRetention, saveFieldSettings, saveRetention } from "../services/field-settings";
+import { readDashboard } from "../services/dashboard";
 import { driverRoster, saveDriver } from "../services/drivers";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
 import type { FieldSettings } from "../shared/delivery-fields";
@@ -31,6 +32,9 @@ export async function remove(env: Env, headers: Headers, input: { memberId: stri
   const p = await requireActor(env, headers, { resource: "member", action: "delete", write: true });
   await removeMember(env, p, headers, input.memberId);
 }
+
+export const dashboardPage = async (env: Env, headers: Headers) =>
+  readDashboard(env, await requireActor(env, headers, { resource: "delivery", action: "read" }));
 
 export const driversPage = async (env: Env, headers: Headers) =>
   driverRoster(env, await requireActor(env, headers, { resource: "driver", action: "read" }));

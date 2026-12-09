@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatIn, nextLocalHour, shiftDate, todayIn, validZone, zoneNames } from "../src/shared/time-zone";
+import { formatIn, nextLocalHour, shiftDate, todayIn, validZone, zoneChoices, zoneLabel, zoneNames } from "../src/shared/time-zone";
 
 const HOUR = 3_600_000;
 const iso = (s: string) => Date.parse(s);
@@ -39,6 +39,39 @@ describe("zoneNames", () => {
     expect(names).toContain("America/Toronto");
     expect(names.every(validZone)).toBe(true);
     expect(names).toEqual([...names].sort());
+  });
+});
+
+describe("zoneLabel", () => {
+  it.each([
+    ["Asia/Calcutta", "Asia/Kolkata (Calcutta, India)"],
+    ["Asia/Kolkata", "Asia/Kolkata (Calcutta, India)"],
+    ["Europe/Kiev", "Europe/Kyiv (Kiev)"],
+    ["Europe/Kyiv", "Europe/Kyiv (Kiev)"],
+    ["Asia/Saigon", "Asia/Ho Chi Minh (Saigon)"],
+    ["Asia/Ho_Chi_Minh", "Asia/Ho Chi Minh (Saigon)"],
+    ["Asia/Rangoon", "Asia/Yangon (Rangoon)"],
+    ["Asia/Yangon", "Asia/Yangon (Rangoon)"],
+    ["Asia/Katmandu", "Asia/Kathmandu (Katmandu)"],
+    ["Asia/Kathmandu", "Asia/Kathmandu (Katmandu)"],
+  ])("names both spellings of %s alike", (zone, label) => expect(zoneLabel(zone)).toBe(label));
+  it("leaves a plain name alone", () => expect(zoneLabel("Europe/Paris")).toBe("Europe/Paris"));
+  it("shows underscores as spaces", () => expect(zoneLabel("America/Los_Angeles")).toBe("America/Los Angeles"));
+});
+
+describe("zoneChoices", () => {
+  it("adds a stored zone the list lacks, in order", () => expect(zoneChoices(["Asia/Dubai", "Europe/Paris"], "America/Toronto")).toEqual(["America/Toronto", "Asia/Dubai", "Europe/Paris"]));
+  it("lists a place once, as the stored name", () => {
+    expect(zoneChoices(["Asia/Calcutta", "Asia/Dubai"], "Asia/Kolkata")).toEqual(["Asia/Dubai", "Asia/Kolkata"]);
+    expect(zoneChoices(["Asia/Kolkata", "Asia/Dubai"], "Asia/Calcutta")).toEqual(["Asia/Calcutta", "Asia/Dubai"]);
+  });
+  it("keeps the runtime's name when nothing is stored", () => expect(zoneChoices(["Asia/Calcutta", "Asia/Dubai"], null)).toEqual(["Asia/Calcutta", "Asia/Dubai"]));
+  it("gives only the stored zone for an empty list", () => expect(zoneChoices([], "Asia/Kolkata")).toEqual(["Asia/Kolkata"]));
+  it("gives nothing for an empty list and no stored zone", () => expect(zoneChoices([], null)).toEqual([]));
+  it("has no duplicates", () => {
+    const out = zoneChoices(["Asia/Calcutta", "Asia/Kolkata", "Asia/Dubai", "Asia/Dubai"], "Asia/Dubai");
+    expect(new Set(out).size).toBe(out.length);
+    expect(out.filter((z) => zoneLabel(z) === zoneLabel("Asia/Kolkata"))).toHaveLength(1);
   });
 });
 

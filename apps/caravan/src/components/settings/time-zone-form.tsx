@@ -8,12 +8,12 @@ import { useRouter } from "@tanstack/react-router";
 import { ChevronsUpDownIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { saveTimeZoneFn } from "../../console/settings.fns";
-import { formatIn, zoneNames } from "../../shared/time-zone";
+import { formatIn, zoneChoices, zoneLabel, zoneNames } from "../../shared/time-zone";
 import { useSubmit } from "../lib/use-submit";
 
 // A name no zone can have (zones contain a slash), so it stands for "not set".
 const UTC = "UTC";
-const label = (value: string) => (value === UTC ? "UTC (default)" : value.replaceAll("_", " "));
+const label = (value: string) => (value === UTC ? "UTC (default)" : zoneLabel(value));
 
 export function TimeZoneForm({ zone }: { zone: string | null }) {
   const router = useRouter();
@@ -22,11 +22,8 @@ export function TimeZoneForm({ zone }: { zone: string | null }) {
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState<number | null>(null);
 
-  // The saved zone is added when the runtime's list lacks it (workerd lists Asia/Calcutta, not Asia/Kolkata).
-  const names = useMemo(() => {
-    const all = zoneNames();
-    return [UTC, ...(zone && !all.includes(zone) ? [...all, zone].sort() : all)];
-  }, [zone]);
+  // The saved zone is kept as saved (workerd lists Asia/Calcutta, not Asia/Kolkata) and its twin name is dropped.
+  const names = useMemo(() => [UTC, ...zoneChoices(zoneNames(), zone)], [zone]);
 
   // After mount, so the server's and the browser's first render agree.
   useEffect(() => {

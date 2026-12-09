@@ -47,6 +47,28 @@ export const validZone = (name: unknown): name is string => {
 export const zoneNames = (): string[] =>
   typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone").filter(validZone).sort() : [];
 
+// Old and new IANA names of one place; a runtime may list either, and people search by the city's current name.
+const RENAMED: Record<string, string> = {};
+for (const [old, now, label] of [
+  ["Asia/Calcutta", "Asia/Kolkata", "Asia/Kolkata (Calcutta, India)"],
+  ["Europe/Kiev", "Europe/Kyiv", "Europe/Kyiv (Kiev)"],
+  ["Asia/Saigon", "Asia/Ho_Chi_Minh", "Asia/Ho Chi Minh (Saigon)"],
+  ["Asia/Rangoon", "Asia/Yangon", "Asia/Yangon (Rangoon)"],
+  ["Asia/Katmandu", "Asia/Kathmandu", "Asia/Kathmandu (Katmandu)"],
+])
+  RENAMED[old] = RENAMED[now] = label;
+
+/** How a zone reads in a picker, and the text a search matches on. */
+export const zoneLabel = (zone: string): string => RENAMED[zone] ?? zone.replaceAll("_", " ");
+
+/** The picker's zones: the runtime's, plus `stored`, with one entry per place (the stored name wins). */
+export const zoneChoices = (runtimeNames: string[], stored: string | null): string[] => {
+  const byLabel = new Map<string, string>();
+  for (const name of runtimeNames) if (!byLabel.has(zoneLabel(name))) byLabel.set(zoneLabel(name), name);
+  if (stored) byLabel.set(zoneLabel(stored), stored);
+  return [...byLabel.values()].sort();
+};
+
 /** The calendar date `YYYY-MM-DD` at `now` in `zone`; `null` is UTC. */
 export const todayIn = (zone: string | null, now: number = Date.now()): string => wall(zone, now).date;
 

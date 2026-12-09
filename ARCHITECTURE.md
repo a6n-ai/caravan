@@ -47,4 +47,6 @@ Each organization's store is placed once, in the `region` given when the organiz
 - A daily alarm clears the details of deliveries past the retention period; a delivery keeps its id, revision,
   date and source. Future dates are never cleared. Staff-fixed map points stay.
 - The audit log holds no customer details and is never cleaned up.
-- A failed lookup stays "pending" and is tried again; only an address AWS cannot read is "not found".
+- A failed lookup stays "pending" and is tried again after a wait that doubles each time (2 minutes, then 4, up to 6
+  hours). After 10 failures in a row it becomes "not found" and is not tried again; staff can still place the pin.
+  An address AWS cannot read is "not found" at once.

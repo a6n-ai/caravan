@@ -31,8 +31,8 @@ const BUILT_IN_SHAPE: Record<BuiltIn, Json> = {
 // A field that is not required may be sent as null, which counts as not sent.
 const shape = (base: Json, required: boolean, nullable = true): Json => {
   if (required || !nullable) return base;
-  if (Array.isArray(base.enum)) return { ...base, enum: [...base.enum, null] };
-  return { ...base, type: [base.type, "null"] };
+  const type = [base.type, "null"];
+  return Array.isArray(base.enum) ? { ...base, type, enum: [...base.enum, null] } : { ...base, type };
 };
 
 function ownShape(f: OwnField): Json {

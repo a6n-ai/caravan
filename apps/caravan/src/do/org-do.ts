@@ -47,8 +47,9 @@ export class OrgDO extends DurableObject<Env> {
     // A throw here resets the object, so a half-migrated store never serves.
     ctx.blockConcurrencyWhile(async () => {
       migrate(ctx.storage);
-      // Details saved before clean-up existed have no run planned; without one they would be kept for good.
-      if (cleanupDue(ctx.storage) === null && this.db.select({ id: delivery.externalId }).from(delivery).where(isNotNull(delivery.data)).limit(1).get()) {
+      // Details saved before clean-up existed have no run planned, and a plan can outlive its alarm once the platform
+      // stops retrying a failing one; without an alarm the details would be kept for good.
+      if (this.db.select({ id: delivery.externalId }).from(delivery).where(isNotNull(delivery.data)).limit(1).get() && (cleanupDue(ctx.storage) === null || (await ctx.storage.getAlarm()) === null)) {
         await scheduleCleanup(ctx.storage, Date.now());
       }
     });

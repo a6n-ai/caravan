@@ -63,7 +63,7 @@ const result = await caravan.putDeliveries([{ externalId, date, revision, addres
   - `unchanged`: you sent this exact change before.
   - `stale`: Caravan holds this revision with different content, or a higher revision, and kept it. A removal is
     stale only when its revision is lower than the one held. Send the change again with a higher revision.
-  - `invalid`: refused, with `error` naming the field (`fields.gate: required`, `phone: not a field here`). One
+  - `invalid`: refused, with `error` naming the field (`fields.gate: required`, `fields.colour: not a field here`). One
     refused item never holds back the rest.
 - `ignored` lists fields the organization has since turned off or retired that were still sent. The delivery was
   saved without them.

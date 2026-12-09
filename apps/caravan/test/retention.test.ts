@@ -218,6 +218,42 @@ describe("the alarm after a deploy and when lookups fail", () => {
     expect(await s.alarm()).toBeNull();
   });
 
+  it("restores a lost alarm when details are held and a clean-up is planned but no alarm exists", async () => {
+    const s = await store("alarm_lost");
+    await s.put([send("old", dayOffset(-200), { point: { lat: 1, lng: 2 } })]);
+    const planned = Date.now() + 2 * DAY;
+    await runInDurableObject(s.stub, async (_o, state) => {
+      state.storage.kv.put("next_cleanup_at", planned);
+      await state.storage.deleteAlarm();
+    });
+    await restart(s.stub);
+    expect(await s.alarm()).toBe(planned);
+  });
+
+  it("keeps an earlier alarm on a restart", async () => {
+    const s = await store("alarm_kept");
+    await s.put([send("old", dayOffset(-200), { point: { lat: 1, lng: 2 } })]);
+    const soon = Date.now() + 60_000;
+    await runInDurableObject(s.stub, async (_o, state) => {
+      state.storage.kv.put("next_cleanup_at", Date.now() + 2 * DAY);
+      await state.storage.setAlarm(soon);
+    });
+    await restart(s.stub);
+    expect(await s.alarm()).toBe(soon);
+  });
+
+  it("sets no alarm for an empty store with a stale plan", async () => {
+    const s = await store("alarm_stale_empty");
+    await s.put([send("old", dayOffset(-200), { point: { lat: 1, lng: 2 } })]);
+    await s.clean();
+    await runInDurableObject(s.stub, async (_o, state) => {
+      state.storage.kv.put("next_cleanup_at", Date.now() - DAY);
+      await state.storage.deleteAlarm();
+    });
+    await restart(s.stub);
+    expect(await s.alarm()).toBeNull();
+  });
+
   it("clears old details and keeps an alarm even when the lookups throw", async () => {
     const s = await store("alarm_lookups_throw");
     await s.put([send("old", dayOffset(-200), { point: { lat: 1, lng: 2 } })]);

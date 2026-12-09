@@ -273,6 +273,14 @@ describe("the JSON Schema", () => {
     expect(d.required).toContain("fields");
   });
 
+  it("lets an optional choice field be null, and a required one not", () => {
+    const choices = [{ value: "S", retired: false }, { value: "M", retired: false }];
+    const d = schema(settings({}, [own({ key: "size", type: "choice", required: false, choices }), own({ key: "tier", type: "choice", required: true, choices })]));
+    const p = d.properties.fields.properties;
+    expect(p.size).toMatchObject({ type: ["string", "null"], enum: ["S", "M", null] });
+    expect(p.tier).toMatchObject({ type: "string", enum: ["S", "M"] });
+  });
+
   it("describes each kind of own field", () => {
     const d = schema(settings({}, ["text", "longText", "number", "date", "yesNo"].map((type) => own({ key: type, type: type as OwnField["type"], label: `L ${type}` }))));
     const p = d.properties.fields.properties;

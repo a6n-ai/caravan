@@ -1,0 +1,77 @@
+export type Presence = "required" | "optional" | "off";
+
+/** What an organization may require or remove. `messages` is not here: a customer's opt-out is always honoured. */
+export const BUILT_IN = [
+  "name",
+  "serviceMinutes",
+  "orderRef",
+  "phone",
+  "email",
+  "address.unit",
+  "address.city",
+  "address.region",
+  "address.postalCode",
+  "address.country",
+  "brand",
+  "window",
+  "load",
+  "notes",
+] as const;
+export type BuiltIn = (typeof BUILT_IN)[number];
+
+export type FieldType = "text" | "longText" | "number" | "date" | "yesNo" | "choice";
+export type OwnField = {
+  key: string;
+  label: string;
+  type: FieldType;
+  required: boolean;
+  driverSees: boolean;
+  retired: boolean;
+  choices: { value: string; retired: boolean }[];
+};
+export type FieldSettings = { builtIn: Record<BuiltIn, Presence>; own: OwnField[]; defaultServiceMinutes: number };
+
+export const DEFAULT_FIELD_SETTINGS: FieldSettings = {
+  builtIn: Object.fromEntries(BUILT_IN.map((k) => [k, "optional"])) as Record<BuiltIn, Presence>,
+  own: [],
+  defaultServiceMinutes: 5,
+};
+
+export const MAX_OWN_FIELDS = 50;
+export const MAX_CHOICES = 50;
+export const MAX_KEY = 40;
+export const MAX_SETTINGS_BYTES = 32 * 1024;
+export const TEXT_MAX = 200;
+export const LONG_TEXT_MAX = 2000;
+
+const KEY = /^[A-Za-z][A-Za-z0-9_]*$/;
+
+/** Why `next` cannot replace `previous`, in a sentence for staff; null when it can. */
+export function settingsProblem(next: FieldSettings, previous: FieldSettings): string | null {
+  if (!Number.isInteger(next.defaultServiceMinutes) || next.defaultServiceMinutes < 1 || next.defaultServiceMinutes > 240) {
+    return "Minutes at the door must be a whole number from 1 to 240.";
+  }
+  if (next.own.length > MAX_OWN_FIELDS) return `A delivery can have at most ${MAX_OWN_FIELDS} fields of your own.`;
+  const seen = new Set<string>();
+  for (const f of next.own) {
+    if (!KEY.test(f.key) || f.key.length > MAX_KEY) return `"${f.key}" is not a usable field key. Start with a letter, then letters, digits or _, up to ${MAX_KEY} characters.`;
+    if (seen.has(f.key)) return `Two fields use the key "${f.key}".`;
+    seen.add(f.key);
+    if (f.choices.length > MAX_CHOICES) return `"${f.label}" can have at most ${MAX_CHOICES} choices.`;
+    const values = new Set<string>();
+    for (const c of f.choices) {
+      if (values.has(c.value)) return `"${f.label}" lists the choice "${c.value}" twice.`;
+      values.add(c.value);
+    }
+  }
+  for (const old of previous.own) {
+    const now = next.own.find((f) => f.key === old.key);
+    if (!now) return `"${old.label}" cannot be deleted. Retire it instead; values already saved stay.`;
+    if (now.type !== old.type) return `"${old.label}" cannot change what kind of field it is.`;
+    for (const c of old.choices) {
+      if (!now.choices.some((n) => n.value === c.value)) return `The choice "${c.value}" of "${old.label}" cannot be deleted. Retire it instead.`;
+    }
+  }
+  if (new TextEncoder().encode(JSON.stringify(next)).length > MAX_SETTINGS_BYTES) return "These fields are too big to save. The limit is 32 KB.";
+  return null;
+}

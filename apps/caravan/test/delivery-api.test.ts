@@ -47,6 +47,17 @@ describe("deliveries API", () => {
     expect((await list(keyA)).deliveries.map((s) => s.externalId)).toEqual(["g1", "g2"]);
   });
 
+  it("refuses a key it never defined, and names it", async () => {
+    const keyC = await keyFor("deliveries-c");
+    const res = await put(keyC, [{ ...good("x1"), extras: [] }, { ...good("x2"), address: { line: "1 Main St", planet: "Mars" } }, { ...good("x3"), serviceMinutes: undefined, name: undefined }]);
+    expect(res.results).toEqual([
+      { externalId: "x1", result: "invalid", error: "extras: not a field here" },
+      { externalId: "x2", result: "invalid", error: "address.planet: not a field here" },
+      { externalId: "x3", result: "saved" },
+    ]);
+    expect((await list(keyC)).deliveries.find((d) => d.externalId === "x3")).toMatchObject({ name: "x3", serviceMinutes: 5 });
+  });
+
   it("keeps one organization away from another's deliveries", async () => {
     await put(keyA, [good("g1"), good("g2")]);
     expect((await list(keyB)).deliveries).toEqual([]);

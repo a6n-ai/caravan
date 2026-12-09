@@ -1,0 +1,256 @@
+import { deliverySchema } from "@caravan/sdk";
+import { describe, expect, it } from "vitest";
+import { checkDelivery } from "../src/core/check-delivery";
+import { deliveryJsonSchema } from "../src/core/delivery-json-schema";
+import { DEFAULT_FIELD_SETTINGS, settingsProblem, type FieldSettings, type OwnField, type Presence } from "../src/shared/delivery-fields";
+
+const base = { externalId: "d1", date: "2026-12-09", revision: 1, address: { line: "1 Main St" } };
+
+const own = (over: Partial<OwnField> & Pick<OwnField, "key" | "type">): OwnField => ({
+  label: over.key,
+  required: false,
+  driverSees: false,
+  retired: false,
+  choices: [],
+  ...over,
+});
+const settings = (builtIn: Partial<Record<keyof FieldSettings["builtIn"], Presence>> = {}, fields: OwnField[] = [], defaultServiceMinutes = 5): FieldSettings => ({
+  builtIn: { ...DEFAULT_FIELD_SETTINGS.builtIn, ...builtIn },
+  own: fields,
+  defaultServiceMinutes,
+});
+const check = (over: Record<string, unknown>, s: FieldSettings = DEFAULT_FIELD_SETTINGS) => checkDelivery(deliverySchema.parse({ ...base, ...over }), s);
+const failure = (over: Record<string, unknown>, s?: FieldSettings) => {
+  const r = check(over, s);
+  if (r.ok) throw new Error("expected a refusal");
+  return r.error;
+};
+const success = (over: Record<string, unknown>, s?: FieldSettings) => {
+  const r = check(over, s);
+  if (!r.ok) throw new Error(r.error);
+  return r;
+};
+
+describe("checking a delivery", () => {
+  it("accepts a bare delivery with the defaults", () => {
+    const { delivery, ignored } = success({});
+    expect(ignored).toEqual([]);
+    expect(delivery).toMatchObject({ name: "d1", serviceMinutes: 5, fields: {} });
+  });
+
+  it("names a missing required built-in field", () => {
+    expect(failure({}, settings({ phone: "required" }))).toBe("phone: required");
+    expect(failure({ phone: "" }, settings({ phone: "required" }))).toBe("phone: required");
+    expect(failure({}, settings({ "address.postalCode": "required" }))).toBe("address.postalCode: required");
+    expect(success({ phone: "555" }, settings({ phone: "required" })).delivery.phone).toBe("555");
+  });
+
+  it("lets false satisfy a required yes/no field, and 0 a required number", () => {
+    const s = settings({}, [own({ key: "fragile", type: "yesNo", required: true }), own({ key: "floor", type: "number", required: true })]);
+    expect(success({ fields: { fragile: false, floor: 0 } }, s).delivery.fields).toEqual({ fragile: false, floor: 0 });
+    expect(failure({ fields: { floor: 0 } }, s)).toBe("fields.fragile: required");
+    expect(failure({ fields: { fragile: null, floor: 1 } }, s)).toBe("fields.fragile: required");
+  });
+
+  it("refuses a key in fields that was never defined", () => {
+    expect(failure({ fields: { gate: "12" } })).toBe("fields.gate: not a field here");
+  });
+
+  it("drops a removed built-in field and names it", () => {
+    const r = success({ phone: "555", load: 4, address: { line: "1 Main St", unit: "2" } }, settings({ phone: "off", load: "off", "address.unit": "off" }));
+    expect(r.ignored).toEqual(["phone", "address.unit", "load"]);
+    expect(r.delivery).toMatchObject({ phone: null, load: null, address: { unit: null } });
+  });
+
+  it("never names a removed field that was left empty", () => {
+    const s = settings({ phone: "off", notes: "off", window: "off" });
+    expect(success({}, s).ignored).toEqual([]);
+    expect(success({ phone: null, notes: "" }, s).ignored).toEqual([]);
+    expect(success({ phone: "" }, s).ignored).toEqual([]);
+  });
+
+  it("drops a retired own field and names it, and keeps the rest", () => {
+    const s = settings({}, [own({ key: "gate", type: "text", retired: true }), own({ key: "floor", type: "number" })]);
+    const r = success({ fields: { gate: "12", floor: 3 } }, s);
+    expect(r.ignored).toEqual(["fields.gate"]);
+    expect(r.delivery.fields).toEqual({ floor: 3 });
+    expect(success({ fields: { gate: "" } }, s).ignored).toEqual([]);
+  });
+
+  it("keeps only the values that are there, in the order the settings give", () => {
+    const s = settings({}, [own({ key: "a", type: "text" }), own({ key: "b", type: "text" }), own({ key: "c", type: "text" })]);
+    expect(Object.keys(success({ fields: { c: "3", b: null, a: "1" } }, s).delivery.fields)).toEqual(["a", "c"]);
+  });
+
+  it("refuses the wrong type for each kind of field", () => {
+    const s = settings({}, [
+      own({ key: "t", type: "text" }),
+      own({ key: "l", type: "longText" }),
+      own({ key: "n", type: "number" }),
+      own({ key: "d", type: "date" }),
+      own({ key: "y", type: "yesNo" }),
+      own({ key: "c", type: "choice", choices: [{ value: "S", retired: false }] }),
+    ]);
+    expect(success({ fields: { t: "x", l: "y", n: 1.5, d: "2026-12-09", y: true, c: "S" } }, s).delivery.fields).toEqual({ t: "x", l: "y", n: 1.5, d: "2026-12-09", y: true, c: "S" });
+    for (const [key, value] of [["t", 4], ["t", "x".repeat(201)], ["l", true], ["l", "x".repeat(2001)], ["n", "4"], ["d", "2026-02-30"], ["d", "tomorrow"], ["y", "yes"], ["c", 1]] as const) {
+      expect(failure({ fields: { [key]: value } }, s), `${key}=${String(value)}`).toMatch(new RegExp(`^fields\\.${key}: `));
+    }
+  });
+
+  it("refuses a retired or unknown choice", () => {
+    const s = settings({}, [
+      own({
+        key: "size",
+        type: "choice",
+        choices: [
+          { value: "S", retired: false },
+          { value: "XL", retired: true },
+        ],
+      }),
+    ]);
+    expect(success({ fields: { size: "S" } }, s).delivery.fields).toEqual({ size: "S" });
+    expect(failure({ fields: { size: "XL" } }, s)).toMatch(/^fields\.size: /);
+    expect(failure({ fields: { size: "XXL" } }, s)).toMatch(/^fields\.size: /);
+  });
+
+  it("falls back from name to order number to delivery id, and to the default minutes", () => {
+    expect(success({ name: "Ana", orderRef: "O-9" }).delivery.name).toBe("Ana");
+    expect(success({ orderRef: "O-9" }).delivery.name).toBe("O-9");
+    expect(success({}).delivery.name).toBe("d1");
+    expect(success({ name: "" }).delivery.name).toBe("d1");
+    expect(success({ name: "Ana", serviceMinutes: 9 }).delivery.serviceMinutes).toBe(9);
+    expect(success({}, settings({}, [], 12)).delivery.serviceMinutes).toBe(12);
+  });
+
+  it("uses the delivery id when the name and order number are both removed", () => {
+    const r = success({ name: "Ana", orderRef: "O-9", serviceMinutes: 9 }, settings({ name: "off", orderRef: "off", serviceMinutes: "off" }));
+    expect(r.delivery).toMatchObject({ name: "d1", orderRef: null, serviceMinutes: 5 });
+    expect(r.ignored).toEqual(["name", "serviceMinutes", "orderRef"]);
+  });
+
+  it("can require what has a fallback", () => {
+    expect(failure({}, settings({ name: "required" }))).toBe("name: required");
+    expect(failure({}, settings({ serviceMinutes: "required" }))).toBe("serviceMinutes: required");
+  });
+
+  it("always keeps the customer's choice on messages", () => {
+    const everythingOff = settings(Object.fromEntries(Object.keys(DEFAULT_FIELD_SETTINGS.builtIn).map((k) => [k, "off"])));
+    for (const s of [DEFAULT_FIELD_SETTINGS, everythingOff]) {
+      expect(success({ messages: false }, s).delivery.messages).toBe(false);
+      expect(success({}, s).delivery.messages).toBe(true);
+    }
+  });
+
+  it("keeps a map point an app sends", () => {
+    expect(success({ point: { lat: 1, lng: 2 } }).delivery.point).toEqual({ lat: 1, lng: 2 });
+  });
+});
+
+describe("changing the settings", () => {
+  const key = (k: string, over: Partial<OwnField> = {}) => own({ key: k, type: "text", ...over });
+  const before = settings({}, [key("gate", { label: "Gate" }), own({ key: "size", type: "choice", choices: [{ value: "S", retired: false }, { value: "M", retired: false }] })]);
+  const next = (change: (s: FieldSettings) => void): FieldSettings => {
+    const copy = structuredClone(before);
+    change(copy);
+    return copy;
+  };
+
+  it("takes a label change, a retirement, a new field and a new choice", () => {
+    expect(settingsProblem(before, before)).toBeNull();
+    expect(settingsProblem(next((s) => (s.own[0].label = "Gate code")), before)).toBeNull();
+    expect(settingsProblem(next((s) => (s.own[0].retired = true)), before)).toBeNull();
+    expect(settingsProblem(next((s) => s.own.push(key("floor"))), before)).toBeNull();
+    expect(settingsProblem(next((s) => s.own[1].choices.push({ value: "L", retired: false })), before)).toBeNull();
+    expect(settingsProblem(next((s) => (s.own[1].choices[0].retired = true)), before)).toBeNull();
+  });
+
+  it("refuses a duplicate or badly written key", () => {
+    expect(settingsProblem(next((s) => s.own.push(key("gate"))), before)).toMatch(/gate/);
+    for (const bad of ["", "has space", "1st", "x".repeat(41), "dot.ted"]) {
+      expect(settingsProblem(next((s) => s.own.push(key(bad))), before), JSON.stringify(bad)).toEqual(expect.any(String));
+    }
+    expect(settingsProblem(next((s) => s.own.push(key("x".repeat(40)))), before)).toBeNull();
+  });
+
+  it("refuses more than 50 fields, and more than 50 choices in one", () => {
+    const many = next((s) => (s.own = Array.from({ length: 51 }, (_, i) => key(`f${i}`))));
+    expect(settingsProblem(many, settings())).toMatch(/50/);
+    const fifty = next((s) => (s.own = Array.from({ length: 50 }, (_, i) => key(`f${i}`))));
+    expect(settingsProblem(fifty, settings({}, fifty.own))).toBeNull();
+    const choices = Array.from({ length: 51 }, (_, i) => ({ value: `v${i}`, retired: false }));
+    expect(settingsProblem(next((s) => (s.own[1].choices = choices)), before)).toMatch(/50/);
+  });
+
+  it("refuses to delete a field, change its type, or delete a choice", () => {
+    expect(settingsProblem(next((s) => s.own.shift()), before)).toMatch(/gate|Gate/);
+    expect(settingsProblem(next((s) => (s.own[0].type = "number")), before)).toMatch(/gate|Gate/);
+    expect(settingsProblem(next((s) => s.own[1].choices.shift()), before)).toMatch(/S/);
+  });
+
+  it("refuses a duplicate choice and a default of minutes the delivery cannot hold", () => {
+    expect(settingsProblem(next((s) => s.own[1].choices.push({ value: "S", retired: false })), before)).toEqual(expect.any(String));
+    expect(settingsProblem(next((s) => (s.defaultServiceMinutes = 0)), before)).toEqual(expect.any(String));
+    expect(settingsProblem(next((s) => (s.defaultServiceMinutes = 241)), before)).toEqual(expect.any(String));
+  });
+
+  it("refuses settings over 32 KB", () => {
+    const big = next((s) => (s.own[0].label = "x".repeat(33 * 1024)));
+    expect(settingsProblem(big, before)).toMatch(/32/);
+  });
+});
+
+type Schema = { $schema: string; type: string; additionalProperties: boolean; required: string[]; properties: Record<string, any> };
+
+describe("the JSON Schema", () => {
+  const schema = (s: FieldSettings) => deliveryJsonSchema(s) as Schema;
+
+  it("requires the id, revision, date and address, and nothing else by default", () => {
+    const d = schema(DEFAULT_FIELD_SETTINGS);
+    expect(d.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
+    expect(d.additionalProperties).toBe(false);
+    expect(d.required).toEqual(["externalId", "revision", "date", "address"]);
+    expect(d.properties.address.required).toEqual(["line"]);
+    expect(d.properties.address.additionalProperties).toBe(false);
+    expect(d.properties.messages.type).toBe("boolean");
+  });
+
+  it("adds the built-ins the organization requires", () => {
+    const d = schema(settings({ phone: "required", "address.postalCode": "required" }));
+    expect(d.required).toEqual(["externalId", "revision", "date", "address", "phone"]);
+    expect(d.properties.address.required).toEqual(["line", "postalCode"]);
+    expect(d.properties.phone.type).toBe("string");
+    expect(schema(DEFAULT_FIELD_SETTINGS).properties.phone.type).toEqual(["string", "null"]);
+  });
+
+  it("leaves out the removed and retired", () => {
+    const d = schema(
+      settings({ phone: "off", "address.unit": "off" }, [
+        own({ key: "gate", type: "text", retired: true }),
+        own({ key: "size", type: "choice", required: true, choices: [{ value: "S", retired: false }, { value: "XL", retired: true }] }),
+      ]),
+    );
+    expect(d.properties).not.toHaveProperty("phone");
+    expect(d.properties.address.properties).not.toHaveProperty("unit");
+    expect(Object.keys(d.properties.fields.properties)).toEqual(["size"]);
+    expect(d.properties.fields.properties.size.enum).toEqual(["S"]);
+    expect(d.properties.fields.additionalProperties).toBe(false);
+    expect(d.properties.fields.required).toEqual(["size"]);
+    expect(d.required).toContain("fields");
+  });
+
+  it("describes each kind of own field", () => {
+    const d = schema(settings({}, ["text", "longText", "number", "date", "yesNo"].map((type) => own({ key: type, type: type as OwnField["type"], label: `L ${type}` }))));
+    const p = d.properties.fields.properties;
+    expect(p.text).toMatchObject({ title: "L text", type: ["string", "null"], maxLength: 200 });
+    expect(p.longText.maxLength).toBe(2000);
+    expect(p.number.type).toEqual(["number", "null"]);
+    expect(p.date.format).toBe("date");
+    expect(p.yesNo.type).toEqual(["boolean", "null"]);
+    expect(d.required).not.toContain("fields");
+  });
+
+  it("stays well under 32 KB for the most fields allowed", () => {
+    const fields = Array.from({ length: 50 }, (_, i) => own({ key: `f${i}`, type: "text", label: "x".repeat(80) }));
+    expect(JSON.stringify(schema(settings({}, fields))).length).toBeLessThan(32 * 1024);
+  });
+});

@@ -1,12 +1,13 @@
-import { deliverySchema, type DeliveryInput } from "@caravan/sdk";
+import type { DeliveryInput } from "@caravan/sdk";
 import { env, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { addressKey } from "../src/core/address-key";
 import { orgFor } from "../src/do/client";
+import { checked } from "./checked";
 
 const DATE = "2026-12-09";
-const base = deliverySchema.parse({ externalId: "d1", date: DATE, revision: 1, name: "A", address: { line: "1 Main St", city: "Toronto" }, serviceMinutes: 3 });
-const delivery = (over: Partial<DeliveryInput> = {}) => deliverySchema.parse({ ...base, ...over });
+const base = checked({ externalId: "d1", date: DATE, revision: 1, name: "A", address: { line: "1 Main St", city: "Toronto" }, serviceMinutes: 3 });
+const delivery = (over: Partial<DeliveryInput> = {}) => checked({ ...base, ...over });
 
 function store(org: string) {
   const stub = orgFor(env, org);

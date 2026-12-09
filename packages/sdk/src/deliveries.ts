@@ -11,7 +11,7 @@ const externalId = needed(64);
 
 export const pointSchema = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
 
-const addressSchema = z.object({
+const addressSchema = z.strictObject({
   line: needed(200),
   unit: optional(40),
   city: optional(80),
@@ -22,19 +22,19 @@ const addressSchema = z.object({
 
 export const deliveryDateSchema = z.iso.date();
 
-export const deliverySchema = z.object({
+export const deliverySchema = z.strictObject({
   externalId,
   date: deliveryDateSchema,
   /** The app's change number. A change with a lower one than Caravan holds is ignored. */
   revision,
   brand: optional(40),
-  name: needed(120),
+  name: optional(120),
   phone: optional(40),
   email: z.email().nullable().default(null),
   address: addressSchema,
   point: pointSchema.nullable().default(null),
   notes: text(2000).default(""),
-  serviceMinutes: z.number().int().min(1).max(240),
+  serviceMinutes: z.number().int().min(1).max(240).nullable().default(null),
   load: z.number().min(0).nullable().default(null),
   window: z
     .object({ from: time, to: time })
@@ -49,7 +49,10 @@ export const deliverySchema = z.object({
 
 export const deliveryRemovalSchema = z.object({ externalId, revision });
 
-export type Delivery = z.output<typeof deliverySchema>;
+/** What the schema makes of a send: the name and minutes may still be missing. */
+export type SentDelivery = z.output<typeof deliverySchema>;
+/** As stored, once the organization's fallbacks have filled the name and the minutes. */
+export type Delivery = SentDelivery & { name: string; serviceMinutes: number };
 /** What an app sends: everything with a default may be left out. */
 export type DeliveryInput = z.input<typeof deliverySchema>;
 export type DeliveryRemoval = z.output<typeof deliveryRemovalSchema>;
@@ -61,5 +64,11 @@ export type DeliveryLocation = {
   source: "app" | "lookup" | "staff" | null;
 };
 export type DeliveryView = Delivery & { location: DeliveryLocation };
-export type DeliveryResult = { externalId: string; result: "saved" | "removed" | "unchanged" | "stale" | "invalid"; error?: string };
+export type DeliveryResult = {
+  externalId: string;
+  result: "saved" | "removed" | "unchanged" | "stale" | "invalid";
+  error?: string;
+  /** Fields the organization no longer takes that were still sent. They were not stored. */
+  ignored?: string[];
+};
 export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string };

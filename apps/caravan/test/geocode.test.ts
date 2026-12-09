@@ -1,14 +1,14 @@
-import { deliverySchema } from "@caravan/sdk";
 import { env, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { lookupAddress } from "../src/core/geocode";
 import { orgFor } from "../src/do/client";
 import { DAILY_LOOKUP_CAP, runLookups } from "../src/do/lookups";
 import type { Env } from "../src/env";
+import { checked } from "./checked";
 
 const withKeys: Env = { ...env, AWS_REGION: "us-east-1", AWS_ACCESS_KEY_ID: "test-id", AWS_SECRET_ACCESS_KEY: "test-only" };
 const address = (line = "1 Main St", country: string | null = null) =>
-  deliverySchema.parse({ externalId: "x", date: "2026-12-09", revision: 1, name: "A", address: { line, country }, serviceMinutes: 3 }).address;
+  checked({ externalId: "x", date: "2026-12-09", revision: 1, name: "A", address: { line, country }, serviceMinutes: 3 }).address;
 
 const match = (placeType: string, score = 0.98) => ({ ResultItems: [{ Position: [-79.4, 43.7], PlaceType: placeType, MatchScores: { Overall: score } }] });
 
@@ -61,7 +61,7 @@ describe("address lookup", () => {
 
 async function seeded(org: string, count = 1) {
   const stub = orgFor(env, org);
-  const deliveries = Array.from({ length: count }, (_, i) => deliverySchema.parse({ externalId: `s${i}`, date: "2026-12-09", revision: 1, name: "A", address: { line: `${i + 1} Main St` }, serviceMinutes: 3 }));
+  const deliveries = Array.from({ length: count }, (_, i) => checked({ externalId: `s${i}`, date: "2026-12-09", revision: 1, name: "A", address: { line: `${i + 1} Main St` }, serviceMinutes: 3 }));
   await stub.putDeliveries(org, deliveries);
   return {
     stub,

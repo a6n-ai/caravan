@@ -39,12 +39,12 @@ export const DEFAULT_FIELD_SETTINGS: FieldSettings = {
 
 export const MAX_OWN_FIELDS = 50;
 export const MAX_CHOICES = 50;
-export const MAX_KEY = 40;
 export const MAX_SETTINGS_BYTES = 32 * 1024;
 export const TEXT_MAX = 200;
 export const LONG_TEXT_MAX = 2000;
 
-const KEY = /^[A-Za-z][A-Za-z0-9_]*$/;
+const KEY = /^[a-z][a-zA-Z0-9_]{0,39}$/;
+const RESERVED = (key: string) => key in Object.prototype;
 
 /** Why `next` cannot replace `previous`, in a sentence for staff; null when it can. */
 export function settingsProblem(next: FieldSettings, previous: FieldSettings): string | null {
@@ -54,7 +54,8 @@ export function settingsProblem(next: FieldSettings, previous: FieldSettings): s
   if (next.own.length > MAX_OWN_FIELDS) return `A delivery can have at most ${MAX_OWN_FIELDS} fields of your own.`;
   const seen = new Set<string>();
   for (const f of next.own) {
-    if (!KEY.test(f.key) || f.key.length > MAX_KEY) return `"${f.key}" is not a usable field key. Start with a letter, then letters, digits or _, up to ${MAX_KEY} characters.`;
+    if (!KEY.test(f.key)) return `"${f.key}" is not a usable field key. Start with a lowercase letter, then letters, digits or _, up to 40 characters.`;
+    if (RESERVED(f.key)) return `"${f.key}" is a name the system keeps for itself. Pick another key.`;
     if (seen.has(f.key)) return `Two fields use the key "${f.key}".`;
     seen.add(f.key);
     if (f.choices.length > MAX_CHOICES) return `"${f.label}" can have at most ${MAX_CHOICES} choices.`;

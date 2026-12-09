@@ -13,8 +13,7 @@ export function issueText(issue: z.core.$ZodIssue): string {
   return `${issue.path.join(".")}: ${issue.message}`;
 }
 
-function ownValue(field: OwnField, raw: unknown): { value: string | number | boolean } | { problem: string } {
-  const v = typeof raw === "string" ? raw.trim() : raw;
+function ownValue(field: OwnField, v: unknown): { value: string | number | boolean } | { problem: string } {
   switch (field.type) {
     case "text":
     case "longText": {
@@ -58,7 +57,9 @@ export function checkDelivery(input: SentDelivery, settings: FieldSettings): Del
   out.serviceMinutes ??= settings.defaultServiceMinutes;
 
   for (const field of settings.own) {
-    const raw = sent[field.key];
+    // Own properties only: a field keyed "constructor" must not read Object.prototype.
+    const sentValue = Object.hasOwn(sent, field.key) ? sent[field.key] : undefined;
+    const raw = typeof sentValue === "string" ? sentValue.trim() : sentValue;
     if (field.retired) {
       if (!absent(raw)) ignored.push(`fields.${field.key}`);
     } else if (absent(raw)) {

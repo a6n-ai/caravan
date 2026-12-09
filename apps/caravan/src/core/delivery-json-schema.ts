@@ -29,8 +29,8 @@ const BUILT_IN_SHAPE: Record<BuiltIn, Json> = {
 };
 
 // A field that is not required may be sent as null, which counts as not sent.
-const shape = (base: Json, required: boolean): Json => {
-  if (required) return base;
+const shape = (base: Json, required: boolean, nullable = true): Json => {
+  if (required || !nullable) return base;
   if (Array.isArray(base.enum)) return { ...base, enum: [...base.enum, null] };
   return { ...base, type: [base.type, "null"] };
 };
@@ -62,7 +62,8 @@ export function deliveryJsonSchema(settings: FieldSettings): object {
     if (presence === "off") continue;
     const inAddress = key.startsWith("address.");
     const name = inAddress ? key.slice("address.".length) : key;
-    (inAddress ? address : top)[name] = shape(BUILT_IN_SHAPE[key], presence === "required");
+    // The SDK defaults notes to "" and refuses null.
+    (inAddress ? address : top)[name] = shape(BUILT_IN_SHAPE[key], presence === "required", key !== "notes");
     if (presence === "required") (inAddress ? addressRequired : required).push(name);
   }
 

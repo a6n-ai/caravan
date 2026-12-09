@@ -141,6 +141,20 @@ describe("checking a delivery", () => {
     }
   });
 
+  it("does not read inherited properties as sent values", () => {
+    const s = settings({}, ["constructor", "toString", "valueOf", "hasOwnProperty"].map((k) => own({ key: k, type: "text" })));
+    expect(success({}, s).delivery.fields).toEqual({});
+    expect(success({ fields: { constructor: "x" } }, s).delivery.fields).toEqual({ constructor: "x" });
+  });
+
+  it("treats spaces like nothing sent", () => {
+    const s = settings({}, [own({ key: "gate", type: "text", required: true }), own({ key: "old", type: "text", retired: true })]);
+    expect(failure({ fields: { gate: "   " } }, s)).toBe("fields.gate: required");
+    const r = success({ fields: { gate: " 12 ", old: "  " } }, s);
+    expect(r.delivery.fields).toEqual({ gate: "12" });
+    expect(r.ignored).toEqual([]);
+  });
+
   it("keeps a map point an app sends", () => {
     expect(success({ point: { lat: 1, lng: 2 } }).delivery.point).toEqual({ lat: 1, lng: 2 });
   });
@@ -166,7 +180,7 @@ describe("changing the settings", () => {
 
   it("refuses a duplicate or badly written key", () => {
     expect(settingsProblem(next((s) => s.own.push(key("gate"))), before)).toMatch(/gate/);
-    for (const bad of ["", "has space", "1st", "x".repeat(41), "dot.ted"]) {
+    for (const bad of ["", "has space", "1st", "Gate", "_x", "x".repeat(41), "dot.ted", "constructor", "toString", "valueOf", "hasOwnProperty", "__proto__"]) {
       expect(settingsProblem(next((s) => s.own.push(key(bad))), before), JSON.stringify(bad)).toEqual(expect.any(String));
     }
     expect(settingsProblem(next((s) => s.own.push(key("x".repeat(40)))), before)).toBeNull();
@@ -247,6 +261,13 @@ describe("the JSON Schema", () => {
     expect(p.date.format).toBe("date");
     expect(p.yesNo.type).toEqual(["boolean", "null"]);
     expect(d.required).not.toContain("fields");
+  });
+
+  it("does not accept null for notes, which the SDK refuses", () => {
+    const notes = schema(DEFAULT_FIELD_SETTINGS).properties.notes;
+    expect(notes.type).toBe("string");
+    expect(deliverySchema.safeParse({ ...base, notes: null }).success).toBe(false);
+    expect(schema(settings({ notes: "required" })).properties.notes.type).toBe("string");
   });
 
   it("stays well under 32 KB for the most fields allowed", () => {

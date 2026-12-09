@@ -1,6 +1,7 @@
 import { Button } from "@foundry/ui/button";
 import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
+import { useMemo } from "react";
 import { missingRequired, needsDateFormat, type DateFormat, type Mapping, type Target } from "../../../shared/csv-import";
 import type { Table } from "./prepare";
 
@@ -33,6 +34,7 @@ export function MapStep({
   onBack: () => void;
   onContinue: () => void;
 }) {
+  const firsts = useMemo(() => table.headers.map((_, i) => firstValue(table, i)), [table]);
   const missing = missingRequired(mapping, targets);
   const dated = needsDateFormat(mapping, targets);
   const dateColumn = mapping.findIndex((k) => targets.some((t) => t.kind === "date" && t.key === k));
@@ -57,7 +59,7 @@ export function MapStep({
             {table.headers.map((header, i) => (
               <tr key={i} className="border-t">
                 <td className="max-w-48 break-words px-3 py-2">{header}</td>
-                <td className="max-w-48 break-words px-3 py-2 text-muted-foreground">{firstValue(table, i)}</td>
+                <td className="max-w-48 break-words px-3 py-2 text-muted-foreground">{firsts[i]}</td>
                 <td className="px-3 py-2">
                   <Select value={mapping[i] ?? SKIP} onValueChange={(v) => choose(i, v)}>
                     <SelectTrigger aria-label={`Where "${header}" goes`} className="w-52">
@@ -82,9 +84,9 @@ export function MapStep({
       {missing.length ? <p className="text-sm">{`Still to match: ${missing.join(", ")}`}</p> : null}
       {dated ? (
         <div className="grid gap-1.5 sm:max-w-sm">
-          <Label>Dates in this file are written</Label>
+          <Label htmlFor="import-date-format">Dates in this file are written</Label>
           <Select value={format ?? ""} onValueChange={(v) => onFormat(v as DateFormat)}>
-            <SelectTrigger aria-label="Dates in this file are written" className="w-full">
+            <SelectTrigger id="import-date-format" className="w-full">
               <SelectValue placeholder="Choose one" />
             </SelectTrigger>
             <SelectContent>
@@ -95,7 +97,7 @@ export function MapStep({
               ))}
             </SelectContent>
           </Select>
-          {dateColumn >= 0 ? <p className="text-xs text-muted-foreground">{`For example, the file has ${firstValue(table, dateColumn)}`}</p> : null}
+          {dateColumn >= 0 ? <p className="text-xs text-muted-foreground">{`For example, the file has ${firsts[dateColumn]}`}</p> : null}
         </div>
       ) : null}
       <div className="flex justify-between">

@@ -64,14 +64,16 @@ export function ResultStep({ checked, lock, report, onClose }: { checked: Checke
       ) : null}
       {done ? (
         <>
-          <dl role="status" className="grid grid-cols-3 gap-3 text-sm">
-            {([["Saved", totals.saved], ["Unchanged", totals.unchanged], ["Refused", totals.refused.length]] as const).map(([name, n]) => (
-              <div key={name} className="rounded-md border px-3 py-2">
-                <dt className="text-xs text-muted-foreground">{name}</dt>
-                <dd className="text-lg font-medium">{count(n)}</dd>
-              </div>
-            ))}
-          </dl>
+          <div role="status">
+            <dl className="grid grid-cols-3 gap-3 text-sm">
+              {([["Saved", totals.saved], ["Unchanged", totals.unchanged], ["Refused", totals.refused.length]] as const).map(([name, n]) => (
+                <div key={name} className="rounded-md border px-3 py-2">
+                  <dt className="text-xs text-muted-foreground">{name}</dt>
+                  <dd className="text-lg font-medium">{count(n)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
           {days.length ? <p className="text-sm">{`Dates in the file: ${days.length === 1 ? days[0] : `${days[0]} to ${days[days.length - 1]}`}`}</p> : null}
           {totals.ignored.length ? <p className="text-sm text-muted-foreground">{`Not kept, because your fields no longer use them: ${totals.ignored.join(", ")}.`}</p> : null}
           <RefusedList refused={totals.refused} />

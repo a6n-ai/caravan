@@ -131,11 +131,8 @@ function Deliveries() {
               <Button
                 variant="outline"
                 disabled={date === todayIn(shell.timeZone)}
-                onClick={() => {
-                  goTo(undefined);
-                  // With no day in the search the address does not change, so the loader would not run again and the old day would stay.
-                  if (!isDate(search.date)) void router.invalidate();
-                }}
+                // With no day in the search the address does not change, so the loader would not run again and the old day would stay: reload instead of navigating.
+                onClick={() => (isDate(search.date) ? goTo(undefined) : void router.invalidate())}
               >
                 Today
               </Button>

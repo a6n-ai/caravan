@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pointToSend, type StartPoint, type StartPointEdit } from "../src/shared/start-point";
+import { pinAfterBoxEdit, pinToast, readTypedPin, startPointKey, pointToSend, type StartPoint, type StartPointEdit } from "../src/shared/start-point";
 
 const pin = { lat: 43.25, lng: -79.87 };
 const loaded: StartPoint = {
@@ -55,5 +55,50 @@ describe("pointToSend", () => {
 
   it("sends none when the loaded start point had no pin", () => {
     expect(pointToSend({ ...loaded, point: null }, same)).toBeNull();
+  });
+});
+
+describe("the pin typed by hand", () => {
+  it("a typed pin loses to a newer address edit", () => {
+    const typed = { lat: "43.2", lng: "-79.8" };
+    for (const key of ["line", "unit", "city", "region", "postalCode", "country"] as const) expect(pinAfterBoxEdit(typed, key)).toEqual({ lat: "", lng: "" });
+  });
+
+  it("the name is not part of where the pin is, so editing it keeps a typed pin", () => {
+    const typed = { lat: "43.2", lng: "-79.8" };
+    expect(pinAfterBoxEdit(typed, "name")).toEqual(typed);
+  });
+
+  it("latitude outside -90..90 or longitude outside -180..180 is refused in the form with a plain sentence", () => {
+    for (const [lat, lng] of [["90.5", "0"], ["-91", "0"], ["0", "180.1"], ["0", "-181"]]) {
+      expect(readTypedPin(lat, lng)).toEqual({ error: "The latitude must be between -90 and 90, and the longitude between -180 and 180." });
+    }
+    expect(readTypedPin("90", "-180")).toEqual({ point: { lat: 90, lng: -180 } });
+    expect(readTypedPin("-90", "180")).toEqual({ point: { lat: -90, lng: 180 } });
+  });
+
+  it("reads nothing when both boxes are empty and asks for numbers when one is not", () => {
+    expect(readTypedPin("", "  ")).toEqual({ point: null });
+    expect(readTypedPin("43", "")).toEqual({ error: "Enter the latitude and the longitude as numbers." });
+    expect(readTypedPin("north", "5")).toEqual({ error: "Enter the latitude and the longitude as numbers." });
+  });
+});
+
+describe("what a save shows", () => {
+  it('a "missing" answer does not also say "Start point saved"', () => {
+    expect(pinToast("missing")).not.toContain("Start point saved");
+    expect(pinToast("missing")).toMatch(/pin/i);
+  });
+
+  it("the other answers keep the shipped sentences", () => {
+    expect(pinToast("doubtful")).toBe("Start point saved. Check the pin: the match was not exact.");
+    for (const pin of ["found", "given", "cleared"] as const) expect(pinToast(pin)).toBe("Start point saved");
+  });
+
+  it("the form is keyed on the saved value so a save shows what was saved", () => {
+    expect(startPointKey({ ...loaded })).toBe(startPointKey(loaded));
+    expect(startPointKey({ ...loaded, point: { lat: 1, lng: 2 } })).not.toBe(startPointKey(loaded));
+    expect(startPointKey({ ...loaded, name: "Depot" })).not.toBe(startPointKey(loaded));
+    expect(startPointKey(null)).not.toBe(startPointKey(loaded));
   });
 });

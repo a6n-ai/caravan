@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
 import { CalendarIcon } from "lucide-react";
 import { useState } from "react";
 
-// @foundry/ui's DatePicker has the same body, but it imports the @foundry/commons barrel, which pulls the server logger (pino) into the browser bundle and breaks the page.
+// @foundry/ui's DatePicker has the same body, but it imports the @foundry/commons barrel, which pulls the server logger (pino) into the browser bundle and breaks the page. Swap back to it once Foundry imports `@foundry/commons` subpaths instead.
 export function DayPicker({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
   const [open, setOpen] = useState(false);
   return (

@@ -6,7 +6,7 @@ import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { saveStartPointFn } from "../../console/settings.fns";
-import { pointToSend, type StartPoint, type StartPointEdit } from "../../shared/start-point";
+import { pinAfterBoxEdit, pinToast, pointToSend, readTypedPin, startPointKey, type StartPoint, type StartPointEdit } from "../../shared/start-point";
 import { Field } from "../field";
 import { errorText } from "../lib/error-text";
 import { useSubmit } from "../lib/use-submit";
@@ -33,26 +33,27 @@ const BOXES: { key: keyof Boxes; label: string; max: number }[] = [
   { key: "country", label: "Country code (2 or 3 letters)", max: 3 },
 ];
 
+/** Rebuilt from the saved value after every save; whether the pin boxes are shown lives out here so it survives that. */
 export function StartPointForm({ value }: { value: StartPoint | null }) {
+  const [askPin, setAskPin] = useState(false);
+  return <StartPointBoxes key={startPointKey(value)} value={value} askPin={askPin} setAskPin={setAskPin} />;
+}
+
+function StartPointBoxes({ value, askPin, setAskPin }: { value: StartPoint | null; askPin: boolean; setAskPin: (ask: boolean) => void }) {
   const router = useRouter();
   const [boxes, setBoxes] = useState(() => boxesOf(value));
   const [lat, setLat] = useState("");
   const [lng, setLng] = useState("");
-  const [askPin, setAskPin] = useState(false);
 
   const { pending, error, onSubmit } = useSubmit(async () => {
     const { name, ...address } = boxes;
     if (!name.trim()) return "Name: required";
     if (!address.line.trim()) return "Address line: required";
 
-    let typedPoint: StartPointEdit["typedPoint"] = null;
-    if (lat.trim() || lng.trim()) {
-      const point = { lat: lat.trim() === "" ? NaN : Number(lat), lng: lng.trim() === "" ? NaN : Number(lng) };
-      if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return "Enter the latitude and the longitude as numbers.";
-      typedPoint = point;
-    }
+    const typed = readTypedPin(lat, lng);
+    if ("error" in typed) return typed.error;
 
-    const point = pointToSend(value, { name, address, typedPoint });
+    const point = pointToSend(value, { name, address, typedPoint: typed.point });
     const blank = (text: string) => text.trim() || null;
     const { pin } = await saveStartPointFn({
       data: {
@@ -63,15 +64,12 @@ export function StartPointForm({ value }: { value: StartPoint | null }) {
         },
       },
     });
-    if (pin === "missing") {
-      setAskPin(true);
-      toast.success("Start point saved");
-    } else {
-      setAskPin(false);
+    setAskPin(pin === "missing");
+    if (pin !== "missing") {
       setLat("");
       setLng("");
-      toast.success(pin === "doubtful" ? "Start point saved. Check the pin: the match was not exact." : "Start point saved");
     }
+    toast.success(pinToast(pin));
     await router.invalidate();
   });
 
@@ -99,7 +97,12 @@ export function StartPointForm({ value }: { value: StartPoint | null }) {
           maxLength={max}
           autoComplete="off"
           placeholder={key === "name" ? "Kitchen" : undefined}
-          onChange={(e) => setBoxes({ ...boxes, [key]: e.target.value })}
+          onChange={(e) => {
+            setBoxes({ ...boxes, [key]: e.target.value });
+            const typed = pinAfterBoxEdit({ lat, lng }, key);
+            setLat(typed.lat);
+            setLng(typed.lng);
+          }}
         />
       ))}
       {askPin ? (

@@ -13,7 +13,7 @@ import { ResultStep } from "./result-step";
 
 const STEPS = ["Choose a file", "Match columns", "Check", "Result"] as const;
 
-type Loaded = { table: Table; separator: Separator };
+type Loaded = { table: Table; separator: Separator; name: string };
 
 function Flow({ lock, report, onClose }: { lock: (locked: boolean) => void; report: (days: string[]) => void; onClose: () => void }) {
   const [targets, setTargets] = useState<Target[] | null>(null);
@@ -43,8 +43,9 @@ function Flow({ lock, report, onClose }: { lock: (locked: boolean) => void; repo
       <p className="text-xs text-muted-foreground">{`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}</p>
       {step === 0 ? (
         <ChooseStep
-          onLoaded={(table, separator) => {
-            setFile({ table, separator });
+          chosen={file?.name ?? null}
+          onLoaded={(table, separator, name) => {
+            setFile({ table, separator, name });
             setMapping(guessMapping(table.headers, targets));
             setFormat(null);
             setStep(1);

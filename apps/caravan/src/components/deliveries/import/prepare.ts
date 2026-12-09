@@ -1,4 +1,4 @@
-import { dedupeRows, mapRow, type DateFormat, type Mapped, type Mapping, type Target } from "../../../shared/csv-import";
+import { dedupeRows, mapRow, type DateFormat, type Mapping, type Target } from "../../../shared/csv-import";
 import type { tableOf } from "../../../shared/csv";
 import type { Refusal } from "../../../shared/import";
 
@@ -15,11 +15,3 @@ export function prepare(table: Table, mapping: Mapping, targets: Target[], forma
 
 export const byRow = (a: { row: number }, b: { row: number }) => a.row - b.row;
 export const count = (n: number) => n.toLocaleString("en-US");
-
-export function valueOf(delivery: Mapped["delivery"], key: string): string {
-  const path = key.split(".");
-  let value: unknown = delivery;
-  for (const part of path) value = value && typeof value === "object" ? (value as Record<string, unknown>)[part] : undefined;
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  return value === undefined || value === null ? "" : String(value);
-}

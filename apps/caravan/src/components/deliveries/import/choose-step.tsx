@@ -7,7 +7,7 @@ import { errorText } from "../../lib/error-text";
 import type { Table } from "./prepare";
 
 /** Reads the chosen file in the browser; a file with a problem is explained here and nothing moves on. */
-export function ChooseStep({ onLoaded }: { onLoaded: (table: Table, separator: Separator) => void }) {
+export function ChooseStep({ chosen, onLoaded }: { chosen: string | null; onLoaded: (table: Table, separator: Separator, name: string) => void }) {
   const [error, setError] = useState<string | null>(null);
 
   async function choose(e: ChangeEvent<HTMLInputElement>) {
@@ -23,7 +23,7 @@ export function ChooseStep({ onLoaded }: { onLoaded: (table: Table, separator: S
       const table = tableOf(parsed.rows);
       const problem = fileProblem(file.size, table);
       if (problem) return fail(input, problem);
-      onLoaded(table, parsed.separator);
+      onLoaded(table, parsed.separator, file.name);
     } catch (err) {
       fail(input, errorText(err));
     }
@@ -39,6 +39,7 @@ export function ChooseStep({ onLoaded }: { onLoaded: (table: Table, separator: S
       <div className="grid gap-1.5">
         <Label htmlFor="import-file">File</Label>
         <Input id="import-file" type="file" accept=".csv,.txt" onChange={choose} />
+        {chosen ? <p className="text-sm">{`Chosen: ${chosen}. Choose a file again to replace it.`}</p> : null}
         <p className="text-xs text-muted-foreground">A file up to 1 MB and 2,000 rows. Its first row names the columns.</p>
       </div>
       <FormError error={error} />

@@ -6,9 +6,16 @@ import { IMPORT_BATCH, chunk, type DateFormat, type Mapped, type Mapping, type T
 import type { Refusal } from "../../../shared/import";
 import { errorText } from "../../lib/error-text";
 import { RefusedList } from "./refused-list";
-import { byRow, count, prepare, valueOf, type Table } from "./prepare";
+import { byRow, count, prepare, type Table } from "./prepare";
 
 export type Checked = { rows: Mapped[]; refused: Refusal[]; moves: number };
+
+function valueOf(delivery: Mapped["delivery"], key: string): string {
+  let value: unknown = delivery;
+  for (const part of key.split(".")) value = value && typeof value === "object" ? (value as Record<string, unknown>)[part] : undefined;
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return value === undefined || value === null ? "" : String(value);
+}
 
 /** Asks the server which rows it would take, without saving anything, and shows what the import will do. */
 export function PreviewStep({
@@ -37,19 +44,26 @@ export function PreviewStep({
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    let cancelled = false;
     (async () => {
       const refused: Refusal[] = [...prepared.local];
       let done = 0;
       let moves = 0;
       for (const batch of chunk(prepared.ready, IMPORT_BATCH)) {
         const answer = await checkImportFn({ data: { rows: batch.map(({ row, delivery }) => ({ row, delivery })) } });
+        if (cancelled) return;
         refused.push(...answer.refused);
         moves += answer.moves;
         setProgress((done += batch.length));
       }
       const bad = new Set(refused.map((r) => r.row));
       setChecked({ rows: prepared.ready.filter((r) => !bad.has(r.row)), refused: refused.sort(byRow), moves });
-    })().catch((err) => setError(errorText(err)));
+    })().catch((err) => !cancelled && setError(errorText(err)));
+    return () => {
+      // Back (or a simulated unmount) ends this loop; resetting `started` lets the next mount begin its own.
+      cancelled = true;
+      started.current = false;
+    };
   }, [prepared]);
 
   const keys = [...new Set(mapping.filter((k): k is string => k !== null))];
@@ -70,7 +84,7 @@ export function PreviewStep({
           {!mapping.includes("orderRef") ? (
             <p className="text-sm text-muted-foreground">Without an order number, a row you correct in the file and import again is added as a new delivery. Match an order number to update it instead.</p>
           ) : null}
-          <p className="text-sm text-muted-foreground">Rows already imported from this file are left alone. A row the file has changed replaces what is stored, including changes made by hand.</p>
+          <p className="text-sm text-muted-foreground">Rows already imported from this file are left alone. With an order number, a row the file has changed replaces what is stored, including changes made by hand.</p>
           {checked.moves > 0 ? (
             <p className="text-sm">{`${count(checked.moves)} ${checked.moves === 1 ? "row uses an order number that is" : "rows use an order number that is"} already here on another day. Importing moves ${checked.moves === 1 ? "that delivery" : "those deliveries"} to the day in the file.`}</p>
           ) : null}

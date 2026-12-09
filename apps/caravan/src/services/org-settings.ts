@@ -4,7 +4,7 @@ import { canLookUp, lookupAddress } from "../core/geocode";
 import { orgFor } from "../do/client";
 import type { Env } from "../env";
 import { allows } from "../shared/permissions";
-import { startPointSchema, type StartPoint } from "../shared/start-point";
+import { startPointSchema, type PinAnswer, type StartPoint } from "../shared/start-point";
 import type { Principal } from "./principal";
 
 export async function readTimeZone(env: Env, p: Principal): Promise<string | null> {
@@ -23,8 +23,6 @@ export async function readStartPoint(env: Env, p: Principal): Promise<StartPoint
   if (!allows(p.roles, "settings", "manage")) throw new ForbiddenError();
   return orgFor(env, p.organizationId).startPoint(p.organizationId);
 }
-
-type PinAnswer = "found" | "doubtful" | "given" | "missing" | "cleared";
 
 export async function saveStartPoint(env: Env, p: Principal, input: unknown, fetcher?: typeof fetch): Promise<{ pin: PinAnswer }> {
   if (!allows(p.roles, "settings", "manage")) throw new ForbiddenError();

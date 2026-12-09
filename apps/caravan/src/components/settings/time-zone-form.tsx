@@ -1,0 +1,87 @@
+import { FormError } from "@foundry/console/form-error";
+import { Button } from "@foundry/ui/button";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@foundry/ui/command";
+import { Label } from "@foundry/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
+import { toast } from "@foundry/ui/toast";
+import { useRouter } from "@tanstack/react-router";
+import { ChevronsUpDownIcon } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { saveTimeZoneFn } from "../../console/settings.fns";
+import { formatIn, zoneNames } from "../../shared/time-zone";
+import { useSubmit } from "../lib/use-submit";
+
+// A name no zone can have (zones contain a slash), so it stands for "not set".
+const UTC = "UTC";
+const label = (value: string) => (value === UTC ? "UTC (default)" : value.replaceAll("_", " "));
+
+export function TimeZoneForm({ zone }: { zone: string | null }) {
+  const router = useRouter();
+  const current = zone ?? UTC;
+  const [value, setValue] = useState(current);
+  const [open, setOpen] = useState(false);
+  const [now, setNow] = useState<number | null>(null);
+
+  // The saved zone is added when the runtime's list lacks it (workerd lists Asia/Calcutta, not Asia/Kolkata).
+  const names = useMemo(() => {
+    const all = zoneNames();
+    return [UTC, ...(zone && !all.includes(zone) ? [...all, zone].sort() : all)];
+  }, [zone]);
+
+  // After mount, so the server's and the browser's first render agree.
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const { pending, error, onSubmit } = useSubmit(async () => {
+    await saveTimeZoneFn({ data: { zone: value === UTC ? null : value } });
+    toast.success("Time zone saved");
+    await router.invalidate();
+  });
+
+  return (
+    <form onSubmit={onSubmit} className="grid max-w-xs gap-3 px-4">
+      <div className="grid gap-1.5">
+        <Label id="time-zone-label">Time zone</Label>
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger render={<Button variant="outline" role="combobox" aria-labelledby="time-zone-label" aria-expanded={open} className="w-full justify-between font-normal" />}>
+            <span className="truncate">{label(value)}</span>
+            <ChevronsUpDownIcon className="text-muted-foreground" />
+          </PopoverTrigger>
+          <PopoverContent className="w-(--anchor-width) p-0">
+            <Command>
+              <CommandInput placeholder="Search places" />
+              <CommandList>
+                <CommandEmpty className="empty:hidden">No matches.</CommandEmpty>
+                {names.map((name) => (
+                  <CommandItem
+                    key={name}
+                    value={name}
+                    label={label(name)}
+                    data-checked={name === value}
+                    onSelect={() => {
+                      setValue(name);
+                      setOpen(false);
+                    }}
+                  >
+                    {label(name)}
+                  </CommandItem>
+                ))}
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+        {now === null ? null : <p className="text-sm text-muted-foreground">Now: {formatIn(value === UTC ? null : value, now)}</p>}
+      </div>
+      <p className="text-xs text-muted-foreground">Changing the zone can make a day's clean-up of customer details run up to a day earlier or later.</p>
+      <FormError error={error} />
+      <div>
+        <Button type="submit" disabled={pending || value === current}>
+          Save
+        </Button>
+      </div>
+    </form>
+  );
+}

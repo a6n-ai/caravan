@@ -1,0 +1,24 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeaders } from "@tanstack/react-start/server";
+import { env } from "cloudflare:workers";
+import { z } from "zod";
+import { run } from "./boundary";
+import * as ops from "./ops";
+
+// The date, the pin and the typed delivery are judged in the service, which answers in plain words; here only the shape.
+const externalId = z.string().max(128);
+const fixInput = z.union([z.object({ externalId, lat: z.number(), lng: z.number() }), z.object({ externalId, retry: z.literal(true) })]);
+
+export const getDeliveries = createServerFn({ method: "GET" })
+  .validator(z.object({ date: z.string().max(32) }))
+  .handler(({ data }) => run(() => ops.deliveriesPage(env, getRequestHeaders(), data)));
+
+export const getDeliveryForm = createServerFn({ method: "GET" }).handler(() => run(() => ops.deliveryFormPage(env, getRequestHeaders())));
+
+export const fixAddressFn = createServerFn({ method: "POST" })
+  .validator(fixInput)
+  .handler(({ data }) => run(() => ops.fixAddressOp(env, getRequestHeaders(), data)));
+
+export const addDeliveryFn = createServerFn({ method: "POST" })
+  .validator(z.record(z.string(), z.unknown()))
+  .handler(({ data }) => run(() => ops.addDeliveryOp(env, getRequestHeaders(), data)));

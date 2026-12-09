@@ -3,6 +3,7 @@ import type { Env } from "../env";
 import { createApiKey, listApps, revokeApiKey } from "../services/api-keys";
 import { countExpired, readFieldSettings, readRetention, saveFieldSettings, saveRetention } from "../services/field-settings";
 import { readDashboard } from "../services/dashboard";
+import { addByHand, fixAddress, listStaffDeliveries, readDeliveryForm } from "../services/staff-deliveries";
 import { driverRoster, saveDriver } from "../services/drivers";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
 import type { FieldSettings } from "../shared/delivery-fields";
@@ -75,4 +76,20 @@ export async function saveRetentionDays(env: Env, headers: Headers, input: { day
 
 export async function countExpiredPage(env: Env, headers: Headers, input: { days: number }) {
   return countExpired(env, await requireActor(env, headers, { resource: "settings", action: "manage" }), input.days);
+}
+
+export const deliveriesPage = async (env: Env, headers: Headers, input: { date: string }) =>
+  listStaffDeliveries(env, await requireActor(env, headers, { resource: "delivery", action: "read" }), input.date);
+
+export const deliveryFormPage = async (env: Env, headers: Headers) =>
+  readDeliveryForm(env, await requireActor(env, headers, { resource: "delivery", action: "write" }));
+
+export async function fixAddressOp(env: Env, headers: Headers, input: Parameters<typeof fixAddress>[2]) {
+  const p = await requireActor(env, headers, { resource: "delivery", action: "write", write: true });
+  await fixAddress(env, p, input);
+}
+
+export async function addDeliveryOp(env: Env, headers: Headers, input: unknown) {
+  const p = await requireActor(env, headers, { resource: "delivery", action: "write", write: true });
+  return addByHand(env, p, input);
 }

@@ -1,4 +1,6 @@
+import type { DeliveryLocation } from "@caravan/sdk";
 import type { ActivityLine } from "./activity";
+import type { FieldSettings, OwnField } from "./delivery-fields";
 import type { DriverInput } from "./driver";
 import type { OrgRole } from "./roles";
 
@@ -35,6 +37,18 @@ export type DashboardPage = {
   gettingStarted: { fields: boolean | null; driver: boolean | null; app: boolean | null } | null;
   activity: ActivityLine[] | null;
 };
+
+export type DeliveryRow = {
+  externalId: string;
+  name: string;
+  address: string;
+  pin: DeliveryLocation["status"];
+  pinSource: DeliveryLocation["source"];
+  from: "app" | "hand";
+};
+
+/** What the add form needs: the fields in force, with retired fields and retired choices left out. */
+export type DeliveryForm = { builtIn: FieldSettings["builtIn"]; own: OwnField[]; defaultServiceMinutes: number };
 
 /** The UTC date every "today" on the console means. */
 export const todayUtc = (): string => new Date().toISOString().slice(0, 10);

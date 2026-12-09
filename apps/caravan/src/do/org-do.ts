@@ -267,15 +267,51 @@ export class OrgDO extends DurableObject<Env> {
     return { externalId, result: "removed" };
   }
 
-  async listDeliveries(organizationId: string, date: string): Promise<DeliveryView[]> {
-    this.bind(organizationId);
+  private deliveryRows(date: string) {
     return this.db
-      .select({ data: delivery.data, point: addressPoint })
+      .select({ data: delivery.data, point: addressPoint, source: delivery.source })
       .from(delivery)
       .leftJoin(addressPoint, eq(addressPoint.key, delivery.addressKey))
       .where(and(eq(delivery.date, date), eq(delivery.removed, false), isNotNull(delivery.data)))
       .orderBy(delivery.externalId)
-      .all()
-      .map(({ data, point }) => ({ ...stored(data!), location: locationOf(data!, point) }));
+      .all();
+  }
+
+  async listDeliveries(organizationId: string, date: string): Promise<DeliveryView[]> {
+    this.bind(organizationId);
+    return this.deliveryRows(date).map(({ data, point }) => ({ ...stored(data!), location: locationOf(data!, point) }));
+  }
+
+  /** The same list as the app's, plus where each delivery came from. */
+  async deliveriesForStaff(organizationId: string, date: string): Promise<(DeliveryView & { source: Source })[]> {
+    this.bind(organizationId);
+    return this.deliveryRows(date).map(({ data, point, source }) => ({ ...stored(data!), location: locationOf(data!, point), source: source as Source }));
+  }
+
+  /** A pin set by staff for the building, or a fresh lookup of one that could not be found. */
+  async fixPin(organizationId: string, externalId: string, fix: { lat: number; lng: number } | "retry", by: Actor): Promise<"fixed" | "no delivery" | "not retryable"> {
+    this.bind(organizationId);
+    const result = this.ctx.storage.transactionSync((): "fixed" | "no delivery" | "not retryable" => {
+      const held = this.db.select({ key: delivery.addressKey, data: delivery.data, removed: delivery.removed }).from(delivery).where(eq(delivery.externalId, externalId)).get();
+      if (!held || held.removed || !held.data || !held.key) return "no delivery";
+      const now = new Date();
+      if (fix === "retry") {
+        const point = this.db.select({ status: addressPoint.status }).from(addressPoint).where(eq(addressPoint.key, held.key)).get();
+        if (point?.status !== "not_found") return "not retryable";
+        this.db.update(addressPoint).set({ status: "pending", attempts: 0, nextTryAt: now.getTime(), lat: null, lng: null, source: null, updatedAt: now }).where(eq(addressPoint.key, held.key)).run();
+      } else {
+        const row = { status: "found" as const, lat: fix.lat, lng: fix.lng, source: "staff" as const, attempts: 0, updatedAt: now };
+        this.db.insert(addressPoint).values({ key: held.key, nextTryAt: now.getTime(), ...row }).onConflictDoUpdate({ target: addressPoint.key, set: row }).run();
+      }
+      record(this.db, by, "pin_fixed", externalId);
+      return "fixed";
+    });
+    if (result === "fixed" && fix === "retry") {
+      // Never later than an alarm already set: it may be waiting on something else.
+      const now = Date.now();
+      const current = await this.ctx.storage.getAlarm();
+      if (current === null || current > now) await this.ctx.storage.setAlarm(now);
+    }
+    return result;
   }
 }

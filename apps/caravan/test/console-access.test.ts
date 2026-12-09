@@ -118,11 +118,15 @@ describe("who sees what", () => {
   it("keeps app names and people out of a dispatcher's dashboard", async () => {
     const { organizationId, owner } = await org("leak");
     await ops.createKey(env, owner.headers, { name: "Secret app" });
+    // A person's action is the only audit line that names a person; the test user's name is their email.
+    await ops.saveFields(env, owner.headers, { ...DEFAULT_FIELD_SETTINGS, builtIn: { ...DEFAULT_FIELD_SETTINGS.builtIn, phone: "required" } });
     const dispatcher = await join(organizationId, "plan@leak.example", "dispatcher");
     const html = await (await visit("/dashboard", dispatcher.headers)).text();
     expect(html).toContain("Today");
     for (const hidden of ["Secret app", "owner@leak.example"]) expect(html).not.toContain(hidden);
-    expect(await (await visit("/dashboard", owner.headers)).text()).toContain("Secret app");
+    const ownerHtml = await (await visit("/dashboard", owner.headers)).text();
+    expect(ownerHtml).toContain("Secret app");
+    expect(ownerHtml).toContain("owner@leak.example changed the delivery fields");
   });
 
   it("sends a driver who opens the dashboard to no-access", async () => {
@@ -136,10 +140,10 @@ describe("who sees what", () => {
     const { organizationId, owner } = await org("dashfull");
     const key = await ops.createKey(env, owner.headers, { name: "Shop app" });
     const address = { line: "77 Hidden Lane", city: "Toronto" };
-    const sent = deliverySchema.parse({ externalId: "d1", date: todayUtc(), revision: 1, name: "Zelda Quill", address, serviceMinutes: 3 });
     // Freeze the clock so "today" cannot roll over between the write and the page.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now());
+    const sent = deliverySchema.parse({ externalId: "d1", date: todayUtc(), revision: 1, name: "Zelda Quill", address, serviceMinutes: 3 });
     const stub = orgFor(env, organizationId);
     await stub.putDeliveries(organizationId, [sent], { kind: "key", id: key.id }, "api");
     const quiet = await (await visit("/dashboard", owner.headers)).text();

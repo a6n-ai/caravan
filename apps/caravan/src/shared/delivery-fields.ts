@@ -43,6 +43,29 @@ export const BY_HAND: readonly BuiltIn[] = BUILT_IN.filter((k) => k !== "brand" 
 
 const ALWAYS_LABEL: Record<string, string> = { date: "Date", "address.line": "Address line" };
 
+/** The longest text the form takes per built-in field. Keep in step with packages/sdk/src/deliveries.ts (a test checks it). */
+export const TEXT_LIMIT: Partial<Record<BuiltIn, number>> = {
+  name: 120,
+  phone: 40,
+  email: 200,
+  orderRef: 64,
+  "address.unit": 40,
+  "address.city": 80,
+  "address.region": 80,
+  "address.postalCode": 20,
+  "address.country": 3,
+  notes: 2000,
+};
+
+/** Zod's wording for a refusal, as a sentence about the field. Never repeats what was typed. */
+function plainMessage(label: string, message: string): string {
+  if (message.startsWith("Too big")) return `${label} is too long`;
+  if (message.startsWith("Too small")) return `${label} is too short`;
+  if (/expected (int|number)/.test(message)) return `${label} must be a whole number`;
+  if (/^(Invalid|Times look like|The window)/.test(message)) return `${label}: check this value`;
+  return `${label}: ${message}`;
+}
+
 /** A refusal `<path>: <message>` with the path as the label staff know it; a path it cannot place stays as it was. */
 export function plainError(error: string, settings: Pick<FieldSettings, "own">): string {
   const cut = error.indexOf(": ");
@@ -55,7 +78,28 @@ export function plainError(error: string, settings: Pick<FieldSettings, "own">):
       : path.startsWith("fields.")
         ? settings.own.find((f) => f.key === path.slice(7))?.label
         : undefined;
-  return label ? `${label}: ${error.slice(cut + 2)}` : error;
+  return label ? plainMessage(label, error.slice(cut + 2)) : error;
+}
+
+/** What goes under `fields` for the own fields a person filled in; an empty one is left out. */
+export function ownFieldValues(
+  own: readonly OwnField[],
+  typed: (name: string) => string,
+  flags: Record<string, boolean>,
+  choices: Record<string, string>,
+): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {};
+  for (const f of own) {
+    const entered = typed(`fields.${f.key}`);
+    if (f.type === "yesNo") {
+      if (flags[f.key] || f.required) out[f.key] = flags[f.key] ?? false;
+    } else if (f.type === "choice") {
+      if (choices[f.key]) out[f.key] = choices[f.key];
+    } else if (entered) {
+      out[f.key] = f.type === "number" ? Number(entered) : entered;
+    }
+  }
+  return out;
 }
 
 export type FieldType = "text" | "longText" | "number" | "date" | "yesNo" | "choice";

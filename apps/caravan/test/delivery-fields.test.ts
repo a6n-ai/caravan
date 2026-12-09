@@ -1,8 +1,8 @@
 import { deliverySchema } from "@caravan/sdk";
 import { describe, expect, it } from "vitest";
-import { checkDelivery } from "../src/core/check-delivery";
+import { checkDelivery, issueText } from "../src/core/check-delivery";
 import { deliveryJsonSchema } from "../src/core/delivery-json-schema";
-import { BUILT_IN, BY_HAND, DEFAULT_FIELD_SETTINGS, plainError, settingsProblem, type FieldSettings, type OwnField, type Presence } from "../src/shared/delivery-fields";
+import { BUILT_IN, BY_HAND, DEFAULT_FIELD_SETTINGS, TEXT_LIMIT, ownFieldValues, plainError, settingsProblem, type FieldSettings, type OwnField, type Presence } from "../src/shared/delivery-fields";
 
 const base = { externalId: "d1", date: "2026-12-09", revision: 1, address: { line: "1 Main St" } };
 
@@ -310,13 +310,62 @@ describe("saying a refusal in plain words", () => {
   it("names a built-in field, an own field and the date by their labels", () => {
     expect(plainError("address.city: required", s)).toBe("City: required");
     expect(plainError("fields.size: must be a number", settings({}, [own({ key: "size", type: "number", label: "Box size" })]))).toBe("Box size: must be a number");
-    expect(plainError("date: Invalid date", s)).toBe("Date: Invalid date");
+    expect(plainError("date: Invalid ISO date", s)).toBe("Date: check this value");
+  });
+
+  const zodRefusal = (over: Record<string, unknown>) => {
+    const r = deliverySchema.safeParse({ ...base, ...over });
+    if (r.success) throw new Error("expected a refusal");
+    return issueText(r.error.issues[0]);
+  };
+
+  it("says too long for a text over its limit, without repeating it", () => {
+    const refusal = zodRefusal({ name: "x".repeat(121) });
+    expect(plainError(refusal, s)).toBe("Name is too long");
+    expect(plainError(zodRefusal({ address: { line: "a", country: "Canada" } }), s)).toBe("Country is too long");
+  });
+
+  it("says too short for a text under its minimum", () => {
+    expect(plainError(zodRefusal({ address: { line: "a", country: "C" } }), s)).toBe("Country is too short");
+  });
+
+  it("says whole number for minutes that are not one", () => {
+    expect(plainError(zodRefusal({ serviceMinutes: 2.5 }), s)).toBe("Minutes at the door must be a whole number");
+    expect(plainError(zodRefusal({ serviceMinutes: Number.NaN }), s)).toBe("Minutes at the door must be a whole number");
+  });
+
+  it("falls back to check this value for any other zod text with a field", () => {
+    expect(plainError(zodRefusal({ email: "not an email" }), s)).toBe("Email: check this value");
+    expect(plainError(zodRefusal({ date: "someday" }), s)).toBe("Date: check this value");
+    expect(plainError(zodRefusal({ phone: 5 }), s)).toBe("Phone: check this value");
+  });
+
+  it("leaves zod text without a known field as it was", () => {
+    const refusal = zodRefusal({ window: { from: "09:30", to: "09:00" } });
+    expect(plainError(refusal, s)).toBe(refusal);
+  });
+
+  it("keeps the form's limits equal to the SDK's", () => {
+    for (const [key, max] of Object.entries(TEXT_LIMIT)) {
+      if (key === "email") continue;
+      const at = (n: number) => (key.startsWith("address.") ? { address: { line: "a", [key.slice(8)]: "x".repeat(n) } } : { [key]: "x".repeat(n) });
+      expect(deliverySchema.safeParse({ ...base, ...at(max) }).success, `${key} at ${max}`).toBe(true);
+      expect(deliverySchema.safeParse({ ...base, ...at(max + 1) }).success, `${key} over ${max}`).toBe(false);
+    }
   });
 
   it("leaves a refusal it cannot place as it was", () => {
     expect(plainError("odd", s)).toBe("odd");
     expect(plainError("fields.gone: required", s)).toBe("fields.gone: required");
     expect(plainError("constructor: required", s)).toBe("constructor: required");
+  });
+
+  it("leaves an own choice out once it is set back to none, a yes or no only when on or required", () => {
+    const fields = [own({ key: "gate", type: "choice" }), own({ key: "fragile", type: "yesNo" }), own({ key: "boxes", type: "number" })];
+    const typed = (v: Record<string, string>) => (name: string) => v[name] ?? "";
+    expect(ownFieldValues(fields, typed({ "fields.boxes": "3" }), {}, { gate: "Front door" })).toEqual({ gate: "Front door", boxes: 3 });
+    expect(ownFieldValues(fields, typed({}), {}, { gate: "" })).toEqual({});
+    expect(ownFieldValues(fields, typed({}), { fragile: true }, {})).toEqual({ fragile: true });
   });
 
   it("offers every built-in field except the ones that need a structure", () => {

@@ -7,7 +7,7 @@ import { Textarea } from "@foundry/ui/textarea";
 import { useEffect, useState, type ComponentProps } from "react";
 import { addDeliveryFn, getDeliveryForm } from "../../console/deliveries.fns";
 import type { DeliveryForm } from "../../shared/console";
-import { BUILT_IN_LABEL, BY_HAND, plainError, type BuiltIn, type OwnField } from "../../shared/delivery-fields";
+import { BUILT_IN_LABEL, BY_HAND, TEXT_LIMIT, ownFieldValues, plainError, type BuiltIn, type OwnField } from "../../shared/delivery-fields";
 import { Field } from "../field";
 import { errorText } from "../lib/error-text";
 import { useSubmit } from "../lib/use-submit";
@@ -17,6 +17,7 @@ const TEXT_INPUT: Partial<Record<BuiltIn, { type?: string; inputMode?: "tel" | "
   phone: { type: "tel", inputMode: "tel" },
   email: { type: "email", inputMode: "email" },
 };
+const NONE = "__none__";
 const mark = (label: string, required: boolean) => (required ? `${label} (required)` : label);
 
 /** Asks for what the organization's fields keep, then adds the delivery; `saved` gets the day it was added on. */
@@ -62,18 +63,7 @@ function Entries({ form, date, saved }: { form: DeliveryForm; date: string; save
       if (key.startsWith("address.")) address[key.slice(8)] = value;
       else body[key] = key === "serviceMinutes" ? Number(value) : value;
     }
-    const fields: Record<string, string | number | boolean> = {};
-    for (const f of form.own) {
-      const name = `fields.${f.key}`;
-      if (f.type === "yesNo") {
-        if (flags[f.key] || f.required) fields[f.key] = flags[f.key] ?? false;
-      } else if (f.type === "choice") {
-        if (choices[f.key]) fields[f.key] = choices[f.key];
-      } else if (text(name)) {
-        fields[f.key] = f.type === "number" ? Number(text(name)) : text(name);
-      }
-    }
-    body.fields = fields;
+    body.fields = ownFieldValues(form.own, text, flags, choices);
 
     try {
       await addDeliveryFn({ data: body });
@@ -109,10 +99,10 @@ function Entries({ form, date, saved }: { form: DeliveryForm; date: string; save
 }
 
 function BuiltInInput({ name, required }: { name: BuiltIn; required: boolean }) {
-  const label = mark(BUILT_IN_LABEL[name], required);
+  const label = mark(name === "address.country" ? "Country code (2 or 3 letters)" : BUILT_IN_LABEL[name], required);
   if (name === "notes") return <TextBlock label={label} name={name} required={required} maxLength={2000} />;
   if (name === "serviceMinutes") return <Field label={label} name={name} type="number" inputMode="numeric" min={1} max={240} step={1} required={required} />;
-  return <Field label={label} name={name} maxLength={200} {...TEXT_INPUT[name]} required={required} />;
+  return <Field label={label} name={name} maxLength={TEXT_LIMIT[name]} {...TEXT_INPUT[name]} required={required} />;
 }
 
 function TextBlock({ label, ...area }: { label: string } & ComponentProps<typeof Textarea>) {
@@ -146,11 +136,12 @@ function OwnInput({ field, choice, flag, onChoice, onFlag }: { field: OwnField; 
       return (
         <div className="grid gap-1.5">
           <Label>{label}</Label>
-          <Select value={choice} onValueChange={onChoice}>
+          <Select value={choice} onValueChange={(v) => onChoice(v === NONE ? "" : v)}>
             <SelectTrigger aria-label={label} className="w-full">
               <SelectValue placeholder="Choose one" />
             </SelectTrigger>
             <SelectContent>
+              {!field.required && <SelectItem value={NONE}>None</SelectItem>}
               {field.choices.map((c) => (
                 <SelectItem key={c.value} value={c.value}>
                   {c.value}

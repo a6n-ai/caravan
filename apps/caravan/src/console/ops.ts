@@ -3,6 +3,7 @@ import type { Env } from "../env";
 import { createApiKey, listApps, revokeApiKey } from "../services/api-keys";
 import { countExpired, readFieldSettings, readRetention, saveFieldSettings, saveRetention } from "../services/field-settings";
 import { readDashboard } from "../services/dashboard";
+import { readTimeZone, saveTimeZone } from "../services/org-settings";
 import { addByHand, fixAddress, listStaffDeliveries, readDeliveryForm } from "../services/staff-deliveries";
 import { driverRoster, saveDriver } from "../services/drivers";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
@@ -72,6 +73,14 @@ export const retentionPage = async (env: Env, headers: Headers) =>
 export async function saveRetentionDays(env: Env, headers: Headers, input: { days: number }) {
   const p = await requireActor(env, headers, { resource: "settings", action: "manage", write: true });
   await saveRetention(env, p, input.days);
+}
+
+export const timeZonePage = async (env: Env, headers: Headers) =>
+  readTimeZone(env, await requireActor(env, headers, { resource: "settings", action: "manage" }));
+
+export async function saveTimeZoneOp(env: Env, headers: Headers, input: { zone: string | null }) {
+  const p = await requireActor(env, headers, { resource: "settings", action: "manage", write: true });
+  await saveTimeZone(env, p, input.zone);
 }
 
 export async function countExpiredPage(env: Env, headers: Headers, input: { days: number }) {

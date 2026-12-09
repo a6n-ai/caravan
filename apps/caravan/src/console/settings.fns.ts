@@ -21,6 +21,15 @@ export const saveRetentionFn = createServerFn({ method: "POST" })
   .validator(daysInput)
   .handler(({ data }) => run(() => ops.saveRetentionDays(env, getRequestHeaders(), data)));
 
+// The name is checked against the zone list in the store, which answers in plain words.
+const zoneInput = z.object({ zone: z.string().max(64).nullable() });
+
+export const getTimeZone = createServerFn({ method: "GET" }).handler(() => run(() => ops.timeZonePage(env, getRequestHeaders())));
+
+export const saveTimeZoneFn = createServerFn({ method: "POST" })
+  .validator(zoneInput)
+  .handler(({ data }) => run(() => ops.saveTimeZoneOp(env, getRequestHeaders(), data)));
+
 export const countExpiredFn = createServerFn({ method: "POST" })
   .validator(daysInput)
   .handler(({ data }) => run(() => ops.countExpiredPage(env, getRequestHeaders(), data)));

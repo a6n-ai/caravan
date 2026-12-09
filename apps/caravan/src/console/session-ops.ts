@@ -1,6 +1,7 @@
 // What a signed-in person may do before any organization permission applies: see where they belong, join, switch.
 import { createAuth } from "../auth";
 import { assertSameOrigin, requireSession } from "../auth/session";
+import { orgFor } from "../do/client";
 import type { Env } from "../env";
 import { acceptInvite } from "../services/members";
 import { inviteForUser, myOrganizations, pendingInviteId, setActiveOrganization } from "../services/organizations";
@@ -18,6 +19,7 @@ export async function loadShell(env: Env, headers: Headers): Promise<Shell | nul
     organizations: mine.map(({ id, name }) => ({ id, name })),
     roles: parseRoles(active?.role),
     pendingInviteId: await pendingInviteId(env, found.user.email),
+    timeZone: active ? await orgFor(env, active.id).timeZone(active.id) : null,
   };
 }
 

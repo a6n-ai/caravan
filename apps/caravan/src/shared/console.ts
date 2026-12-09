@@ -12,6 +12,7 @@ export type Shell = {
   organizations: OrgRef[];
   roles: OrgRole[];
   pendingInviteId: string | null;
+  timeZone: string | null;
 };
 
 export type MembersPage = {

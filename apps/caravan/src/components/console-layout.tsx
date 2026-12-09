@@ -2,7 +2,7 @@ import { AppShell } from "@foundry/console/app-shell";
 import { ConsoleRouterProvider } from "@foundry/console/router";
 import { UserMenu } from "@foundry/console/user-menu";
 import { Outlet } from "@tanstack/react-router";
-import { KeyRound, LayoutDashboard, Settings, Truck, Users } from "lucide-react";
+import { KeyRound, LayoutDashboard, Package, Settings, Truck, Users } from "lucide-react";
 import type { Shell } from "../shared/console";
 import { pagesFor, type ConsolePath } from "../shared/pages";
 import { THEME_KEY } from "../shared/theme";
@@ -10,7 +10,7 @@ import { signOut } from "./lib/auth-fetch";
 import { ShellOrgSwitcher } from "./org-switcher";
 import { tanstackConsoleRouter } from "./router-adapter";
 
-const ICONS: Record<ConsolePath, typeof Truck> = { "/dashboard": LayoutDashboard, "/drivers": Truck, "/members": Users, "/api-keys": KeyRound, "/settings": Settings };
+const ICONS: Record<ConsolePath, typeof Truck> = { "/dashboard": LayoutDashboard, "/deliveries": Package, "/drivers": Truck, "/members": Users, "/api-keys": KeyRound, "/settings": Settings };
 
 export function ConsoleLayout({ shell }: { shell: Shell }) {
   const nav = [{ items: pagesFor(shell.roles).map(({ to, label }) => ({ to, label, icon: ICONS[to] })) }];

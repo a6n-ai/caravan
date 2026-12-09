@@ -17,6 +17,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppApiKeysRouteImport } from './routes/_app/api-keys'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppDeliveriesRouteImport } from './routes/_app/deliveries'
 import { Route as AppDriversRouteImport } from './routes/_app/drivers'
 import { Route as AppMembersRouteImport } from './routes/_app/members'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -66,6 +67,11 @@ const AppApiKeysRoute = AppApiKeysRouteImport.update({
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDeliveriesRoute = AppDeliveriesRouteImport.update({
+  id: '/deliveries',
+  path: '/deliveries',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDriversRoute = AppDriversRouteImport.update({
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/api-keys': typeof AppApiKeysRoute
   '/dashboard': typeof AppDashboardRoute
+  '/deliveries': typeof AppDeliveriesRoute
   '/drivers': typeof AppDriversRoute
   '/members': typeof AppMembersRoute
   '/settings': typeof AppSettingsRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/api-keys': typeof AppApiKeysRoute
   '/dashboard': typeof AppDashboardRoute
+  '/deliveries': typeof AppDeliveriesRoute
   '/drivers': typeof AppDriversRoute
   '/members': typeof AppMembersRoute
   '/settings': typeof AppSettingsRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/api-keys': typeof AppApiKeysRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/deliveries': typeof AppDeliveriesRoute
   '/_app/drivers': typeof AppDriversRoute
   '/_app/members': typeof AppMembersRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/api-keys'
     | '/dashboard'
+    | '/deliveries'
     | '/drivers'
     | '/members'
     | '/settings'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/api-keys'
     | '/dashboard'
+    | '/deliveries'
     | '/drivers'
     | '/members'
     | '/settings'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_app/api-keys'
     | '/_app/dashboard'
+    | '/_app/deliveries'
     | '/_app/drivers'
     | '/_app/members'
     | '/_app/settings'
@@ -324,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/deliveries': {
+      id: '/_app/deliveries'
+      path: '/deliveries'
+      fullPath: '/deliveries'
+      preLoaderRoute: typeof AppDeliveriesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/drivers': {
       id: '/_app/drivers'
       path: '/drivers'
@@ -407,6 +426,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppApiKeysRoute: typeof AppApiKeysRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppDeliveriesRoute: typeof AppDeliveriesRoute
   AppDriversRoute: typeof AppDriversRoute
   AppMembersRoute: typeof AppMembersRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -415,6 +435,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppApiKeysRoute: AppApiKeysRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppDeliveriesRoute: AppDeliveriesRoute,
   AppDriversRoute: AppDriversRoute,
   AppMembersRoute: AppMembersRoute,
   AppSettingsRoute: AppSettingsRoute,

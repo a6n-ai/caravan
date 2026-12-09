@@ -62,7 +62,9 @@ function Dashboard() {
         {today.notFound > 0 ? (
           <Panel id="dash-attention" title="Needs attention">
             <p>
-              {today.notFound} {today.notFound === 1 ? "address" : "addresses"} could not be found
+              <Link to="/deliveries" search={{ pin: "not_found" }} className={link}>
+                {today.notFound} {today.notFound === 1 ? "address" : "addresses"} could not be found
+              </Link>
             </p>
           </Panel>
         ) : null}

@@ -57,6 +57,7 @@ describe("who sees what", () => {
   it("sends a signed-out visitor to sign-in, remembering the page", async () => {
     expect(goesTo(await visit("/members"))).toBe("/sign-in?redirect=%2Fmembers");
     expect(goesTo(await visit("/drivers"))).toBe("/sign-in?redirect=%2Fdrivers");
+    expect(goesTo(await visit("/deliveries"))).toBe("/sign-in?redirect=%2Fdeliveries");
   });
 
   it("refuses every console operation when signed out", async () => {
@@ -84,7 +85,7 @@ describe("who sees what", () => {
   it("shows a dispatcher Drivers but not Members or API keys", async () => {
     const { organizationId } = await org("disp");
     const dispatcher = await join(organizationId, "plan@disp.example", "dispatcher");
-    expect(pagesFor(["dispatcher"]).map((p) => p.to)).toEqual(["/dashboard", "/drivers"]);
+    expect(pagesFor(["dispatcher"]).map((p) => p.to)).toEqual(["/dashboard", "/deliveries", "/drivers"]);
     expect(goesTo(await visit("/", dispatcher.headers))).toBe("/dashboard");
     expect(goesTo(await visit("/settings", dispatcher.headers))).toBe("/");
     expect(goesTo(await visit("/members", dispatcher.headers))).toBe("/");
@@ -153,11 +154,30 @@ describe("who sees what", () => {
     const quiet = await (await visit("/dashboard", owner.headers)).text();
     expect(quiet).toContain("Shop app received 1 delivery");
     expect(quiet).not.toContain("could not be found");
+    expect(quiet).not.toContain('href="/deliveries?pin=not_found"');
     await runInDurableObject(stub, (_o, state) => {
       state.storage.sql.exec("UPDATE address_point SET status = 'not_found' WHERE key = ?", addressKey(sent.address));
     });
     // The server render splits "1 address" into text pieces with comment markers between them.
     expect((await (await visit("/dashboard", owner.headers)).text()).replaceAll("<!-- -->", "")).toContain("1 address could not be found");
+    expect(await (await visit("/dashboard", owner.headers)).text()).toContain('href="/deliveries?pin=not_found"');
+  });
+
+  it("lists a day's deliveries for an owner and a dispatcher", async () => {
+    const { organizationId, owner } = await org("dlist");
+    const key = await ops.createKey(env, owner.headers, { name: "Shop app" });
+    // Freeze the clock so "today" cannot roll over between the write and the page.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now());
+    const sent = deliverySchema.parse({ externalId: "d1", date: todayUtc(), revision: 1, name: "Ana Test", address: { line: "9 Fair Rd" }, serviceMinutes: 3 });
+    await orgFor(env, organizationId).putDeliveries(organizationId, [sent], { kind: "key", id: key.id }, "api");
+    const page = await visit("/deliveries", owner.headers);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("Ana Test");
+    const dispatcher = await join(organizationId, "plan@dlist.example", "dispatcher");
+    expect(await (await visit("/deliveries", dispatcher.headers)).text()).toContain("Ana Test");
+    const driver = await join(organizationId, "rider@dlist.example", "driver");
+    expect(goesTo(await visit("/deliveries", driver.headers))).toBe("/");
   });
 
   it("refuses a write from another origin", async () => {

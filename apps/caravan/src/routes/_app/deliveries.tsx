@@ -1,0 +1,122 @@
+import { CreateDialog } from "@foundry/console/create-dialog";
+import { PageHeader } from "@foundry/console/page-header";
+import { ResourceTable } from "@foundry/console/resource-table";
+import { runAction } from "@foundry/console/run-action";
+import { Button } from "@foundry/ui/button";
+import { toast } from "@foundry/ui/toast";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { FixAddress } from "../../components/deliveries/fix-address";
+import { Field } from "../../components/field";
+import { errorText } from "../../components/lib/error-text";
+import { requirePage } from "../../components/lib/require-page";
+import { fixAddressFn, getDeliveries } from "../../console/deliveries.fns";
+import { todayUtc, type DeliveryRow } from "../../shared/console";
+import { allows } from "../../shared/permissions";
+
+const MAX_ROWS = 500;
+const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+export const Route = createFileRoute("/_app/deliveries")({
+  // A missing or bad date stays out of the search: filling it in here would make the router redirect plain /deliveries.
+  validateSearch: (s: { date?: string; pin?: "not_found" }): { date?: string; pin?: "not_found" } => ({
+    ...(isDate(s.date) ? { date: s.date } : {}),
+    ...(s.pin === "not_found" ? { pin: "not_found" as const } : {}),
+  }),
+  beforeLoad: ({ context }) => requirePage(context.shell, "/deliveries"),
+  loaderDeps: ({ search }) => ({ date: search.date ?? todayUtc() }),
+  loader: ({ deps }) => getDeliveries({ data: { date: deps.date } }),
+  component: Deliveries,
+});
+
+const PIN_TEXT = { found: "Found", pending: "Looking up", not_found: "Not found", doubtful: "Check" } as const;
+const pinText = (r: DeliveryRow) => (r.pin === "found" && r.pinSource === "staff" ? "Placed by staff" : PIN_TEXT[r.pin]);
+
+function Deliveries() {
+  const rows = Route.useLoaderData();
+  const search = Route.useSearch();
+  const { pin } = search;
+  const date = search.date ?? todayUtc();
+  const { shell } = Route.useRouteContext();
+  const navigate = Route.useNavigate();
+  const router = useRouter();
+  const canWrite = allows(shell.roles, "delivery", "write");
+  const [placing, setPlacing] = useState<DeliveryRow | null>(null);
+  const matching = pin ? rows.filter((r) => r.pin === "not_found") : rows;
+  return (
+    <>
+      <PageHeader
+        crumbs={[{ label: "Deliveries" }]}
+        description={`${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date} (UTC)`}
+        actions={
+          <Field
+            label="Day"
+            type="date"
+            value={date}
+            onChange={(e) => isDate(e.target.value) && void navigate({ search: (prev) => ({ ...prev, date: e.target.value }) })}
+          />
+        }
+      />
+      <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
+        <Button
+          variant={pin ? "secondary" : "outline"}
+          size="sm"
+          aria-pressed={pin === "not_found"}
+          onClick={() => void navigate({ search: (prev) => ({ ...prev, pin: pin ? undefined : "not_found" }) })}
+        >
+          Not found only
+        </Button>
+        {matching.length > MAX_ROWS ? <p className="text-sm text-muted-foreground">Showing the first {MAX_ROWS}.</p> : null}
+      </div>
+      <ResourceTable<DeliveryRow>
+        label="Deliveries"
+        rows={matching.slice(0, MAX_ROWS)}
+        rowKey={(r) => r.externalId}
+        rowLabel={(r) => r.name}
+        empty={rows.length ? "No addresses are marked as not found on this day." : "No deliveries on this day."}
+        columns={[
+          {
+            header: "Name",
+            cell: (r) => (
+              <div className="whitespace-normal break-words">
+                {r.name}
+                <span className="block text-sm text-muted-foreground sm:hidden">{r.address}</span>
+              </div>
+            ),
+          },
+          { header: "Address", cell: (r) => <span className="break-words">{r.address}</span>, secondary: true },
+          { header: "Pin", cell: pinText },
+          { header: "From", cell: (r) => (r.from === "app" ? "An app" : "By hand"), secondary: true },
+        ]}
+        menu={(r) =>
+          canWrite
+            ? [
+                { label: "Place the pin", onSelect: () => setPlacing(r) },
+                {
+                  label: "Look it up again",
+                  hidden: r.pin !== "not_found",
+                  onSelect: () => void runAction(() => fixAddressFn({ data: { externalId: r.externalId, retry: true } }), "Looking it up again", () => router.invalidate(), errorText),
+                },
+              ]
+            : []
+        }
+      />
+      <CreateDialog open={placing !== null} onOpenChange={(open) => !open && setPlacing(null)} title="Place the pin">
+        {(done) =>
+          placing ? (
+            <FixAddress
+              row={placing}
+              saved={() => {
+                toast.success("Pin placed");
+                void router.invalidate().then(() => {
+                  done();
+                  setPlacing(null);
+                });
+              }}
+            />
+          ) : null
+        }
+      </CreateDialog>
+    </>
+  );
+}

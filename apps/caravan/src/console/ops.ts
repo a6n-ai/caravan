@@ -4,6 +4,7 @@ import { createApiKey, listApps, revokeApiKey } from "../services/api-keys";
 import { countExpired, readFieldSettings, readRetention, saveFieldSettings, saveRetention } from "../services/field-settings";
 import { readDashboard } from "../services/dashboard";
 import { readStartPoint, readTimeZone, saveStartPoint, saveTimeZone } from "../services/org-settings";
+import { checkImport, importDeliveries } from "../services/import-deliveries";
 import { addByHand, editByHand, fixAddress, listStaffDeliveries, readDeliveryForm, readEditable, removeByHand } from "../services/staff-deliveries";
 import { driverRoster, saveDriver } from "../services/drivers";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
@@ -122,4 +123,14 @@ export async function editDeliveryOp(env: Env, headers: Headers, input: unknown)
 export async function removeDeliveryOp(env: Env, headers: Headers, input: { externalId: string }) {
   const p = await requireActor(env, headers, { resource: "delivery", action: "write", write: true });
   await removeByHand(env, p, input);
+}
+
+export async function checkImportOp(env: Env, headers: Headers, input: unknown) {
+  const p = await requireActor(env, headers, { resource: "delivery", action: "write", write: true });
+  return checkImport(env, p, input);
+}
+
+export async function importOp(env: Env, headers: Headers, input: unknown) {
+  const p = await requireActor(env, headers, { resource: "delivery", action: "write", write: true });
+  return importDeliveries(env, p, input);
 }

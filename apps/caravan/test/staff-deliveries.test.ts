@@ -179,8 +179,8 @@ describe("staff deliveries", () => {
 });
 
 describe("editing and removing by hand", () => {
-  const CHANGED = "Only deliveries added by hand can be changed here. An app owns this one.";
-  const REMOVED = "Only deliveries added by hand can be removed here. An app owns this one.";
+  const CHANGED = "Only deliveries added by hand or from a file can be changed here. An app owns this one.";
+  const REMOVED = "Only deliveries added by hand or from a file can be removed here. An app owns this one.";
   const refusal = (run: () => Promise<unknown>) => run().then(() => null, (e: Error) => e);
   const settingsWith = (builtIn: Partial<typeof DEFAULT_FIELD_SETTINGS.builtIn>) => ({ ...DEFAULT_FIELD_SETTINGS, builtIn: { ...DEFAULT_FIELD_SETTINGS.builtIn, ...builtIn } });
 

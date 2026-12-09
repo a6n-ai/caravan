@@ -4,7 +4,7 @@ import { nanoid } from "nanoid";
 import { issueText } from "../core/check-delivery";
 import type { Actor } from "../do/audit";
 import { orgFor } from "../do/client";
-import { FOREIGN, NOT_HERE } from "../do/delivery-errors";
+import { FOREIGN, NOT_HERE, type StaffDelivery } from "../do/delivery-errors";
 import type { Env } from "../env";
 import type { DeliveryForm, DeliveryRow, EditableDelivery } from "../shared/console";
 import { addressText, isFallbackName } from "../shared/address-text";
@@ -13,7 +13,7 @@ import { isStaffMade } from "../shared/staff-made";
 import { allows } from "../shared/permissions";
 import type { Principal } from "./principal";
 
-const byPerson = (p: Principal): Actor => ({ kind: "person", id: p.userId });
+export const byPerson = (p: Principal): Actor => ({ kind: "person", id: p.userId });
 
 export async function listStaffDeliveries(env: Env, p: Principal, date: unknown): Promise<DeliveryRow[]> {
   if (!allows(p.roles, "delivery", "read")) throw new ForbiddenError();
@@ -29,7 +29,7 @@ export async function listStaffDeliveries(env: Env, p: Principal, date: unknown)
       address,
       pin: d.location.status,
       pinSource: d.location.source,
-      from: isStaffMade(d.source) ? "hand" : "app",
+      from: d.source === "csv" ? "file" : isStaffMade(d.source) ? "hand" : "app",
     };
   });
 }
@@ -58,16 +58,21 @@ export async function fixAddress(env: Env, p: Principal, input: { externalId: st
 }
 
 const UNREADABLE = "That delivery could not be read. Reload the page and try again.";
-const notHand = (verb: "changed" | "removed") => `Only deliveries added by hand can be ${verb} here. An app owns this one.`;
+const notHand = (verb: "changed" | "removed") => `Only deliveries added by hand or from a file can be ${verb} here. An app owns this one.`;
 
-const staffSettings = async (env: Env, p: Principal) => (await orgFor(env, p.organizationId).fieldSettings(p.organizationId)).settings;
+export const staffSettings = async (env: Env, p: Principal) => (await orgFor(env, p.organizationId).fieldSettings(p.organizationId)).settings;
 
 // Errors name fields, never what was typed: a refusal must not carry a customer's details.
-async function typedDelivery(env: Env, p: Principal, input: unknown, externalId: string) {
-  const { externalId: _id, revision: _revision, ...typed } = input as Record<string, unknown>;
+export function parseTyped(input: Record<string, unknown>, externalId: string, settings: FieldSettings): { ok: true; item: StaffDelivery } | { ok: false; error: string } {
+  const { externalId: _id, revision: _revision, ...typed } = input;
   const parsed = deliverySchema.omit({ revision: true }).safeParse({ ...typed, externalId });
-  if (!parsed.success) throw new ValidationError(plainError(issueText(parsed.error.issues[0]), await staffSettings(env, p)));
-  return parsed.data;
+  return parsed.success ? { ok: true, item: parsed.data } : { ok: false, error: plainError(issueText(parsed.error.issues[0]), settings) };
+}
+
+async function typedDelivery(env: Env, p: Principal, input: unknown, externalId: string) {
+  const parsed = parseTyped(input as Record<string, unknown>, externalId, await staffSettings(env, p));
+  if (!parsed.ok) throw new ValidationError(parsed.error);
+  return parsed.item;
 }
 
 /** A refusal of the store as the error staff should see; a save or an unchanged answer is returned with its ignored labels. */

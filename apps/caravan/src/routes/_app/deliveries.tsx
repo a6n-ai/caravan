@@ -154,13 +154,13 @@ function Deliveries() {
           },
           { header: "Address", cell: (r) => <span className="break-words">{r.address}</span>, secondary: true },
           { header: "Pin", cell: pinText },
-          { header: "From", cell: (r) => (r.from === "app" ? "An app" : "By hand"), secondary: true },
+          { header: "From", cell: (r) => (r.from === "app" ? "An app" : r.from === "file" ? "By file" : "By hand"), secondary: true },
         ]}
         menu={(r) =>
           canWrite
             ? [
-                { label: "Edit", hidden: r.from !== "hand", onSelect: () => setEditing(r) },
-                { label: "Remove", destructive: true, hidden: r.from !== "hand", onSelect: () => setRemoving(r) },
+                { label: "Edit", hidden: r.from === "app", onSelect: () => setEditing(r) },
+                { label: "Remove", destructive: true, hidden: r.from === "app", onSelect: () => setRemoving(r) },
                 { label: "Place the pin", onSelect: () => setPlacing(r) },
                 {
                   label: "Look it up again",

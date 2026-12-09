@@ -45,7 +45,7 @@ export type DeliveryRow = {
   address: string;
   pin: DeliveryLocation["status"];
   pinSource: DeliveryLocation["source"];
-  from: "app" | "hand";
+  from: "app" | "hand" | "file";
 };
 
 /** A hand delivery as the edit form shows it: no pin, no opt-out flag, no revision. */

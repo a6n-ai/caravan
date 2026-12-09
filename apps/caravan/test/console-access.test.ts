@@ -58,6 +58,8 @@ const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
   editableDeliveryPage: (h) => ops.editableDeliveryPage(env, h, { externalId: "hand_nothing" }),
   editDeliveryOp: (h) => ops.editDeliveryOp(env, h, { externalId: "hand_nothing", date: todayIn(null), address: { line: "1 Main St" } }),
   removeDeliveryOp: (h) => ops.removeDeliveryOp(env, h, { externalId: "hand_nothing" }),
+  checkImportOp: (h) => ops.checkImportOp(env, h, { rows: [] }),
+  importOp: (h) => ops.importOp(env, h, { rows: [] }),
 };
 
 describe("who sees what", () => {

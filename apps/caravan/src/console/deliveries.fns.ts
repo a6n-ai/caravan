@@ -1,3 +1,4 @@
+import { MAX_BATCH } from "@caravan/sdk";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
@@ -34,3 +35,14 @@ export const removeDeliveryFn = createServerFn({ method: "POST" })
 export const addDeliveryFn = createServerFn({ method: "POST" })
   .validator(z.record(z.string(), z.unknown()))
   .handler(({ data }) => run(() => ops.addDeliveryOp(env, getRequestHeaders(), data)));
+
+// Each row is judged in the service, which answers in plain words; here only the shape.
+const importInput = z.object({ rows: z.array(z.object({ row: z.number(), delivery: z.record(z.string(), z.unknown()) })).max(MAX_BATCH) });
+
+export const checkImportFn = createServerFn({ method: "POST" })
+  .validator(importInput)
+  .handler(({ data }) => run(() => ops.checkImportOp(env, getRequestHeaders(), data)));
+
+export const importDeliveriesFn = createServerFn({ method: "POST" })
+  .validator(importInput)
+  .handler(({ data }) => run(() => ops.importOp(env, getRequestHeaders(), data)));

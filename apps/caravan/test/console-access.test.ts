@@ -49,6 +49,8 @@ const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
   countExpiredPage: (h) => ops.countExpiredPage(env, h, { days: 90 }),
   timeZonePage: (h) => ops.timeZonePage(env, h),
   saveTimeZoneOp: (h) => ops.saveTimeZoneOp(env, h, { zone: "Europe/Paris" }),
+  startPointPage: (h) => ops.startPointPage(env, h),
+  saveStartPointOp: (h) => ops.saveStartPointOp(env, h, { value: null }),
   deliveriesPage: (h) => ops.deliveriesPage(env, h, { date: todayIn(null) }),
   deliveryFormPage: (h) => ops.deliveryFormPage(env, h),
   fixAddressOp: (h) => ops.fixAddressOp(env, h, { externalId: "d_nothing", lat: 43.6, lng: -79.4 }),

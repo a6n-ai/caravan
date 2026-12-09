@@ -10,6 +10,7 @@ import { DEFAULT_FIELD_SETTINGS, MAX_SETTINGS_BYTES, settingsProblem, type Field
 import type { AppActivity, AuditAction, AuditRow } from "../shared/activity";
 import type { DriverInput, DriverProfile } from "../shared/driver";
 import { sha256Hex } from "../shared/hash";
+import type { StartPoint } from "../shared/start-point";
 import { validZone } from "../shared/time-zone";
 import { APP_DELIVERIES_SQL, APP_LAST_SQL, record, type Actor, type Source } from "./audit";
 import { cleanupDue, countExpired, RETENTION_PROBLEM, retentionDays, runCleanup, scheduleCleanup, validRetention, zoneOf } from "./cleanup";
@@ -193,6 +194,21 @@ export class OrgDO extends DurableObject<Env> {
     const holding = this.db.select({ id: delivery.externalId }).from(delivery).where(isNotNull(delivery.data)).limit(1).get();
     if (holding) await scheduleCleanup(this.ctx.storage, Date.now(), true);
     return { ok: true };
+  }
+
+  async startPoint(organizationId: string): Promise<StartPoint | null> {
+    this.bind(organizationId);
+    return this.ctx.storage.kv.get<StartPoint>("start_point") ?? null;
+  }
+
+  // The caller has parsed the value. The audit row carries no values: it outlives the setting.
+  async saveStartPoint(organizationId: string, value: StartPoint | null, by: Actor): Promise<void> {
+    this.bind(organizationId);
+    this.ctx.storage.transactionSync(() => {
+      if (value === null) this.ctx.storage.kv.delete("start_point");
+      else this.ctx.storage.kv.put("start_point", value);
+      record(this.db, by, "start_point_changed");
+    });
   }
 
   async countExpired(organizationId: string, days: number): Promise<number> {

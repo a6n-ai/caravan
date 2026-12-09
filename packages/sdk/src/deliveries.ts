@@ -11,7 +11,7 @@ const externalId = needed(64);
 
 export const pointSchema = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
 
-const addressSchema = z.strictObject({
+export const addressSchema = z.strictObject({
   line: needed(200),
   unit: optional(40),
   city: optional(80),

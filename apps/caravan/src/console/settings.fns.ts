@@ -30,6 +30,15 @@ export const saveTimeZoneFn = createServerFn({ method: "POST" })
   .validator(zoneInput)
   .handler(({ data }) => run(() => ops.saveTimeZoneOp(env, getRequestHeaders(), data)));
 
+// Parsed in the service, which names the field that is wrong.
+const startPointInput = z.object({ value: z.unknown() });
+
+export const getStartPoint = createServerFn({ method: "GET" }).handler(() => run(() => ops.startPointPage(env, getRequestHeaders())));
+
+export const saveStartPointFn = createServerFn({ method: "POST" })
+  .validator(startPointInput)
+  .handler(({ data }) => run(() => ops.saveStartPointOp(env, getRequestHeaders(), data)));
+
 export const countExpiredFn = createServerFn({ method: "POST" })
   .validator(daysInput)
   .handler(({ data }) => run(() => ops.countExpiredPage(env, getRequestHeaders(), data)));

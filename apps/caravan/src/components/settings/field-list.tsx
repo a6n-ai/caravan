@@ -7,7 +7,7 @@ import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { saveFieldSettingsFn } from "../../console/settings.fns";
-import { settingsProblem, type BuiltIn, type FieldSettings, type OwnField, type Presence } from "../../shared/delivery-fields";
+import { BUILT_IN_LABEL, settingsProblem, type BuiltIn, type FieldSettings, type OwnField, type Presence } from "../../shared/delivery-fields";
 import { Field } from "../field";
 import { useSubmit } from "../lib/use-submit";
 import { OwnFieldForm, TYPE_LABEL } from "./own-field-form";
@@ -20,20 +20,20 @@ const ROWS: Row[] = [
   { key: "date", label: "Date", fixed: "Always required" },
   { key: "line", label: "Address line", fixed: "Always required" },
   { key: "messages", label: "Messages allowed", note: "A customer who opted out is never messaged.", fixed: "Always on" },
-  { key: "name", label: "Name", note: "When missing, the order number is shown, then the delivery id." },
-  { key: "serviceMinutes", label: "Minutes at the door", note: "When missing, the number below is used." },
-  { key: "orderRef", label: "Order number" },
-  { key: "phone", label: "Phone" },
-  { key: "email", label: "Email" },
-  { key: "address.unit", label: "Unit" },
-  { key: "address.city", label: "City" },
-  { key: "address.region", label: "Region" },
-  { key: "address.postalCode", label: "Postal code" },
-  { key: "address.country", label: "Country" },
-  { key: "brand", label: "Brand" },
-  { key: "window", label: "Time window" },
-  { key: "load", label: "Load" },
-  { key: "notes", label: "Notes" },
+  { key: "name", label: BUILT_IN_LABEL.name, note: "When missing, the order number is shown, then the delivery id." },
+  { key: "serviceMinutes", label: BUILT_IN_LABEL.serviceMinutes, note: "When missing, the number below is used." },
+  { key: "orderRef", label: BUILT_IN_LABEL.orderRef },
+  { key: "phone", label: BUILT_IN_LABEL.phone },
+  { key: "email", label: BUILT_IN_LABEL.email },
+  { key: "address.unit", label: BUILT_IN_LABEL["address.unit"] },
+  { key: "address.city", label: BUILT_IN_LABEL["address.city"] },
+  { key: "address.region", label: BUILT_IN_LABEL["address.region"] },
+  { key: "address.postalCode", label: BUILT_IN_LABEL["address.postalCode"] },
+  { key: "address.country", label: BUILT_IN_LABEL["address.country"] },
+  { key: "brand", label: BUILT_IN_LABEL.brand },
+  { key: "window", label: BUILT_IN_LABEL.window },
+  { key: "load", label: BUILT_IN_LABEL.load },
+  { key: "notes", label: BUILT_IN_LABEL.notes },
 ];
 
 const PRESENCE_LABEL: Record<Presence, string> = { required: "Required", optional: "Optional", off: "Off" };

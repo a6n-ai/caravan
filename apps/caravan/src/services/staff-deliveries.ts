@@ -16,14 +16,18 @@ export async function listStaffDeliveries(env: Env, p: Principal, date: unknown)
   const parsed = deliveryDateSchema.safeParse(date);
   if (!parsed.success) throw new ValidationError("Give the date as YYYY-MM-DD");
   const rows = await orgFor(env, p.organizationId).deliveriesForStaff(p.organizationId, parsed.data);
-  return rows.map((d) => ({
-    externalId: d.externalId,
-    name: d.name,
-    address: [d.address.line, d.address.city].filter(Boolean).join(", "),
-    pin: d.location.status,
-    pinSource: d.location.source,
-    from: d.source === "hand" ? "hand" : "app",
-  }));
+  return rows.map((d) => {
+    const address = [d.address.line, d.address.city].filter(Boolean).join(", ");
+    return {
+      externalId: d.externalId,
+      // Left unnamed, a hand delivery is stored under its made-up id, which means nothing to staff.
+      name: d.source === "hand" && d.name === d.externalId ? address : d.name,
+      address,
+      pin: d.location.status,
+      pinSource: d.location.source,
+      from: d.source === "hand" ? "hand" : "app",
+    };
+  });
 }
 
 export async function readDeliveryForm(env: Env, p: Principal): Promise<DeliveryForm> {

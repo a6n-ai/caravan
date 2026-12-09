@@ -2,7 +2,7 @@ import { deliverySchema } from "@caravan/sdk";
 import { describe, expect, it } from "vitest";
 import { checkDelivery } from "../src/core/check-delivery";
 import { deliveryJsonSchema } from "../src/core/delivery-json-schema";
-import { DEFAULT_FIELD_SETTINGS, settingsProblem, type FieldSettings, type OwnField, type Presence } from "../src/shared/delivery-fields";
+import { BUILT_IN, BY_HAND, DEFAULT_FIELD_SETTINGS, plainError, settingsProblem, type FieldSettings, type OwnField, type Presence } from "../src/shared/delivery-fields";
 
 const base = { externalId: "d1", date: "2026-12-09", revision: 1, address: { line: "1 Main St" } };
 
@@ -302,5 +302,28 @@ describe("the JSON Schema", () => {
   it("stays well under 32 KB for the most fields allowed", () => {
     const fields = Array.from({ length: 50 }, (_, i) => own({ key: `f${i}`, type: "text", label: "x".repeat(80) }));
     expect(JSON.stringify(schema(settings({}, fields))).length).toBeLessThan(32 * 1024);
+  });
+});
+
+describe("saying a refusal in plain words", () => {
+  const s = settings();
+  it("names a built-in field, an own field and the date by their labels", () => {
+    expect(plainError("address.city: required", s)).toBe("City: required");
+    expect(plainError("fields.size: must be a number", settings({}, [own({ key: "size", type: "number", label: "Box size" })]))).toBe("Box size: must be a number");
+    expect(plainError("date: Invalid date", s)).toBe("Date: Invalid date");
+  });
+
+  it("leaves a refusal it cannot place as it was", () => {
+    expect(plainError("odd", s)).toBe("odd");
+    expect(plainError("fields.gone: required", s)).toBe("fields.gone: required");
+    expect(plainError("constructor: required", s)).toBe("constructor: required");
+  });
+
+  it("offers every built-in field except the ones that need a structure", () => {
+    expect(BY_HAND).not.toContain("brand");
+    expect(BY_HAND).not.toContain("window");
+    expect(BY_HAND).not.toContain("load");
+    expect(BY_HAND).toContain("phone");
+    expect(BY_HAND).toHaveLength(BUILT_IN.length - 3);
   });
 });

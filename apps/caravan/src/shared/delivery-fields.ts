@@ -21,6 +21,43 @@ export const BUILT_IN = [
 ] as const;
 export type BuiltIn = (typeof BUILT_IN)[number];
 
+export const BUILT_IN_LABEL: Record<BuiltIn, string> = {
+  name: "Name",
+  serviceMinutes: "Minutes at the door",
+  orderRef: "Order number",
+  phone: "Phone",
+  email: "Email",
+  "address.unit": "Unit",
+  "address.city": "City",
+  "address.region": "Region",
+  "address.postalCode": "Postal code",
+  "address.country": "Country",
+  brand: "Brand",
+  window: "Time window",
+  load: "Load",
+  notes: "Notes",
+};
+
+/** What a person can type in: a brand, a window and a load need a structure the form does not offer. */
+export const BY_HAND: readonly BuiltIn[] = BUILT_IN.filter((k) => k !== "brand" && k !== "window" && k !== "load");
+
+const ALWAYS_LABEL: Record<string, string> = { date: "Date", "address.line": "Address line" };
+
+/** A refusal `<path>: <message>` with the path as the label staff know it; a path it cannot place stays as it was. */
+export function plainError(error: string, settings: Pick<FieldSettings, "own">): string {
+  const cut = error.indexOf(": ");
+  if (cut < 0) return error;
+  const path = error.slice(0, cut);
+  const label = Object.hasOwn(BUILT_IN_LABEL, path)
+    ? BUILT_IN_LABEL[path as BuiltIn]
+    : Object.hasOwn(ALWAYS_LABEL, path)
+      ? ALWAYS_LABEL[path]
+      : path.startsWith("fields.")
+        ? settings.own.find((f) => f.key === path.slice(7))?.label
+        : undefined;
+  return label ? `${label}: ${error.slice(cut + 2)}` : error;
+}
+
 export type FieldType = "text" | "longText" | "number" | "date" | "yesNo" | "choice";
 export type OwnField = {
   key: string;

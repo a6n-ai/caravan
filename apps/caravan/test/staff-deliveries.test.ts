@@ -37,8 +37,11 @@ describe("staff deliveries", () => {
     await s.stub.removeDeliveries(s.organizationId, [{ externalId: "gone", revision: 2 }], KEY, "api");
     const { externalId } = await addByHand(env, s.owner.p, hand);
 
+    const unnamed = await addByHand(env, s.owner.p, { date: DATE, address: { line: "8 Bare Rd" } });
+
     const rows = await listStaffDeliveries(env, s.owner.p, DATE);
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
+    expect(rows.find((r) => r.externalId === unnamed.externalId)).toMatchObject({ name: "8 Bare Rd", from: "hand" });
     expect(rows).toEqual(
       expect.arrayContaining([
         { externalId: "d1", name: "Zelda Quill", address: "77 Hidden Lane, Toronto", pin: "pending", pinSource: null, from: "app" },

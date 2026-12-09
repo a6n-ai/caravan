@@ -180,6 +180,22 @@ describe("who sees what", () => {
     expect(goesTo(await visit("/deliveries", driver.headers))).toBe("/");
   });
 
+  it("offers Add delivery to staff and lists a delivery added by hand as By hand", async () => {
+    const { organizationId, owner } = await org("dhand");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now());
+    const dispatcher = await join(organizationId, "plan@dhand.example", "dispatcher");
+    await ops.addDeliveryOp(env, dispatcher.headers, { date: todayUtc(), name: "Hand Hana", address: { line: "4 Walk Way" } });
+    for (const who of [owner, dispatcher]) {
+      const page = await (await visit("/deliveries", who.headers)).text();
+      expect(page).toContain("Add delivery");
+      const shown = page.replace(/<script[\s\S]*?<\/script>/g, "");
+      expect(shown).toContain("Hand Hana");
+      expect(shown).toContain("By hand");
+    }
+    expect(await ops.deliveriesPage(env, owner.headers, { date: todayUtc() })).toEqual([expect.objectContaining({ name: "Hand Hana", from: "hand" })]);
+  });
+
   it("describes the Not found only filter and keeps the full day otherwise", async () => {
     const { organizationId, owner } = await org("dfilter");
     const key = await ops.createKey(env, owner.headers, { name: "Shop app" });

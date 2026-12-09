@@ -7,6 +7,7 @@ import { toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { FixAddress } from "../../components/deliveries/fix-address";
+import { HandDeliveryForm } from "../../components/deliveries/hand-delivery-form";
 import { Field } from "../../components/field";
 import { errorText } from "../../components/lib/error-text";
 import { requirePage } from "../../components/lib/require-page";
@@ -51,12 +52,28 @@ function Deliveries() {
         crumbs={[{ label: "Deliveries" }]}
         description={`${pin ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date} (UTC)`}
         actions={
-          <Field
-            label="Day"
-            type="date"
-            value={date}
-            onChange={(e) => isDate(e.target.value) && void navigate({ search: (prev) => ({ ...prev, date: e.target.value }) })}
-          />
+          <div className="flex flex-wrap items-end gap-3">
+            <Field
+              label="Day"
+              type="date"
+              value={date}
+              onChange={(e) => isDate(e.target.value) && void navigate({ search: (prev) => ({ ...prev, date: e.target.value }) })}
+            />
+            {canWrite ? (
+              <CreateDialog trigger="Add delivery" title="Add delivery">
+                {(done) => (
+                  <HandDeliveryForm
+                    date={date}
+                    saved={(day) => {
+                      toast.success("Delivery added");
+                      // On another day the new row is not on this page: go where it is.
+                      void (day === date ? router.invalidate() : navigate({ search: (prev) => ({ ...prev, date: day }) })).then(done);
+                    }}
+                  />
+                )}
+              </CreateDialog>
+            ) : null}
+          </div>
         }
       />
       <div className="flex flex-wrap items-center gap-3 px-4 pb-3">

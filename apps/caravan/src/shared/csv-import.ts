@@ -120,7 +120,7 @@ export function parseNumber(text: string, decimalComma: boolean): number | null 
   // A ";" file may still write dots (2.5); a text with both separators is refused either way.
   if (!(decimalComma ? /^-?\d+([,.]\d+)?$/ : /^-?\d+(\.\d+)?$/).test(t)) return null;
   // 1,250 is a thousand two hundred fifty in most of the world; refuse it rather than guess 1.25.
-  if (decimalComma && /^-?[1-9]\d{0,2},\d{3}$/.test(t)) return null;
+  if (decimalComma && /^-?[1-9]\d{0,2}[,.]\d{3}$/.test(t)) return null;
   return Number(t.replace(",", "."));
 }
 

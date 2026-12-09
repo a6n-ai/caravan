@@ -203,6 +203,13 @@ describe("parseNumber", () => {
     expect(parseNumber("1,250", false)).toBeNull();
     expect(parseNumber("1,250", true)).toBeNull();
   });
+
+  it("with a decimal comma, a dot before three digits is a thousands group too, so refused", () => {
+    expect(parseNumber("1.250", true)).toBeNull();
+    expect(parseNumber("12.500", true)).toBeNull();
+    expect(parseNumber("12.75", true)).toBe(12.75);
+    expect(parseNumber("1.250", false)).toBe(1.25);
+  });
 });
 
 describe("parseYesNo", () => {

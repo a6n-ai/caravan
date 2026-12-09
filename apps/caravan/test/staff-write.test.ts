@@ -27,7 +27,7 @@ function store(name: string) {
   return {
     stub,
     sql,
-    save: (item: ReturnType<typeof draft>, mode: "add" | "edit") => stub.saveByStaff(name, item, PERSON, "hand", mode),
+    save: (item: ReturnType<typeof draft>, mode: "add" | "edit") => stub.saveByStaff(name, item, PERSON, mode),
     remove: (id = ID) => stub.removeByStaff(name, id, PERSON),
     putApp: (items: Parameters<typeof stub.putDeliveries>[1]) => stub.putDeliveries(name, items, KEY, "api"),
     revision: async (id = ID) => (await sql<{ revision: number }>("SELECT revision FROM delivery WHERE external_id = ?", id))[0]?.revision,

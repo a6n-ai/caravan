@@ -9,7 +9,7 @@ import type { Env } from "../env";
 import { DEFAULT_FIELD_SETTINGS, MAX_SETTINGS_BYTES, settingsProblem, type FieldSettings } from "../shared/delivery-fields";
 import type { AppActivity, AuditAction, AuditRow } from "../shared/activity";
 import type { DriverInput, DriverProfile } from "../shared/driver";
-import { sha256Hex } from "../shared/hash";
+import { sha256Hex, sortKeys } from "../shared/hash";
 import type { StartPoint } from "../shared/start-point";
 import { validZone } from "../shared/time-zone";
 import { APP_DELIVERIES_SQL, APP_LAST_SQL, record, type Actor, type Source } from "./audit";
@@ -28,13 +28,6 @@ const MAX_APP_KEYS = 100;
 
 type FieldsInForce = { version: number; settings: FieldSettings; json: object };
 type WriteContext = { by: Actor; source: Source; version: number; settings: FieldSettings };
-
-/** The same value with its keys in order at every level, so two sends of one delivery hash alike. */
-function sortKeys(v: unknown): unknown {
-  if (Array.isArray(v)) return v.map(sortKeys);
-  if (v && typeof v === "object") return Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys((v as Record<string, unknown>)[k])]));
-  return v;
-}
 
 /** Version 2 stored `extras` and had no `orderRef` or `fields`; reading one gives today's shape, in today's key order. */
 function stored(data: Delivery): Delivery {
@@ -155,30 +148,59 @@ export class OrgDO extends DurableObject<Env> {
     if (results.some((r) => r.result === "saved")) await scheduleCleanup(this.ctx.storage, Date.now());
   }
 
-  /** Staff add or edit one delivery they made by hand; the store sets the revision, so two saves in a row both land. */
-  async saveByStaff(organizationId: string, item: StaffDelivery, by: Actor, source: "hand", mode: "add" | "edit"): Promise<DeliveryResult> {
+  /** Staff add or edit one delivery they made by hand or imported; the store sets the revision, so two saves in a row both land. */
+  async saveByStaff(organizationId: string, item: StaffDelivery, by: Actor, mode: "add" | "edit"): Promise<DeliveryResult> {
     this.bind(organizationId);
-    // Revision fixed at 1: hand deliveries saved before this path were hashed at revision 1, and must still read as unchanged.
-    const hash = await sha256Hex(JSON.stringify(sortKeys({ ...item, revision: 1 })));
-    const { externalId } = item;
+    const hash = await this.staffHash(item);
     let newAddresses = 0;
-    const result = this.ctx.storage.transactionSync((): DeliveryResult => {
-      const held = this.db.select().from(delivery).where(eq(delivery.externalId, externalId)).get();
-      if (mode === "add" && held) return { externalId, result: "invalid", error: EXISTS };
-      if (mode === "edit" && (!held || held.removed)) return { externalId, result: "invalid", error: NOT_HERE };
-      if (held && held.source !== source) return { externalId, result: "invalid", error: FOREIGN };
-      if (held && !held.removed && held.inputHash === hash) return { externalId, result: "unchanged" };
-      const { version, settings } = this.currentFields();
-      const revision = held ? held.revision + 1 : 1;
-      // The edit form sends back what the check filled in (default minutes, the fallback name) as if typed, so the hash cannot tell.
-      if (held?.data) {
-        const checked = checkDelivery({ ...item, revision }, settings, addressText(item.address));
-        if (checked.ok && sameDelivery(checked.delivery, stored(held.data))) return { externalId, result: "unchanged", ...(checked.ignored.length && { ignored: checked.ignored }) };
-      }
-      return this.putDelivery({ ...item, revision }, hash, { by, source, version, settings }, () => newAddresses++);
-    });
+    const result = this.ctx.storage.transactionSync(() => this.staffSave(item, hash, by, mode, () => newAddresses++));
     await this.afterWrite(newAddresses, [result]);
     return result;
+  }
+
+  /** A file's rows, in one transaction: each is saved over what an earlier import or staff left, never over an app's or a hand-made one. */
+  async importByStaff(organizationId: string, items: StaffDelivery[], by: Actor, _source: "csv"): Promise<DeliveryResult[]> {
+    this.bind(organizationId);
+    const hashes = await Promise.all(items.map((item) => this.staffHash(item)));
+    let newAddresses = 0;
+    const results = this.ctx.storage.transactionSync(() => items.map((item, i) => this.staffSave(item, hashes[i], by, "put", () => newAddresses++)));
+    await this.afterWrite(newAddresses, results);
+    return results;
+  }
+
+  /** What the fields in force would say to each delivery, without saving, recording or scheduling anything. */
+  async checkStaffDeliveries(organizationId: string, items: StaffDelivery[]): Promise<(string | null)[]> {
+    this.bind(organizationId);
+    const { settings } = this.currentFields();
+    return items.map((item) => {
+      const checked = checkDelivery({ ...item, revision: 1 }, settings, addressText(item.address));
+      return checked.ok ? null : checked.error;
+    });
+  }
+
+  // Revision fixed at 1: hand deliveries saved before this path were hashed at revision 1, and must still read as unchanged.
+  private staffHash(item: StaffDelivery): Promise<string> {
+    return sha256Hex(JSON.stringify(sortKeys({ ...item, revision: 1 })));
+  }
+
+  /** "put" writes whatever is there (an import); "add" and "edit" are the form's. Edit keeps the held source, if staff made it. */
+  private staffSave(item: StaffDelivery, hash: string, by: Actor, mode: "add" | "edit" | "put", added: () => void): DeliveryResult {
+    const { externalId } = item;
+    const held = this.db.select().from(delivery).where(eq(delivery.externalId, externalId)).get();
+    if (mode === "add" && held) return { externalId, result: "invalid", error: EXISTS };
+    if (mode === "edit" && (!held || held.removed)) return { externalId, result: "invalid", error: NOT_HERE };
+    const source = (mode === "add" ? "hand" : mode === "put" ? "csv" : held!.source) as Source;
+    if (held && (held.source !== source || !isStaffMade(held.source))) return { externalId, result: "invalid", error: FOREIGN };
+    // Removal keeps the hash, so the same content again leaves a removed row removed; only different content brings it back.
+    if (held && held.inputHash === hash) return { externalId, result: "unchanged" };
+    const { version, settings } = this.currentFields();
+    const revision = held ? held.revision + 1 : 1;
+    // The edit form sends back what the check filled in (default minutes, the fallback name) as if typed, so the hash cannot tell.
+    if (held && !held.removed && held.data) {
+      const checked = checkDelivery({ ...item, revision }, settings, addressText(item.address));
+      if (checked.ok && sameDelivery(checked.delivery, stored(held.data))) return { externalId, result: "unchanged", ...(checked.ignored.length && { ignored: checked.ignored }) };
+    }
+    return this.putDelivery({ ...item, revision }, hash, { by, source, version, settings }, added);
   }
 
   async removeByStaff(organizationId: string, externalId: string, by: Actor): Promise<DeliveryResult> {

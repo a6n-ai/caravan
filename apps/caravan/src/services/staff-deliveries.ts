@@ -103,7 +103,7 @@ export async function addByHand(env: Env, p: Principal, input: unknown): Promise
   if (!readable(input)) throw new ValidationError(UNREADABLE);
   const externalId = `hand_${nanoid()}`;
   const item = await typedDelivery(env, p, input, externalId);
-  const result = await orgFor(env, p.organizationId).saveByStaff(p.organizationId, item, byPerson(p), "hand", "add");
+  const result = await orgFor(env, p.organizationId).saveByStaff(p.organizationId, item, byPerson(p), "add");
   return { externalId, ignored: await settled(env, p, result, "changed") };
 }
 
@@ -113,7 +113,7 @@ export async function editByHand(env: Env, p: Principal, input: unknown): Promis
   const item = await typedDelivery(env, p, input, input.externalId);
   const org = orgFor(env, p.organizationId);
   const held = await org.deliveryForEdit(p.organizationId, input.externalId);
-  const result = await org.saveByStaff(p.organizationId, item, byPerson(p), "hand", "edit");
+  const result = await org.saveByStaff(p.organizationId, item, byPerson(p), "edit");
   const ignored = await settled(env, p, result, "changed");
   if (result.result !== "saved" || !held) return { ignored };
   const settings = await staffSettings(env, p);

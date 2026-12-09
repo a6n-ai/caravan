@@ -5,7 +5,7 @@ import * as schema from "./org-schema";
 export type { AuditAction };
 
 export type Actor = { kind: "key" | "person" | "system"; id: string };
-export type Source = "api" | "hand" | `webhook:${string}`;
+export type Source = "api" | "hand" | "csv" | `webhook:${string}`;
 
 /** One line per accepted change. Never pass customer details here: it is kept when they are deleted. */
 export function record(db: DrizzleSqliteDODatabase<typeof schema>, by: Actor, action: AuditAction, externalId?: string, revision?: number): void {

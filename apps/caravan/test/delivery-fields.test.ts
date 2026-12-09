@@ -207,6 +207,20 @@ describe("changing the settings", () => {
     expect(settingsProblem(next((s) => (s.defaultServiceMinutes = 241)), before)).toEqual(expect.any(String));
   });
 
+  it("refuses a live choice field with no live choice, and lets a retired one through", () => {
+    const none = '"Size" needs at least one choice.';
+    const sized = (change: (f: OwnField) => void) =>
+      next((s) => {
+        s.own[1].label = "Size";
+        change(s.own[1]);
+      });
+    expect(settingsProblem(next((s) => s.own.push(own({ key: "colour", label: "Colour", type: "choice" }))), before)).toBe('"Colour" needs at least one choice.');
+    expect(settingsProblem(sized((f) => f.choices.forEach((c) => (c.retired = true))), before)).toBe(none);
+    expect(settingsProblem(sized((f) => ((f.retired = true), f.choices.forEach((c) => (c.retired = true)))), before)).toBeNull();
+    expect(settingsProblem(sized((f) => (f.choices[0].retired = true)), before)).toBeNull();
+    expect(settingsProblem(next((s) => s.own.push(own({ key: "colour", type: "choice", choices: [{ value: "Red", retired: false }] }))), before)).toBeNull();
+  });
+
   it("refuses a field without a label and a choice that is empty, in plain words", () => {
     for (const label of ["", "   "]) expect(settingsProblem(next((s) => (s.own[0].label = label)), before)).toBe("Every field needs a label.");
     for (const value of ["", "  "]) {

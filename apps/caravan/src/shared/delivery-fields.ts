@@ -70,6 +70,7 @@ export function settingsProblem(next: FieldSettings, previous: FieldSettings): s
       if (values.has(c.value)) return `"${f.label}" lists the choice "${c.value}" twice.`;
       values.add(c.value);
     }
+    if (f.type === "choice" && !f.retired && !f.choices.some((c) => !c.retired)) return `"${f.label}" needs at least one choice.`;
   }
   for (const old of previous.own) {
     const now = next.own.find((f) => f.key === old.key);

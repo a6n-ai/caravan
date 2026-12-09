@@ -350,6 +350,22 @@ describe("dedupeRows", () => {
     expect(r).toMatchObject({ sameOrderNumber: 0, identical: 0 });
     expect(r.kept).toHaveLength(2);
   });
+
+  it("a row with problems never replaces a clean row with the same order number", () => {
+    const clean = row(3, { orderRef: "1" });
+    const bad: Mapped = { row: 4, delivery: { orderRef: "1" }, problems: ["fill in the date"] };
+    const r = dedupeRows([clean, bad]);
+    expect(r.kept).toEqual([clean, bad]);
+    expect(r).toMatchObject({ sameOrderNumber: 0, identical: 0 });
+  });
+
+  it("two different rows with problems are both kept even when their deliveries look alike", () => {
+    const a: Mapped = { row: 2, delivery: {}, problems: ["fill in the date"] };
+    const b: Mapped = { row: 3, delivery: {}, problems: ["fill in the time"] };
+    const r = dedupeRows([a, b]);
+    expect(r.kept).toEqual([a, b]);
+    expect(r).toMatchObject({ sameOrderNumber: 0, identical: 0 });
+  });
 });
 
 describe("chunk", () => {

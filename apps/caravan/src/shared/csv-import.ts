@@ -217,13 +217,17 @@ function stableJson(value: unknown): string {
   return JSON.stringify(value);
 }
 
+// Keeps the last of each order number or identical delivery; rows with problems pass through untouched.
 export function dedupeRows(rows: Mapped[]): { kept: Mapped[]; sameOrderNumber: number; identical: number } {
   const keys = rows.map((r) => (typeof r.delivery.orderRef === "string" ? `ref:${r.delivery.orderRef}` : stableJson(r.delivery)));
-  const last = new Map(keys.map((k, i) => [k, i]));
+  const last = new Map<string, number>();
+  rows.forEach((r, i) => {
+    if (!r.problems.length) last.set(keys[i], i);
+  });
   let sameOrderNumber = 0;
   let identical = 0;
-  const kept = rows.filter((_, i) => {
-    if (last.get(keys[i]) === i) return true;
+  const kept = rows.filter((r, i) => {
+    if (r.problems.length || last.get(keys[i]) === i) return true;
     if (keys[i].startsWith("ref:")) sameOrderNumber++;
     else identical++;
     return false;

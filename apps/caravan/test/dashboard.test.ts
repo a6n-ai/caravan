@@ -1,5 +1,8 @@
 import { env } from "cloudflare:test";
-import { beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { securityDb } from "../src/db/security/client";
+import { user } from "../src/db/security/schema";
 import { createApiKey, revokeApiKey } from "../src/services/api-keys";
 import { readDashboard } from "../src/services/dashboard";
 import { putDeliveries } from "../src/services/deliveries";
@@ -13,6 +16,7 @@ import { join, org } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
 beforeAll(applyMigrations);
+afterEach(() => vi.useRealTimers());
 
 const shift = (code: string) => ({ code, shiftStart: "09:00", shiftEnd: "17:00", maxStops: 40, active: true });
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
@@ -22,6 +26,8 @@ const words = (page: Awaited<ReturnType<typeof readDashboard>>) => page.activity
 
 describe("dashboard", () => {
   it("counts today's deliveries and drivers on shift", async () => {
+    // Pinned mid-day so sending and reading cannot straddle 00:00 UTC.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-09T12:00:00Z") });
     const { organizationId, owner } = await org("dash-today");
     const key = await createApiKey(env, owner.p, { name: "Shop" });
     await putDeliveries(env, asKey(organizationId, key.id), [sent("t1"), sent("t2"), sent("n1", tomorrow())]);
@@ -32,6 +38,14 @@ describe("dashboard", () => {
     await changeRole(env, owner.p, owner.headers, two.memberId, "dispatcher");
     const page = await readDashboard(env, owner.p);
     expect(page.today).toMatchObject({ date: todayUtc(), deliveries: 2, driversOnShift: 1 });
+  });
+
+  it("does not call a current member with an empty name a former one", async () => {
+    const { organizationId, owner } = await org("dash-blank");
+    const admin = await join(organizationId, "admin@dash-blank.example", "admin");
+    await securityDb(env).update(user).set({ name: "" }).where(eq(user.id, admin.p.userId!));
+    await saveFieldSettings(env, admin.p, DEFAULT_FIELD_SETTINGS);
+    expect(words(await readDashboard(env, owner.p))).toEqual(["A member changed the delivery fields"]);
   });
 
   it("gives an owner apps, the checklist and activity", async () => {

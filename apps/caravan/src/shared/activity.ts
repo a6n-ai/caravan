@@ -7,6 +7,7 @@ export type AppActivity = { keyId: string; lastAt: number | null; deliveries: nu
 
 export type ActivityGroup = { at: number; actorKind: AuditRow["actorKind"]; actorId: string; action: AuditAction; count: number };
 
+// shortcut: counts are within the newest 200 audit rows; a longer run shows fewer, page the log if that matters.
 /** Adjacent rows of one actor doing one thing become one group, up to `max` groups. */
 export function groupActivity(rows: AuditRow[], max: number): ActivityGroup[] {
   const groups: ActivityGroup[] = [];

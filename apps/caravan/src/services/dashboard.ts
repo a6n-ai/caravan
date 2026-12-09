@@ -35,10 +35,10 @@ async function activityLines(env: Env, organizationId: string, groups: Group[]):
           .where(and(eq(apiKey.referenceId, organizationId), inArray(apiKey.id, idsOf("key"))))
       : [],
   ]);
-  const named = { person: new Map(people.map((r) => [r.id, r.name])), key: new Map(keys.map((r) => [r.id, r.name])) };
+  const named = { person: new Map(people.map((r) => [r.id, r.name || "A member"])), key: new Map(keys.map((r) => [r.id, r.name || "An app"])) };
   return groups.map((g) => ({
     at: new Date(g.at).toISOString(),
-    actor: g.actorKind === "system" ? "Caravan" : (named[g.actorKind].get(g.actorId) || (g.actorKind === "person" ? "A former member" : "An app")),
+    actor: g.actorKind === "system" ? "Caravan" : (named[g.actorKind].get(g.actorId) ?? (g.actorKind === "person" ? "A former member" : "An app")),
     actorKind: g.actorKind,
     action: g.action,
     count: g.count,
@@ -49,17 +49,21 @@ export async function readDashboard(env: Env, p: Principal): Promise<DashboardPa
   if (!allows(p.roles, "delivery", "read")) throw new ForbiddenError();
   const org = orgFor(env, p.organizationId);
   const date = todayUtc();
-  const [today, drivers] = await Promise.all([org.dashboard(p.organizationId, date), listDrivers(env, p)]);
-
   const may = (resource: "apikey" | "settings" | "invitation", action: string) => allows(p.roles, resource, action);
-  const allApps = may("apikey", "manage") ? await listApps(env, p) : null;
-  const fields = may("settings", "manage") ? (await org.fieldSettings(p.organizationId)).version > 0 : null;
-  const roster = may("invitation", "create") ? await driverRoster(env, p) : null;
+  const wantRoster = may("invitation", "create");
+  const [today, allApps, fields, roster, listed] = await Promise.all([
+    org.dashboard(p.organizationId, date),
+    may("apikey", "manage") ? listApps(env, p) : null,
+    may("settings", "manage") ? org.fieldSettings(p.organizationId).then((f) => f.version > 0) : null,
+    wantRoster ? driverRoster(env, p) : null,
+    wantRoster ? null : listDrivers(env, p),
+  ]);
+  const onShift = roster ? roster.drivers.filter((d) => d.profile?.active).length : listed!.filter((d) => d.active).length;
   const items = { fields, driver: roster && roster.drivers.length + roster.invites.length > 0, app: allApps && allApps.length > 0 };
   const open = Object.values(items).some((done) => done === false);
 
   return {
-    today: { date, deliveries: today.deliveries, driversOnShift: drivers.filter((d) => d.active).length, lookingUp: today.lookingUp, notFound: today.notFound },
+    today: { date, deliveries: today.deliveries, driversOnShift: onShift, lookingUp: today.lookingUp, notFound: today.notFound },
     apps: allApps && allApps.slice(0, APP_CARDS),
     gettingStarted: open ? items : null,
     activity: allows(p.roles, "member", "update") ? await activityLines(env, p.organizationId, groupActivity(today.activity, ACTIVITY_LINES)) : null,

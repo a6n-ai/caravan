@@ -40,4 +40,7 @@ export type DashboardPage = {
 export const todayUtc = (): string => new Date().toISOString().slice(0, 10);
 
 /** A moment as `YYYY-MM-DD HH:MM UTC`, so no one reads it as local time. */
-export const formatUtc = (at: number | string): string => `${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+export const formatUtc = (at: number | string): string => {
+  const date = new Date(at);
+  return Number.isNaN(date.getTime()) ? "" : `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+};

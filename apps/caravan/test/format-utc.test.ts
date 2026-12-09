@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatUtc, todayUtc } from "../src/shared/console";
+
+afterEach(() => vi.useRealTimers());
 
 describe("UTC times", () => {
   it("shows a moment with its zone", () => {
@@ -11,7 +13,13 @@ describe("UTC times", () => {
     expect(formatUtc("2026-12-09T23:30:00-05:00")).toBe("2026-12-10 04:30 UTC");
   });
 
+  it("shows nothing for a time that cannot be read", () => {
+    expect(formatUtc("not a date")).toBe("");
+    expect(formatUtc(Number.NaN)).toBe("");
+  });
+
   it("gives today as a UTC date", () => {
-    expect(todayUtc()).toBe(new Date().toISOString().slice(0, 10));
+    vi.useFakeTimers({ now: new Date("2026-12-09T23:59:59Z") });
+    expect(todayUtc()).toBe("2026-12-09");
   });
 });

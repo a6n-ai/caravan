@@ -36,8 +36,11 @@ the names of people and API keys in D1, limited to the caller's organization, af
 left is named "A former member". A revoked key keeps its name. A key that was deleted is named "An app".
 
 A delivery typed in by staff is saved through the same write as an app's, with source `hand`, id `hand_<nanoid>`
-and revision 1, and is checked against the fields in force like any other. Because a delivery has one source, an app
-cannot change or remove it. A map point placed by staff is kept per building with source `staff` and is recorded in
+and revision 1, and is checked against the fields in force like any other. Staff can later change or remove the
+deliveries they made by hand, never an app's. The server sets the revision for those writes (staff do not send one),
+so each change counts as the next revision of that delivery. A hand delivery can hold a brand, a window and a load
+like an app's. Removing one keeps its details until the retention rule clears them. Because a delivery has one
+source, an app cannot change or remove it. A map point placed by staff is kept per building with source `staff` and is recorded in
 the log as `pin_fixed`, so it is the one the delivery shows, ahead of a lookup and ahead of a point an app sent. The
 clean-up leaves such points alone even when no delivery uses them.
 
@@ -77,7 +80,7 @@ Each organization's store is placed once, in the `region` given when the organiz
   date and source. Future dates are never cleared. For an address where staff placed the pin, the address and the pin are kept, without a name or anything else, so nobody fixes the same address twice.
 - The audit log holds no customer details and is never cleaned up. No activity line holds a customer detail or a
   delivery id: the console reads only when, who, what and how many.
-- A delivery added by hand has source `hand`, so no app can change or remove it.
+- A delivery added by hand has source `hand`, so no app can change or remove it; staff can change or remove it, and the server sets the revision.
 - A failed lookup stays "pending" and is tried again after a wait that doubles each time (2 minutes, then 4, up to 6
   hours). After 10 failures in a row it becomes "not found" and is not tried again; staff can still place the pin.
   An address AWS cannot read is "not found" at once.

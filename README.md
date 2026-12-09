@@ -61,7 +61,10 @@ planner.
     a looked-up point and a point sent by an app, and is kept by the daily clean-up.
   - Look it up again: for an address that could not be found, start a fresh lookup.
   - Add delivery: type one in. It is saved as coming from "by hand", is checked against the organization's delivery
-    fields like any other, and gets an id made by Caravan. An app cannot change or remove it.
+    fields like any other, and gets an id made by Caravan. It can hold a brand, a window and a load. An app cannot
+    change or remove it.
+  - Edit and Remove: change or remove a delivery that was added by hand (not an app's). Caravan sets the revision for
+    these changes. A removed delivery keeps its details until the daily clean-up clears them under the retention rule.
 - **Drivers.** Shifts and limits used when routes are planned. "Add driver" invites a person as a driver (owners and
   admins); until they accept they show as "Waiting to join" (visible to those who may invite).
 - **Connected apps** (the API keys page). Each key shows when it last sent a delivery and how many different

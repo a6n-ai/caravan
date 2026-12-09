@@ -23,8 +23,8 @@ export function reserveLookup(storage: DurableObjectStorage, now = Date.now()): 
 }
 
 /**
- * Looks up the waiting addresses of one store and returns when it next wants to run, or null when nothing waits.
- * A function rather than a method of the store, so nothing can call it over RPC.
+ * Looks up the waiting addresses of one store and returns the time (ms since epoch) it next wants to run, or null when nothing waits.
+ * A function rather than a method of the store, so it cannot be called over RPC; `reserveLookup` can, and spends only the store's own budget.
  */
 export async function runLookups(storage: DurableObjectStorage, env: Env, fetcher?: typeof fetch): Promise<number | null> {
   const db = drizzle(storage);

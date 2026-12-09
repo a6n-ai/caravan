@@ -31,6 +31,22 @@ describe("formatIn", () => {
 describe("validZone", () => {
   it.each(["America/Toronto", "Asia/Kolkata", "Europe/Paris", "Asia/Dubai"])("accepts %s", (z) => expect(validZone(z)).toBe(true));
   it.each(["", "EST", "utc", "UTC", "Mars/Base", "asia/kolkata", "ASIA/KOLKATA", "a".repeat(500), 5, null])("refuses %j", (z) => expect(validZone(z)).toBe(false));
+
+  it("accepts a name with two places and refuses a long one that is written the IANA way", () => {
+    expect(validZone("America/Argentina/Buenos_Aires")).toBe(true);
+    expect(validZone(`Area/X${"x".repeat(494)}`)).toBe(false);
+  });
+
+  it("Pacific/Chatham, an EST-style name and a legacy alias are accepted and give the right local day", () => {
+    // EST-style names have no area, so they stay refused: the picker lists areas and places.
+    for (const zone of ["Pacific/Chatham", "Asia/Calcutta"]) expect(validZone(zone), zone).toBe(true);
+    for (const zone of ["EST", "EST5EDT"]) expect(validZone(zone), zone).toBe(false);
+    expect(todayIn("Pacific/Chatham", iso("2036-06-30T12:00:00Z"))).toBe("2036-07-01");
+    expect(todayIn("Pacific/Chatham", iso("2036-06-30T11:00:00Z"))).toBe("2036-06-30");
+    expect(todayIn("Asia/Calcutta", iso("2036-06-30T18:29:59Z"))).toBe("2036-06-30");
+    expect(todayIn("Asia/Calcutta", iso("2036-06-30T18:30:00Z"))).toBe("2036-07-01");
+    expect(todayIn("Asia/Calcutta", iso("2036-06-30T18:30:00Z"))).toBe(todayIn("Asia/Kolkata", iso("2036-06-30T18:30:00Z")));
+  });
 });
 
 describe("zoneNames", () => {
@@ -105,6 +121,38 @@ describe("nextLocalHour", () => {
     ["Europe/Paris", "2027-03-26T00:00:00Z"],
     ["Europe/Paris", "2027-10-29T00:00:00Z"],
   ])("runs once per local day for %s from %s", (zone, from) => runsOncePerLocalDay(zone, from, 5));
+
+  it("moves a skipped hour to the first instant after the gap", () => {
+    // Toronto jumps 02:00 to 03:00 on 2036-03-09 at 07:00Z.
+    expect(nextLocalHour("America/Toronto", iso("2036-03-09T05:00:00Z"), 2)).toBe(iso("2036-03-09T07:00:00Z"));
+    expect(nextLocalHour("America/Toronto", iso("2036-03-09T06:30:00Z"), 2)).toBe(iso("2036-03-09T07:00:00Z"));
+    expect(nextLocalHour("America/Toronto", iso("2036-03-09T07:00:00Z"), 2)).toBe(iso("2036-03-10T06:00:00Z"));
+    // Chatham jumps 02:45 to 03:45 on 2036-09-28 (2036-09-27T14:00Z): 03:00 never shows.
+    expect(nextLocalHour("Pacific/Chatham", iso("2036-09-27T13:00:00Z"), 3)).toBe(iso("2036-09-27T14:00:00Z"));
+    expect(nextLocalHour("Pacific/Chatham", iso("2036-09-27T14:10:00Z"), 3)).toBe(iso("2036-09-28T13:15:00Z"));
+  });
+
+  it("nextLocalHour never returns an instant at or before now when the target hour is skipped", () => {
+    const local = (zone: string, at: number) => formatIn(zone, at).slice(0, 16);
+    for (const [zone, from, hour] of [
+      ["America/Toronto", "2036-03-07T12:00:00Z", 2],
+      ["Pacific/Chatham", "2036-09-25T12:00:00Z", 3],
+      ["America/Santiago", "2036-09-03T12:00:00Z", 0],
+    ] as const) {
+      const days: string[] = [];
+      for (let q = 0; q < 6 * 24 * 4; q++) {
+        const now = iso(from) + q * (HOUR / 4);
+        const next = nextLocalHour(zone, now, hour);
+        expect(next, `${zone} ${new Date(now).toISOString()}`).toBeGreaterThan(now);
+        // The first instant on or after hour:00 of its local day, so a skipped hour lands right after the gap.
+        const target = `${dayIn(zone, next)} ${String(hour).padStart(2, "0")}:00`;
+        expect(local(zone, next) >= target, `${zone} ${new Date(next).toISOString()} reads ${local(zone, next)}`).toBe(true);
+        expect(local(zone, next - 1000) < target, `${zone} ${new Date(next).toISOString()}`).toBe(true);
+        if (!days.includes(dayIn(zone, next))) days.push(dayIn(zone, next));
+      }
+      days.forEach((day, i) => i && expect(day, zone).toBe(shiftDate(days[i - 1], 1)));
+    }
+  });
 });
 
 describe("shiftDate", () => {

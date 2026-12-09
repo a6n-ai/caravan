@@ -14,7 +14,7 @@ export async function requireActor(env: Env, headers: Headers, need: Need): Prom
   // Origin first, so a cross-origin write never learns whether it was signed in.
   if (need.write) assertSameOrigin(env, headers);
   const { userId, activeOrganizationId } = await requireSession(env, headers);
-  if (!activeOrganizationId) throw new ForbiddenError("No organization");
+  if (!activeOrganizationId) throw new ForbiddenError("Choose an organization first.");
   // Read each time, so a removed or demoted member stops at once.
   const [row] = await securityDb(env)
     .select({ role: member.role })

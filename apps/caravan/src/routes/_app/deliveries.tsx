@@ -78,7 +78,9 @@ function Deliveries() {
   const canWrite = allows(shell.roles, "delivery", "write");
   const [placing, setPlacing] = useState<DeliveryRow | null>(null);
   const [editing, setEditing] = useState<DeliveryRow | null>(null);
+  // The row stays after the dialog closes, so its text does not go blank during the close animation.
   const [removing, setRemoving] = useState<DeliveryRow | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   // No day in the search means today, so the address stays plain.
   const goTo = (day: string | undefined) => void navigate({ search: (prev) => ({ ...prev, date: day }) });
@@ -171,7 +173,11 @@ function Deliveries() {
           canWrite
             ? [
                 { label: "Edit", hidden: r.from === "app", onSelect: () => setEditing(r) },
-                { label: "Remove", destructive: true, hidden: r.from === "app", onSelect: () => setRemoving(r) },
+                { label: "Remove", destructive: true, hidden: r.from === "app", onSelect: () => {
+                    setRemoving(r);
+                    setRemoveOpen(true);
+                  },
+                },
                 { label: "Place the pin", onSelect: () => setPlacing(r) },
                 {
                   label: "Look it up again",
@@ -201,14 +207,13 @@ function Deliveries() {
         }
       </CreateDialog>
       <ConfirmDialog
-        open={removing !== null}
-        onOpenChange={(open) => !open && setRemoving(null)}
+        open={removeOpen}
+        onOpenChange={setRemoveOpen}
         title="Remove this delivery?"
         description={removing ? removing.name || removing.address : undefined}
         confirmLabel="Remove"
         onConfirm={async () => {
           if (removing) await confirmAction(() => removeDeliveryFn({ data: { externalId: removing.externalId } }), "Delivery removed", () => router.invalidate(), errorText);
-          setRemoving(null);
         }}
       />
       <CreateDialog open={placing !== null} onOpenChange={(open) => !open && setPlacing(null)} title="Place the pin">

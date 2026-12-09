@@ -1,21 +1,34 @@
 const DAY = 86_400_000;
 
+export const MAX_ZONE_LENGTH = 64;
+
+// Building a formatter is the slow part of a format call. A zone is a stored, validated name, so the map stays a few hundred entries at most.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+const formatter = (zone: string | null, short: boolean) => {
+  const key = `${zone ?? "UTC"}|${short}`;
+  let found = formatters.get(key);
+  if (!found) {
+    found = new Intl.DateTimeFormat("en-CA", {
+      timeZone: zone ?? "UTC",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      // h23, because hour12:false can print midnight as "24".
+      hourCycle: "h23",
+      ...(short && { timeZoneName: "short" as const }),
+    });
+    formatters.set(key, found);
+  }
+  return found;
+};
+
 /** The calendar and clock fields of `at` on the wall of `zone`; `null` is UTC. */
 const parts = (zone: string | null, at: number, short = false) => {
   const out: Record<string, string> = {};
-  for (const p of new Intl.DateTimeFormat("en-CA", {
-    timeZone: zone ?? "UTC",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    // h23, because hour12:false can print midnight as "24".
-    hourCycle: "h23",
-    ...(short && { timeZoneName: "short" as const }),
-  }).formatToParts(at))
-    out[p.type] = p.value;
+  for (const p of formatter(zone, short).formatToParts(at)) out[p.type] = p.value;
   return out;
 };
 
@@ -33,7 +46,7 @@ const offsetAt = (zone: string, at: number) => {
 /** An IANA name with an area and a place, such as `America/Toronto`. */
 export const validZone = (name: unknown): name is string => {
   // Intl takes any casing, so the segments must be written the IANA way (`Kolkata`, not `KOLKATA`).
-  if (typeof name !== "string" || name.length > 64 || !name.includes("/") || !name.split("/").every((s) => /^[A-Z][a-z0-9]/.test(s))) return false;
+  if (typeof name !== "string" || name.length > MAX_ZONE_LENGTH || !name.includes("/") || !name.split("/").every((s) => /^[A-Z][a-z0-9]/.test(s))) return false;
   try {
     // Not a resolvedOptions() round trip: workerd resolves Asia/Kolkata to its old name Asia/Calcutta.
     new Intl.DateTimeFormat("en-CA", { timeZone: name });
@@ -86,7 +99,10 @@ export const formatIn = (zone: string | null, at: number | string): string => {
   return `${date} ${clock} ${zone === null ? "UTC" : parts(zone, time, true).timeZoneName}`;
 };
 
-/** The first instant strictly after `now` whose clock in `zone` reads `hour:00`; `null` is UTC. */
+/**
+ * The first instant strictly after `now` whose clock in `zone` reads `hour:00`; `null` is UTC.
+ * Where the zone skips that time, the first instant after the gap.
+ */
 export const nextLocalHour = (zone: string | null, now: number, hour: number): number => {
   const [y, m, d] = wall(zone, now).date.split("-").map(Number);
   const at = (days: number) => {
@@ -94,7 +110,17 @@ export const nextLocalHour = (zone: string | null, now: number, hour: number): n
     if (zone === null) return guess;
     // The offset at the guess can differ from the offset at the result across a clock change, so correct once more.
     const first = guess - offsetAt(zone, guess);
-    return guess - offsetAt(zone, first);
+    const result = guess - offsetAt(zone, first);
+    if (offsetAt(zone, result) === guess - result) return result;
+    // The clock never reads that time: the change of offset lies between the two tries. Find its first second.
+    let [before, after] = result < first ? [result, first] : [first, result];
+    const was = offsetAt(zone, before);
+    while (after - before > 1000) {
+      const middle = Math.floor((before + after) / 2000) * 1000;
+      if (offsetAt(zone, middle) === was) before = middle;
+      else after = middle;
+    }
+    return after;
   };
   const today = at(0);
   return today > now ? today : at(1);

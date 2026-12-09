@@ -125,26 +125,28 @@ function BuiltInInput({ name, required, existing }: { name: BuiltIn; required: b
   if (name === "notes") return <TextBlock label={label} name={name} required={required} maxLength={2000} defaultValue={defaultValue} />;
   if (name === "serviceMinutes") return <Field label={label} name={name} type="number" inputMode="numeric" min={1} max={240} step={1} defaultValue={defaultValue} required={required} />;
   if (name === "load") return <Field label={label} name={name} type="number" inputMode="decimal" min={0} step="any" defaultValue={defaultValue} required={required} />;
-  if (name === "window") return <WindowInput label={label} required={required} from={existing?.window?.from} to={existing?.window?.to} />;
+  if (name === "window") return <WindowInput required={required} from={existing?.window?.from} to={existing?.window?.to} />;
   return <Field label={label} name={name} maxLength={TEXT_LIMIT[name]} {...TEXT_INPUT[name]} defaultValue={defaultValue} required={required} />;
 }
 
-function WindowInput({ label, required, from, to }: { label: string; required: boolean; from?: string; to?: string }) {
+// The required mark is on the group and in the note, once; the two fields are named for what they take.
+function WindowInput({ required, from, to }: { required: boolean; from?: string; to?: string }) {
   const id = useId();
+  const label = BUILT_IN_LABEL.window;
   return (
     <fieldset className="grid gap-1.5">
-      <legend className="sr-only">{label}</legend>
+      <legend className="sr-only">{mark(label, required)}</legend>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-from`}>{`${label} from`}</Label>
+          <Label htmlFor={`${id}-from`}>{`${label}, from`}</Label>
           <Input id={`${id}-from`} name="window.from" type="time" defaultValue={from} required={required} />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-to`}>{`${label} to`}</Label>
+          <Label htmlFor={`${id}-to`}>{`${label}, to`}</Label>
           <Input id={`${id}-to`} name="window.to" type="time" defaultValue={to} required={required} />
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">Times on the delivery&apos;s day, local time.</p>
+      <p className="text-xs text-muted-foreground">{required ? "Required. " : ""}Times on the delivery&apos;s day, local time.</p>
     </fieldset>
   );
 }

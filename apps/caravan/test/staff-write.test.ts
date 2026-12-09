@@ -105,6 +105,17 @@ describe("the staff write path", () => {
     expect(await s.sql("SELECT removed FROM delivery WHERE external_id = ?", ID)).toEqual([{ removed: 1 }]);
   });
 
+  it("liveSource answers the source of a live row, null for a removed or missing one", async () => {
+    const s = store("sw_source");
+    await s.save(draft(), "add");
+    await s.putApp([deliverySchema.parse({ ...draft({ externalId: "app_1" }), revision: 1 })]);
+    expect(await s.stub.liveSource("sw_source", ID)).toBe("hand");
+    expect(await s.stub.liveSource("sw_source", "app_1")).toBe("api");
+    expect(await s.stub.liveSource("sw_source", "nope")).toBeNull();
+    await s.remove();
+    expect(await s.stub.liveSource("sw_source", ID)).toBeNull();
+  });
+
   it("add never overwrites", async () => {
     const s = store("sw_exists");
     await s.save(draft(), "add");

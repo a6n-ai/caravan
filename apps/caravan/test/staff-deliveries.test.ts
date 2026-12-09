@@ -7,7 +7,7 @@ import { orgFor } from "../src/do/client";
 import { readDashboard } from "../src/services/dashboard";
 import { addByHand, editByHand, fixAddress, listStaffDeliveries, readDeliveryForm, readEditable, removeByHand } from "../src/services/staff-deliveries";
 import { activityText } from "../src/shared/activity";
-import { DEFAULT_FIELD_SETTINGS, type OwnField } from "../src/shared/delivery-fields";
+import { DEFAULT_FIELD_SETTINGS, EXTERNAL_ID_MAX, type OwnField } from "../src/shared/delivery-fields";
 import { todayIn } from "../src/shared/time-zone";
 import { join, org } from "./console-helpers";
 import { applyMigrations } from "./migrate";
@@ -224,6 +224,17 @@ describe("editing and removing by hand", () => {
     await expect(editByHand(env, s.owner.p, hand)).rejects.toThrow(new ValidationError("That delivery could not be read. Reload the page and try again."));
   });
 
+  it("editDeliveryFn caps the id at 64 like the SDK and editByHand uses the same cap", async () => {
+    expect(EXTERNAL_ID_MAX).toBe(64);
+    const s = await store("sd-id-cap");
+    const unreadable = new ValidationError("That delivery could not be read. Reload the page and try again.");
+    await expect(editByHand(env, s.owner.p, { ...hand, externalId: "h".repeat(EXTERNAL_ID_MAX + 1) })).rejects.toThrow(unreadable);
+    await expect(editByHand(env, s.owner.p, { ...hand, externalId: "h".repeat(EXTERNAL_ID_MAX) })).rejects.toThrow(NotFoundError);
+    const sdk = deliverySchema.shape.externalId;
+    expect(sdk.safeParse("h".repeat(EXTERNAL_ID_MAX)).success).toBe(true);
+    expect(sdk.safeParse("h".repeat(EXTERNAL_ID_MAX + 1)).success).toBe(false);
+  });
+
   it("brand, window and load are stored", async () => {
     const s = await store("sd-extras");
     const { externalId } = await addByHand(env, s.owner.p, hand);
@@ -235,9 +246,9 @@ describe("editing and removing by hand", () => {
     const s = await store("sd-bad-extras");
     const { externalId } = await addByHand(env, s.owner.p, hand);
     const bad: [string, Record<string, unknown>, RegExp][] = [
-      ["window", { window: { from: "11:00", to: "09:00" } }, /^(?!.*\b9\b)(?!.*11:00)/],
-      ["window", { window: { from: "9", to: "10:00" } }, /^(?!.*\b9\b)/],
-      ["load", { load: -1 }, /^(?!.*-1)/],
+      ["window", { window: { from: "11:00", to: "09:00" } }, /^(?!.*\b9\b)(?!.*09:00)(?!.*11:00)/],
+      ["window", { window: { from: "9", to: "09:30" } }, /^(?!.*\b9\b)(?!.*09:30)/],
+      ["load", { load: -1 }, /^(?!.*-1)(?!.*too short)/],
       ["brand", { brand: "x".repeat(41) }, /^(?!.*xxxx)/],
     ];
     for (const [name, over, clean] of bad) {

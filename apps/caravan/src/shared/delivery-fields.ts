@@ -59,6 +59,9 @@ export const TEXT_LIMIT: Partial<Record<BuiltIn, number>> = {
   notes: 2000,
 };
 
+/** The longest id for a delivery, as in the SDK (a test checks it). */
+export const EXTERNAL_ID_MAX = 64;
+
 /** What follows a field's label in a refusal; shared with the csv import so both read alike. */
 export const REASON = { tooLong: " is too long", wholeNumber: " must be a whole number", checkValue: ": check this value" } as const;
 
@@ -66,6 +69,9 @@ export const REASON = { tooLong: " is too long", wholeNumber: " must be a whole 
 function plainMessage(label: string, message: string): string {
   if (message.endsWith("received undefined")) return `${label}: required`;
   if (message.startsWith("Too big")) return `${label}${REASON.tooLong}`;
+  // A number under its minimum is not "short"; the limit is a bound, not typed text.
+  const bound = /^Too small: expected number to be (>=?)\s*(-?[\d.]+)/.exec(message);
+  if (bound) return bound[1] === ">=" ? `${label} cannot be below ${bound[2]}` : `${label} must be above ${bound[2]}`;
   if (message.startsWith("Too small")) return `${label} is too short`;
   if (/expected (int|number)/.test(message)) return `${label}${REASON.wholeNumber}`;
   if (message.startsWith("The window")) return `${label} must end after it starts`;
@@ -114,9 +120,9 @@ export function ownFieldValues(
     const entered = typed(`fields.${f.key}`);
     if (f.type === "yesNo") {
       // No key when unanswered: a required one is refused by name on the server.
-      if (f.key in flags) out[f.key] = flags[f.key];
+      if (Object.hasOwn(flags, f.key)) out[f.key] = flags[f.key];
     } else if (f.type === "choice") {
-      if (choices[f.key]) out[f.key] = choices[f.key];
+      if (Object.hasOwn(choices, f.key) && choices[f.key]) out[f.key] = choices[f.key];
     } else if (entered) {
       out[f.key] = f.type === "number" ? Number(entered) : entered;
     }

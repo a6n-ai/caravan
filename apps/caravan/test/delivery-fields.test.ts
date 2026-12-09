@@ -329,6 +329,22 @@ describe("saying a refusal in plain words", () => {
     expect(plainError(zodRefusal({ address: { line: "a", country: "C" } }), s)).toBe("Country is too short");
   });
 
+  it('a load of -1 says "Load cannot be below 0", not "too short"', () => {
+    expect(plainError(zodRefusal({ load: -1 }), s)).toBe("Load cannot be below 0");
+    expect(plainError(zodRefusal({ serviceMinutes: 0 }), s)).toBe("Minutes at the door cannot be below 1");
+    expect(plainError(zodRefusal({ load: -1 }), s)).not.toContain("-1");
+  });
+
+  it("a window refusal for a required window does not read \"Time window (required) from\"", () => {
+    const required = settings({ window: "required" });
+    for (const window of [{ from: "9", to: "10:00" }, { from: "10:00", to: "09:00" }]) {
+      const sentence = plainError(zodRefusal({ window }), required);
+      expect(sentence).not.toContain("(required)");
+      expect(sentence).toMatch(/^Time window[: ]/);
+    }
+    expect(plainError("window.from: required", required)).toBe("Time window: required");
+  });
+
   it("says whole number for minutes that are not one", () => {
     expect(plainError(zodRefusal({ serviceMinutes: 2.5 }), s)).toBe("Minutes at the door must be a whole number");
     expect(plainError(zodRefusal({ serviceMinutes: Number.NaN }), s)).toBe("Minutes at the door must be a whole number");
@@ -383,6 +399,21 @@ describe("saying a refusal in plain words", () => {
     expect(ownFieldValues(fields, typed({}), {}, { gate: "" })).toEqual({});
     expect(ownFieldValues(fields, typed({}), { fragile: true }, {})).toEqual({ fragile: true });
     expect(ownFieldValues(fields, typed({}), { fragile: false, sealed: false }, {})).toEqual({ fragile: false, sealed: false });
+  });
+
+  it("{ fragile: false } alone is stored and read back", () => {
+    const fields = [own({ key: "fragile", type: "yesNo" })];
+    const typed = () => "";
+    expect(ownFieldValues(fields, typed, { fragile: false }, {})).toEqual({ fragile: false });
+    expect(success({ fields: ownFieldValues(fields, typed, { fragile: false }, {}) }, settings({}, fields)).delivery.fields).toEqual({ fragile: false });
+  });
+
+  it("own-field values are read with Object.hasOwn", () => {
+    const fields = [own({ key: "constructor", type: "yesNo" }), own({ key: "toString", type: "choice" }), own({ key: "valueOf", type: "text" })];
+    const typed = () => "";
+    // Nothing answered: an inherited property of the plain objects is not an answer.
+    expect(ownFieldValues(fields, typed, {}, {})).toEqual({});
+    expect(ownFieldValues(fields, typed, { constructor: true }, { toString: "x" })).toEqual({ constructor: true, toString: "x" });
   });
 
   it("builds a window from two times, none, or refuses half of one", () => {

@@ -8,7 +8,7 @@ import { FOREIGN, NOT_HERE, type StaffDelivery } from "../do/delivery-errors";
 import type { Env } from "../env";
 import type { DeliveryForm, DeliveryRow, EditableDelivery } from "../shared/console";
 import { addressText, isFallbackName } from "../shared/address-text";
-import { BUILT_IN, ignoredLabels, plainError, type FieldSettings } from "../shared/delivery-fields";
+import { BUILT_IN, EXTERNAL_ID_MAX, ignoredLabels, plainError, type FieldSettings } from "../shared/delivery-fields";
 import { isStaffMade } from "../shared/staff-made";
 import { allows } from "../shared/permissions";
 import type { Principal } from "./principal";
@@ -114,7 +114,7 @@ export async function addByHand(env: Env, p: Principal, input: unknown): Promise
 
 export async function editByHand(env: Env, p: Principal, input: unknown): Promise<{ ignored: string[] }> {
   if (!allows(p.roles, "delivery", "write")) throw new ForbiddenError();
-  if (!readable(input) || typeof input.externalId !== "string" || !input.externalId || input.externalId.length > 128) throw new ValidationError(UNREADABLE);
+  if (!readable(input) || typeof input.externalId !== "string" || !input.externalId || input.externalId.length > EXTERNAL_ID_MAX) throw new ValidationError(UNREADABLE);
   const item = await typedDelivery(env, p, input, input.externalId);
   const org = orgFor(env, p.organizationId);
   const held = await org.deliveryForEdit(p.organizationId, input.externalId);

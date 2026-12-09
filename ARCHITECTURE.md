@@ -40,9 +40,9 @@ and revision 1, and is checked against the fields in force like any other. Staff
 deliveries they made by hand, never an app's. The server sets the revision for those writes (staff do not send one),
 so each change counts as the next revision of that delivery. A hand delivery can hold a brand, a window and a load
 like an app's. Removing one keeps its details until the retention rule clears them. Because a delivery has one
-source, an app cannot change or remove it. A map point placed by staff is kept per building with source `staff` and is recorded in
-the log as `pin_fixed`, so it is the one the delivery shows, ahead of a lookup and ahead of a point an app sent. The
-clean-up leaves such points alone even when no delivery uses them.
+source, an app cannot change or remove it. A map point placed by staff is kept per building with source `staff` and
+is recorded in the log as `pin_fixed`, so it is the one the delivery shows, ahead of a lookup and ahead of a point an
+app sent. The clean-up leaves such points alone even when no delivery uses them.
 
 A file import is the third way staff make deliveries, with source `csv`. The browser reads the file, matches its
 columns, drops repeated rows and posts up to 500 rows at a time to `services/import-deliveries.ts`. The server does
@@ -96,11 +96,14 @@ Each organization's store is placed once, in the `region` given when the organiz
 - Always required (`externalId`, `revision`, `date`, `address.line`) and always honoured (`messages`) are not settings.
 - Each delivery has one source, and only that source may change or remove it. Revisions are compared within a source.
 - A daily alarm clears the details of deliveries past the retention period; a delivery keeps its id, revision,
-  date and source. Future dates are never cleared. For an address where staff placed the pin, the address and the pin are kept, without a name or anything else, so nobody fixes the same address twice.
+  date and source. Future dates are never cleared. For an address where staff placed the pin, the address and the pin
+  are kept, without a name or anything else, so nobody fixes the same address twice.
 - The audit log holds no customer details and is never cleaned up. No activity line holds a customer detail or a
   delivery id: the console reads only when, who, what and how many.
-- A delivery added by hand has source `hand`, so no app can change or remove it; staff can change or remove it, and the server sets the revision.
-- A delivery imported from a file has source `csv` and an id that starts `csv_`; the same rules hold, and the server judges every row again whatever the browser sent.
+- A delivery added by hand has source `hand`, so no app can change or remove it; staff can change or remove it, and
+  the server sets the revision.
+- A delivery imported from a file has source `csv` and an id that starts `csv_`; the same rules hold, and the server
+  judges every row again whatever the browser sent.
 - A failed lookup stays "pending" and is tried again after a wait that doubles each time (2 minutes, then 4, up to 6
   hours). After 10 failures in a row it becomes "not found" and is not tried again; staff can still place the pin.
   An address AWS cannot read is "not found" at once.

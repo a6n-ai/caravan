@@ -3,11 +3,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
+import { EXTERNAL_ID_MAX } from "../shared/delivery-fields";
 import { run } from "./boundary";
 import * as ops from "./ops";
 
 // The date, the pin and the typed delivery are judged in the service, which answers in plain words; here only the shape.
-const externalId = z.string().max(128);
+const externalId = z.string().max(EXTERNAL_ID_MAX);
 const fixInput = z.union([z.object({ externalId, lat: z.number(), lng: z.number() }), z.object({ externalId, retry: z.literal(true) })]);
 
 export const getDeliveries = createServerFn({ method: "GET" })
@@ -24,8 +25,9 @@ export const getEditableDeliveryFn = createServerFn({ method: "GET" })
   .validator(z.object({ externalId }))
   .handler(({ data }) => run(() => ops.editableDeliveryPage(env, getRequestHeaders(), data)));
 
+// The id is cut here as well, so one longer than the SDK takes stops before the service.
 export const editDeliveryFn = createServerFn({ method: "POST" })
-  .validator(z.record(z.string(), z.unknown()))
+  .validator(z.record(z.string(), z.unknown()).refine((d) => typeof d.externalId !== "string" || d.externalId.length <= EXTERNAL_ID_MAX))
   .handler(({ data }) => run(() => ops.editDeliveryOp(env, getRequestHeaders(), data)));
 
 export const removeDeliveryFn = createServerFn({ method: "POST" })

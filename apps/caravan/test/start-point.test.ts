@@ -123,6 +123,28 @@ describe("the start point", () => {
     expect(await used(a.organizationId)).toBe(1);
   });
 
+  it("reserveLookup in organization A leaves organization B's counter at its own value", async () => {
+    const a = await org("spcnta");
+    const b = await org("spcntb");
+    await setUsed(b.organizationId, 5);
+    await orgFor(env, a.organizationId).reserveLookup(a.organizationId);
+    await orgFor(env, a.organizationId).reserveLookup(a.organizationId);
+    expect(await used(a.organizationId)).toBe(2);
+    expect(await used(b.organizationId)).toBe(5);
+    await orgFor(env, b.organizationId).reserveLookup(b.organizationId);
+    expect(await used(b.organizationId)).toBe(6);
+    expect(await used(a.organizationId)).toBe(2);
+  });
+
+  it("no message starts with \": \"", async () => {
+    const { owner } = await org("spcolon");
+    for (const input of ["text", 5, true, [], {}, { name: "x" }, { ...depot(), address: 7 }, { ...depot(), extra: 1 }]) {
+      const error = await saveStartPoint(env, owner.p, input).catch((e) => e);
+      expect(error, JSON.stringify(input)).toBeInstanceOf(ValidationError);
+      expect(error.message.startsWith(": "), `${JSON.stringify(input)} -> ${error.message}`).toBe(false);
+    }
+  });
+
   it("names the field that is wrong, never what was typed", async () => {
     const { owner } = await org("spbad");
     const typed = "TYPED-SECRET-VALUE";

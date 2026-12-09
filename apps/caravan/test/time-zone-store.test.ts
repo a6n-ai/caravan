@@ -54,11 +54,20 @@ describe("the organization time zone", () => {
 
   it("refuses anything but a listed-looking zone name, and writes nothing", async () => {
     const s = await store("tz_bad");
-    for (const bad of ["", "EST", "utc", "Mars/Base", `Area/${"x".repeat(495)}`, 5]) {
+    // The long one is written the IANA way, so only its length can refuse it.
+    for (const bad of ["", "EST", "utc", "Mars/Base", `Area/X${"x".repeat(494)}`, 5]) {
       expect(await s.save(bad), String(bad)).toEqual(PROBLEM);
     }
     expect(await s.stub.timeZone("tz_bad")).toBeNull();
     expect(await s.audit()).toHaveLength(0);
+  });
+
+  it("a refused zone save keeps the zone that was stored", async () => {
+    const s = await store("tz_keep");
+    await s.save("Asia/Tokyo");
+    expect(await s.save("Mars/Base")).toEqual(PROBLEM);
+    expect(await s.stub.timeZone("tz_keep")).toBe("Asia/Tokyo");
+    expect(await s.audit()).toHaveLength(1);
   });
 });
 

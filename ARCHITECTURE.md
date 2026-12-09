@@ -5,7 +5,7 @@ One Worker serves the screens and the API.
 | Piece | Holds |
 | --- | --- |
 | D1 `caravan-db` (`SECURITY_DB`) | People, sessions, organizations, members, invites, API keys |
-| Durable Object `OrgDO`, one per organization (`ORG`) | That organization's delivery data: driver profiles, deliveries, looked-up map points, the delivery fields in force, the retention period and the audit log |
+| Durable Object `OrgDO`, one per organization (`ORG`) | That organization's delivery data: driver profiles, deliveries, looked-up and staff-placed map points, the delivery fields in force, the retention period and the audit log |
 | Service binding `RELAY` | Invite and password mail, sent by Relay |
 | Workflow `caravan-ops` (`OPS`) | Operator jobs: creating an organization |
 | Rate limit `API_LIMIT` | Requests per API key |
@@ -19,6 +19,30 @@ the JSON Schema served at `GET /api/v1/schema`, which leaves those fields out, s
 
 The store has one alarm. It runs the daily clean-up first, then address lookups, and wakes at the earlier of the two
 next times it needs.
+
+The store is migrated in numbered scripts (`do/migrations.ts`). Version 4 adds the index `audit_actor` on
+`audit_log (actor_kind, actor_id, at)`. The log is never cleaned, so it only grows, and a read for one app must not
+scan all of it: both queries behind the connected apps' numbers name the whole index prefix and so read only that
+app's lines.
+
+Two store reads feed the console, and both are bounded. `appActivity` answers for at most 100 API key ids, with two
+index lookups each: when the key last sent, and how many different deliveries it received or changed since a given
+time. `dashboard` counts only the given day's deliveries and addresses, and reads only the newest 200 audit rows
+(the service shows the first 10 groups of them), so a long run of one actor's lines shows fewer. Neither returns
+customer details.
+
+Names never come from the store, which holds only ids. `services/dashboard.ts` and `services/api-keys.ts` look up
+the names of people and API keys in D1, limited to the caller's organization, after the store answers. A person who
+left or a key that was revoked is named "A former member" or "An app".
+
+A delivery typed in by staff is saved through the same write as an app's, with source `hand`, id `hand_<nanoid>`
+and revision 1, and is checked against the fields in force like any other. Because a delivery has one source, an app
+cannot change or remove it. A map point placed by staff is kept per building with source `staff` and is recorded in
+the log as `pin_fixed`, so it is the one the delivery shows, ahead of a lookup and ahead of a point an app sent. The
+clean-up leaves such points alone even when no delivery uses them.
+
+Known limits: organizations have no time zone, so "today" is UTC. The dashboard counts only today. The store lists a
+day's deliveries without a row cap; only the Deliveries screen stops at 500.
 
 Each organization's store is placed once, in the `region` given when the organization is created.
 `caravan-db` is shared by all of them and lives in eastern North America.
@@ -46,7 +70,9 @@ Each organization's store is placed once, in the `region` given when the organiz
 - Each delivery has one source, and only that source may change or remove it. Revisions are compared within a source.
 - A daily alarm clears the details of deliveries past the retention period; a delivery keeps its id, revision,
   date and source. Future dates are never cleared. Staff-fixed map points stay.
-- The audit log holds no customer details and is never cleaned up.
+- The audit log holds no customer details and is never cleaned up. No activity line holds a customer detail or a
+  delivery id: the console reads only when, who, what and how many.
+- A delivery added by hand has source `hand`, so no app can change or remove it.
 - A failed lookup stays "pending" and is tried again after a wait that doubles each time (2 minutes, then 4, up to 6
   hours). After 10 failures in a row it becomes "not found" and is not tried again; staff can still place the pin.
   An address AWS cannot read is "not found" at once.

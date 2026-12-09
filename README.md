@@ -3,9 +3,9 @@
 Delivery planning for client organizations. One Cloudflare Worker (`apps/caravan`, TanStack Start).
 
 Built so far: invite-only sign-in, roles (owner, admin, dispatcher, driver), members, driver profiles,
-organization API keys, an API and SDK for deliveries with address lookup, and Settings for what a delivery holds
-and how long customer details are kept. The deliveries screen, route planning, the driver's route page and proof
-of delivery are not built yet.
+organization API keys, an API and SDK for deliveries with address lookup, Settings for what a delivery holds and
+how long customer details are kept, and a console with a dashboard, a deliveries screen and connected apps. Route
+planning, the driver's route page and proof of delivery are not built yet.
 
 ## Run it locally
 
@@ -35,6 +35,35 @@ Then use "Forgot your password" with that address. Local mail stays on your mach
 pnpm run check                                  # typecheck and tests
 pnpm --filter caravan run check:prod-build      # no dev route or secret names in the build
 ```
+
+## Console
+
+Staff sign in and land on the first page their roles may open: Dashboard, Deliveries, Drivers for owners, admins
+and dispatchers (in that order); Members, Connected apps and Settings for owners and admins. A driver has no console
+page. Every date and time on these pages is in UTC, and "today" is the UTC date, until organizations have a time
+zone.
+
+- **Dashboard.** Cards, each only for people who may use what it shows:
+  - Today (owner, admin, dispatcher): deliveries today, drivers on shift, and addresses being looked up.
+  - Needs attention (same people): shown when a delivery today has an address that could not be found; it links to
+    Deliveries with only those shown.
+  - Connected apps (owner, admin): the five apps that sent most recently, each with when it last sent a delivery.
+  - Getting started (owner, admin): choose delivery fields, add a driver, connect an app. It goes away when all three
+    are done.
+  - Recent activity (owner, admin): the last ten things that happened, grouped when one person or app did the same
+    thing in a row, such as "Depot app received 12 deliveries". Lines name who and what, never a customer or a
+    delivery.
+- **Deliveries.** Pick a day (default today) to list that day's deliveries with their address, pin and where each came
+  from (an app or by hand). Owners, admins and dispatchers can:
+  - Place the pin: set a map point for the address by hand. It applies to every delivery at that address, replaces
+    a looked-up point and a point sent by an app, and is kept by the daily clean-up.
+  - Look it up again: for an address that could not be found, start a fresh lookup.
+  - Add delivery: type one in. It is saved as coming from "by hand", is checked against the organization's delivery
+    fields like any other, and gets an id made by Caravan. An app cannot change or remove it.
+- **Drivers.** Shifts and limits used when routes are planned. "Add driver" invites a person as a driver (owners and
+  admins); until they accept they show as "Waiting to join" (visible to those who may invite).
+- **Connected apps** (the API keys page). Each key shows when it last sent a delivery and how many different
+  deliveries it sent in the last 30 days.
 
 ## API
 
@@ -103,13 +132,13 @@ all its details (name, address, phone, email, notes, order number and own fields
 for them. A delivery keeps its id, revision, date, source and whether it was removed. A delivery dated in the
 future is never touched. A map point that staff fixed by hand is kept. Saving a shorter period tells the person
 saving how many deliveries will lose their details.
-
 ## Audit log
 
 Each organization's store keeps one line for every accepted change: when, who (API key, person or the system),
-what (received, changed, removed, details deleted, fields changed, retention changed), and the delivery id and
-revision. It is kept for good: the retention period never touches it and nothing deletes it. It never holds
-customer details, so deleting them stays real. No screen or API reads it yet.
+what (received, changed, removed, details deleted, fields changed, retention changed, address fixed), and the
+delivery id and revision. It is kept for good: the retention period never touches it and nothing deletes it. It
+never holds customer details, so deleting them stays real. The only reader is the dashboard's recent activity and
+the connected apps' last-sent times; both show names and counts, not delivery ids. No API reads it.
 
 ## Address lookup
 

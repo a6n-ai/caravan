@@ -63,7 +63,6 @@ export function parseCsv(
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (inQuote) {
-      if (c === "\r" && text[i + 1] === "\n") continue;
       if (c !== '"') field += c;
       else if (text[i + 1] === '"') {
         field += '"';

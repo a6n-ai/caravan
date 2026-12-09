@@ -37,8 +37,8 @@ describe("parseCsv", () => {
     expect(rowsOf("a,b\n1,2\n3,4\n").rows).toEqual(want);
   });
 
-  it("a quoted cell with a CRLF keeps one line feed", () => {
-    expect(rowsOf('a,b\r\n"x\r\ny",z').rows).toEqual([["a", "b"], ["x\ny", "z"]]);
+  it("a quoted cell keeps its CRLF as typed, so a file imported before keeps its stored hash", () => {
+    expect(rowsOf('a,b\r\n"x\r\ny",z').rows).toEqual([["a", "b"], ["x\r\ny", "z"]]);
   });
   it("a tie between separators prefers semicolon or tab over comma", () => {
     expect(rowsOf("Name;Street, no.\nAda;1 Main").separator).toBe(";");
@@ -54,7 +54,7 @@ describe("parseCsv", () => {
     const text = '\ufeffName;Street, no.;Note\r\nAda;1 Main;"Ring ""twice"",\r\nthen wait"\r\nBo;2 Side;\r\n';
     expect(rowsOf(text)).toMatchObject({
       separator: ";",
-      rows: [["Name", "Street, no.", "Note"], ["Ada", "1 Main", 'Ring "twice",\nthen wait'], ["Bo", "2 Side", ""]],
+      rows: [["Name", "Street, no.", "Note"], ["Ada", "1 Main", 'Ring "twice",\r\nthen wait'], ["Bo", "2 Side", ""]],
     });
   });
   it("keeps blank lines as blank records so row numbers match the spreadsheet", () => {

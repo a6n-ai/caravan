@@ -26,3 +26,9 @@ export type ApiKeyRow = { id: string; name: string; start: string | null; create
 export const APP_WINDOW_DAYS = 30;
 
 export type AppRow = ApiKeyRow & { kind: "key"; lastAt: string | null; deliveries: number };
+
+/** The UTC date every "today" on the console means. */
+export const todayUtc = (): string => new Date().toISOString().slice(0, 10);
+
+/** A moment as `YYYY-MM-DD HH:MM UTC`, so no one reads it as local time. */
+export const formatUtc = (at: number | string): string => `${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC`;

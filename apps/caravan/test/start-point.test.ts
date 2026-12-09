@@ -118,7 +118,8 @@ describe("the start point", () => {
     expect(await orgFor(env, a.organizationId).reserveLookup(a.organizationId)).toBe(true);
     expect(await used(a.organizationId)).toBe(1);
     expect(await used(b.organizationId)).toBe(DAILY_LOOKUP_CAP);
-    await expect(orgFor(env, a.organizationId).reserveLookup(b.organizationId)).rejects.toThrow();
+    // Inside the store: a refusal thrown over the stub is reported as an unhandled rejection that fails the run.
+    await runInDurableObject(orgFor(env, a.organizationId), (instance) => expect(instance.reserveLookup(b.organizationId)).rejects.toThrow("another organization"));
     expect(await used(a.organizationId)).toBe(1);
   });
 

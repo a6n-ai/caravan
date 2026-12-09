@@ -2,25 +2,26 @@ import { PageHeader } from "@foundry/console/page-header";
 import { createFileRoute } from "@tanstack/react-router";
 import { FieldList } from "../../components/settings/field-list";
 import { RetentionForm } from "../../components/settings/retention-form";
+import { StartPointForm } from "../../components/settings/start-point-form";
 import { TimeZoneForm } from "../../components/settings/time-zone-form";
 import { requirePage } from "../../components/lib/require-page";
-import { getFieldSettings, getRetention } from "../../console/settings.fns";
+import { getFieldSettings, getRetention, getStartPoint } from "../../console/settings.fns";
 
 export const Route = createFileRoute("/_app/settings")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/settings"),
   loader: async () => {
-    const [fields, days] = await Promise.all([getFieldSettings(), getRetention()]);
-    return { fields, days };
+    const [fields, days, start] = await Promise.all([getFieldSettings(), getRetention(), getStartPoint()]);
+    return { fields, days, start };
   },
   component: Settings,
 });
 
 function Settings() {
-  const { fields, days } = Route.useLoaderData();
+  const { fields, days, start } = Route.useLoaderData();
   const { timeZone: zone } = Route.useRouteContext().shell;
   return (
     <>
-      <PageHeader crumbs={[{ label: "Settings" }]} description="What a delivery holds, the time zone, and how long customer details are kept." />
+      <PageHeader crumbs={[{ label: "Settings" }]} description="What a delivery holds, the time zone, the start point, and how long customer details are kept." />
       <section className="grid gap-3 pb-10" aria-labelledby="delivery-fields">
         <div className="px-4">
           <h2 id="delivery-fields" className="text-lg font-medium">
@@ -38,6 +39,15 @@ function Settings() {
           <p className="text-sm text-muted-foreground">Days, dates and times on the console, and when customer details are cleared, follow this zone.</p>
         </div>
         <TimeZoneForm key={zone ?? ""} zone={zone} />
+      </section>
+      <section className="grid gap-3 border-t pt-8 pb-10" aria-labelledby="start-point">
+        <div className="px-4">
+          <h2 id="start-point" className="text-lg font-medium">
+            Start point
+          </h2>
+          <p className="text-sm text-muted-foreground">Where drivers start their day. Routes will begin here.</p>
+        </div>
+        <StartPointForm value={start} />
       </section>
       <section className="grid gap-3 border-t pt-8 pb-10" aria-labelledby="customer-details">
         <div className="px-4">

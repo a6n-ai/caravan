@@ -40,8 +40,10 @@ pnpm --filter caravan run check:prod-build      # no dev route or secret names i
 
 Staff sign in and land on the first page their roles may open: Dashboard, Deliveries, Drivers for owners, admins
 and dispatchers (in that order); Members, Connected apps and Settings for owners and admins. A driver has no console
-page. Every date and time on these pages is in UTC, and "today" is the UTC date, until organizations have a time
-zone.
+page. Each organization has a time zone (Settings, "Time zone"; UTC until one is chosen). It decides what "today"
+is, which day the clean-up works from, and the times these pages show. Settings also holds the organization's start
+point (a name and an address, with a map pin) where routes will begin; it is stored per organization for the route
+planner.
 
 - **Dashboard.** Cards, each only for people who may use what it shows:
   - Today (owner, admin, dispatcher): deliveries today, drivers on shift, and addresses being looked up.
@@ -127,10 +129,10 @@ as `ignored`.
 ## Keeping customer details
 
 Each organization chooses how many days after the delivery date its customer details are kept: 30 to 730, default
-90 (Settings, "Customer details"). A clean-up runs each day at 03:00 UTC and, for every delivery past that, clears
+90 (Settings, "Customer details"). A clean-up runs each day at 03:00 in the organization's time zone (UTC until one is chosen) and, for every delivery past that, clears
 all its details (name, address, phone, email, notes, order number and own fields) and the map points looked up
 for them. A delivery keeps its id, revision, date, source and whether it was removed. A delivery dated in the
-future is never touched. For an address where staff placed the pin, the address and the pin are kept, without a name or anything else, so nobody fixes the same address twice. Saving a shorter period tells the person
+future is never touched. An organization without a time zone keeps one extra day before clean-up. For an address where staff placed the pin, the address and the pin are kept, without a name or anything else, so nobody fixes the same address twice. Saving a shorter period tells the person
 saving how many deliveries will lose their details.
 
 ## Audit log

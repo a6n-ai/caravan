@@ -5,7 +5,7 @@ One Worker serves the screens and the API.
 | Piece | Holds |
 | --- | --- |
 | D1 `caravan-db` (`SECURITY_DB`) | People, sessions, organizations, members, invites, API keys |
-| Durable Object `OrgDO`, one per organization (`ORG`) | That organization's delivery data: driver profiles, deliveries, looked-up and staff-placed map points, the delivery fields in force, the retention period and the audit log |
+| Durable Object `OrgDO`, one per organization (`ORG`) | That organization's delivery data: driver profiles, deliveries, looked-up and staff-placed map points, the delivery fields in force, the retention period, the time zone, the start point and the audit log |
 | Service binding `RELAY` | Invite and password mail, sent by Relay |
 | Workflow `caravan-ops` (`OPS`) | Operator jobs: creating an organization |
 | Rate limit `API_LIMIT` | Requests per API key |
@@ -41,8 +41,13 @@ cannot change or remove it. A map point placed by staff is kept per building wit
 the log as `pin_fixed`, so it is the one the delivery shows, ahead of a lookup and ahead of a point an app sent. The
 clean-up leaves such points alone even when no delivery uses them.
 
-Known limits: organizations have no time zone, so "today" is UTC. The dashboard counts only today. The store lists a
-day's deliveries without a row cap; only the Deliveries screen stops at 500.
+Each organization has a time zone, kept in its store (UTC while none is chosen). It decides "today", the dashboard's
+day, the clean-up day and the times the console shows. An organization without a zone keeps the extra day before
+clean-up, because UTC can be a day ahead of where it works. The start point (name, address and pin) is stored per
+organization in its store for the route planner.
+
+Known limits: the dashboard counts only today. The store lists a day's deliveries without a row cap; only the
+Deliveries screen stops at 500.
 
 Each organization's store is placed once, in the `region` given when the organization is created.
 `caravan-db` is shared by all of them and lives in eastern North America.

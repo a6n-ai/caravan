@@ -1,4 +1,4 @@
-import type { DeliveryLocation } from "@caravan/sdk";
+import type { Delivery, DeliveryLocation } from "@caravan/sdk";
 import type { ActivityLine } from "./activity";
 import type { FieldSettings, OwnField } from "./delivery-fields";
 import type { DriverInput } from "./driver";
@@ -47,6 +47,9 @@ export type DeliveryRow = {
   pinSource: DeliveryLocation["source"];
   from: "app" | "hand";
 };
+
+/** A hand delivery as the edit form shows it: no pin, no opt-out flag, no revision. */
+export type EditableDelivery = Pick<Delivery, "externalId" | "date" | "name" | "phone" | "email" | "address" | "notes" | "serviceMinutes" | "orderRef" | "brand" | "window" | "load" | "fields">;
 
 /** What the add form needs: the fields in force, with retired fields and retired choices left out. */
 export type DeliveryForm = { builtIn: FieldSettings["builtIn"]; own: OwnField[]; defaultServiceMinutes: number };

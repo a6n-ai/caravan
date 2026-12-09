@@ -186,6 +186,13 @@ export class OrgDO extends DurableObject<Env> {
     return held && !held.removed && held.data && isStaffMade(held.source) ? stored(held.data) : null;
   }
 
+  /** Where a live delivery came from; null when there is none. Lets the console tell an app's delivery from a missing one. */
+  async liveSource(organizationId: string, externalId: string): Promise<string | null> {
+    this.bind(organizationId);
+    const held = this.db.select({ removed: delivery.removed, source: delivery.source }).from(delivery).where(eq(delivery.externalId, externalId)).get();
+    return held && !held.removed ? held.source : null;
+  }
+
   /** The store's only alarm: lookups and the daily clean-up, then the earlier of what each wants next. */
   async alarm(): Promise<void> {
     const storage = this.ctx.storage;

@@ -2,7 +2,7 @@ import { deliverySchema } from "@caravan/sdk";
 import { describe, expect, it } from "vitest";
 import { checkDelivery, issueText } from "../src/core/check-delivery";
 import { deliveryJsonSchema } from "../src/core/delivery-json-schema";
-import { BUILT_IN, BY_HAND, DEFAULT_FIELD_SETTINGS, TEXT_LIMIT, ownFieldValues, plainError, settingsProblem, type FieldSettings, type OwnField, type Presence } from "../src/shared/delivery-fields";
+import { BUILT_IN, BY_HAND, DEFAULT_FIELD_SETTINGS, TEXT_LIMIT, ignoredLabels, ownFieldValues, plainError, settingsProblem, type FieldSettings, type OwnField, type Presence } from "../src/shared/delivery-fields";
 
 const base = { externalId: "d1", date: "2026-12-09", revision: 1, address: { line: "1 Main St" } };
 
@@ -341,8 +341,18 @@ describe("saying a refusal in plain words", () => {
   });
 
   it("leaves zod text without a known field as it was", () => {
-    const refusal = zodRefusal({ window: { from: "09:30", to: "09:00" } });
+    const refusal = zodRefusal({ messages: "yes" });
     expect(plainError(refusal, s)).toBe(refusal);
+  });
+
+  it("says a window must end after it starts, and never repeats its times", () => {
+    expect(plainError(zodRefusal({ window: { from: "09:30", to: "09:00" } }), s)).toBe("Time window must end after it starts");
+    expect(plainError(zodRefusal({ window: { from: "9", to: "10:00" } }), s)).toBe("Time window: check this value");
+  });
+
+  it("names a field that was turned off or retired by its label, and leaves what it cannot place", () => {
+    const fields = [own({ key: "gate", type: "text", label: "Gate label" }), own({ key: "gone", type: "text", label: "Gone label", retired: true })];
+    expect(ignoredLabels(["phone", "fields.gate", "fields.gone", "weird"], settings({}, fields))).toEqual(["Phone", "Gate label", "Gone label", "weird"]);
   });
 
   it("keeps the form's limits equal to the SDK's", () => {

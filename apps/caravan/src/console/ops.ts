@@ -4,7 +4,7 @@ import { createApiKey, listApps, revokeApiKey } from "../services/api-keys";
 import { countExpired, readFieldSettings, readRetention, saveFieldSettings, saveRetention } from "../services/field-settings";
 import { readDashboard } from "../services/dashboard";
 import { readStartPoint, readTimeZone, saveStartPoint, saveTimeZone } from "../services/org-settings";
-import { addByHand, fixAddress, listStaffDeliveries, readDeliveryForm } from "../services/staff-deliveries";
+import { addByHand, editByHand, fixAddress, listStaffDeliveries, readDeliveryForm, readEditable, removeByHand } from "../services/staff-deliveries";
 import { driverRoster, saveDriver } from "../services/drivers";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
 import type { FieldSettings } from "../shared/delivery-fields";
@@ -101,6 +101,9 @@ export const deliveriesPage = async (env: Env, headers: Headers, input: { date: 
 export const deliveryFormPage = async (env: Env, headers: Headers) =>
   readDeliveryForm(env, await requireActor(env, headers, { resource: "delivery", action: "write" }));
 
+export const editableDeliveryPage = async (env: Env, headers: Headers, input: { externalId: string }) =>
+  readEditable(env, await requireActor(env, headers, { resource: "delivery", action: "write" }), input.externalId);
+
 export async function fixAddressOp(env: Env, headers: Headers, input: Parameters<typeof fixAddress>[2]) {
   const p = await requireActor(env, headers, { resource: "delivery", action: "write", write: true });
   await fixAddress(env, p, input);
@@ -109,4 +112,14 @@ export async function fixAddressOp(env: Env, headers: Headers, input: Parameters
 export async function addDeliveryOp(env: Env, headers: Headers, input: unknown) {
   const p = await requireActor(env, headers, { resource: "delivery", action: "write", write: true });
   return addByHand(env, p, input);
+}
+
+export async function editDeliveryOp(env: Env, headers: Headers, input: unknown) {
+  const p = await requireActor(env, headers, { resource: "delivery", action: "write", write: true });
+  return editByHand(env, p, input);
+}
+
+export async function removeDeliveryOp(env: Env, headers: Headers, input: { externalId: string }) {
+  const p = await requireActor(env, headers, { resource: "delivery", action: "write", write: true });
+  await removeByHand(env, p, input);
 }

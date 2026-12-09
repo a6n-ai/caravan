@@ -1,11 +1,14 @@
 import { deliverySchema, type DeliveryInput } from "@caravan/sdk";
-import { NotFoundError, ValidationError } from "@foundry/commons/errors";
+import { ForbiddenError, NotFoundError, ValidationError } from "@foundry/commons/errors";
 import { env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as ops from "../src/console/ops";
 import { orgFor } from "../src/do/client";
-import { addByHand, fixAddress, listStaffDeliveries, readDeliveryForm } from "../src/services/staff-deliveries";
+import { readDashboard } from "../src/services/dashboard";
+import { addByHand, editByHand, fixAddress, listStaffDeliveries, readDeliveryForm, readEditable, removeByHand } from "../src/services/staff-deliveries";
+import { activityText } from "../src/shared/activity";
 import { DEFAULT_FIELD_SETTINGS, type OwnField } from "../src/shared/delivery-fields";
+import { todayIn } from "../src/shared/time-zone";
 import { join, org } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -144,7 +147,7 @@ describe("staff deliveries", () => {
     await ops.saveFields(env, s.owner.headers, { ...DEFAULT_FIELD_SETTINGS, builtIn: { ...DEFAULT_FIELD_SETTINGS.builtIn, phone: "required" } });
     const error = await addByHand(env, s.owner.p, { ...hand, name: "Zed Q" }).catch((e: Error) => e);
     expect(error).toBeInstanceOf(ValidationError);
-    expect((error as Error).message).toContain("phone");
+    expect((error as Error).message).toMatch(/phone/i);
     expect((error as Error).message).not.toContain("Zed Q");
 
     const wrong = await addByHand(env, s.owner.p, { ...hand, email: "Zed Q" }).catch((e: Error) => e);
@@ -170,5 +173,160 @@ describe("staff deliveries", () => {
     expect(await ops.deliveriesPage(env, dispatcher.headers, { date: DATE })).toEqual([expect.objectContaining({ externalId, from: "hand" })]);
     await ops.fixAddressOp(env, dispatcher.headers, { externalId, lat: 43.6, lng: -79.4 });
     expect((await ops.deliveriesPage(env, dispatcher.headers, { date: DATE }))[0]).toMatchObject({ pin: "found", pinSource: "staff" });
+  });
+});
+
+describe("editing and removing by hand", () => {
+  const CHANGED = "Only deliveries added by hand can be changed here. An app owns this one.";
+  const REMOVED = "Only deliveries added by hand can be removed here. An app owns this one.";
+  const refusal = (run: () => Promise<unknown>) => run().then(() => null, (e: Error) => e);
+  const settingsWith = (builtIn: Partial<typeof DEFAULT_FIELD_SETTINGS.builtIn>) => ({ ...DEFAULT_FIELD_SETTINGS, builtIn: { ...DEFAULT_FIELD_SETTINGS.builtIn, ...builtIn } });
+
+  it("edit changes a hand delivery and the list shows it", async () => {
+    const s = await store("sd-edit");
+    const { externalId } = await addByHand(env, s.owner.p, hand);
+    await editByHand(env, s.owner.p, { ...hand, externalId, notes: "ring twice", brand: "Acme" });
+    expect(await readEditable(env, s.owner.p, externalId)).toMatchObject({ externalId, name: "Hand Person", notes: "ring twice", brand: "Acme" });
+    expect(await listStaffDeliveries(env, s.owner.p, DATE)).toEqual([expect.objectContaining({ externalId, name: "Hand Person", from: "hand" })]);
+  });
+
+  it("the browser's own id and revision are never used", async () => {
+    const s = await store("sd-own-id");
+    const added = await addByHand(env, s.owner.p, { ...hand, externalId: "mine", revision: 7 });
+    expect(added.externalId).toMatch(/^hand_/);
+    expect(await s.sql("SELECT revision FROM delivery WHERE external_id = ?", added.externalId)).toEqual([{ revision: 1 }]);
+    await editByHand(env, s.owner.p, { ...hand, externalId: added.externalId, revision: 99, notes: "again" });
+    expect(await s.sql("SELECT revision FROM delivery WHERE external_id = ?", added.externalId)).toEqual([{ revision: 2 }]);
+  });
+
+  it("edit of an app delivery is refused in plain words", async () => {
+    const s = await store("sd-foreign");
+    await s.put(sent());
+    const edit = await refusal(() => editByHand(env, s.owner.p, { ...hand, externalId: "d1" }));
+    expect(edit).toBeInstanceOf(ValidationError);
+    expect(edit?.message).toBe(CHANGED);
+    const removal = await refusal(() => removeByHand(env, s.owner.p, { externalId: "d1" }));
+    expect(removal).toBeInstanceOf(ValidationError);
+    expect(removal?.message).toBe(REMOVED);
+    expect(await s.sql("SELECT revision, removed FROM delivery")).toEqual([{ revision: 1, removed: 0 }]);
+  });
+
+  it("edit or remove of one that is not here is a NotFoundError", async () => {
+    const s = await store("sd-missing-hand");
+    const { externalId } = await addByHand(env, s.owner.p, hand);
+    await removeByHand(env, s.owner.p, { externalId });
+    for (const id of ["hand_unknown", externalId]) {
+      await expect(editByHand(env, s.owner.p, { ...hand, externalId: id }), id).rejects.toThrow(NotFoundError);
+      await expect(removeByHand(env, s.owner.p, { externalId: id }), id).rejects.toThrow(NotFoundError);
+    }
+    await expect(editByHand(env, s.owner.p, hand)).rejects.toThrow(new ValidationError("That delivery could not be read. Reload the page and try again."));
+  });
+
+  it("brand, window and load are stored", async () => {
+    const s = await store("sd-extras");
+    const { externalId } = await addByHand(env, s.owner.p, hand);
+    await editByHand(env, s.owner.p, { ...hand, externalId, brand: "Acme", window: { from: "09:00", to: "11:30" }, load: 12.5 });
+    expect(await readEditable(env, s.owner.p, externalId)).toMatchObject({ brand: "Acme", window: { from: "09:00", to: "11:30" }, load: 12.5 });
+  });
+
+  it("a bad window, load or brand names the field and never the value", async () => {
+    const s = await store("sd-bad-extras");
+    const { externalId } = await addByHand(env, s.owner.p, hand);
+    const bad: [string, Record<string, unknown>, RegExp][] = [
+      ["window", { window: { from: "11:00", to: "09:00" } }, /^(?!.*\b9\b)(?!.*11:00)/],
+      ["window", { window: { from: "9", to: "10:00" } }, /^(?!.*\b9\b)/],
+      ["load", { load: -1 }, /^(?!.*-1)/],
+      ["brand", { brand: "x".repeat(41) }, /^(?!.*xxxx)/],
+    ];
+    for (const [name, over, clean] of bad) {
+      const error = await refusal(() => editByHand(env, s.owner.p, { ...hand, externalId, ...over }));
+      expect(error, name).toBeInstanceOf(ValidationError);
+      expect(error?.message, name).toMatch(new RegExp(name, "i"));
+      expect(error?.message, name).toMatch(clean);
+    }
+  });
+
+  it("a field turned off since the form opened is named by label, not lost silently", async () => {
+    const s = await store("sd-off");
+    await ops.saveFields(env, s.owner.headers, settingsWith({ phone: "off" }));
+    const added = await addByHand(env, s.owner.p, { ...hand, phone: "416-555-0100" });
+    expect(added.ignored).toEqual(["Phone"]);
+    expect((await readEditable(env, s.owner.p, added.externalId)).phone).toBeNull();
+  });
+
+  it("a field that became required since the form opened is refused", async () => {
+    const s = await store("sd-now-required");
+    const { externalId } = await addByHand(env, s.owner.p, hand);
+    await ops.saveFields(env, s.owner.headers, settingsWith({ brand: "required" }));
+    // An edit that changes nothing is answered before the fields are checked, so this one changes the notes.
+    const error = await refusal(() => editByHand(env, s.owner.p, { ...hand, externalId, notes: "ring twice" }));
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(error?.message.startsWith("Brand")).toBe(true);
+  });
+
+  it("edit returns ignored labels", async () => {
+    const s = await store("sd-edit-ignored");
+    const { externalId } = await addByHand(env, s.owner.p, hand);
+    await ops.saveFields(env, s.owner.headers, settingsWith({ phone: "off" }));
+    expect(await editByHand(env, s.owner.p, { ...hand, externalId, phone: "416-555-0100" })).toEqual({ ignored: ["Phone"] });
+  });
+
+  it("a dispatcher can add, edit and remove; a driver cannot", async () => {
+    const s = await store("sd-roles");
+    const dispatcher = await join(s.organizationId, "plan@sd-roles.example", "dispatcher");
+    const driver = await join(s.organizationId, "rider@sd-roles.example", "driver");
+    const { externalId } = await ops.addDeliveryOp(env, dispatcher.headers, hand);
+    expect(await ops.editableDeliveryPage(env, dispatcher.headers, { externalId })).toMatchObject({ externalId, name: "Hand Person" });
+    await ops.editDeliveryOp(env, dispatcher.headers, { ...hand, externalId, notes: "side door" });
+    await ops.removeDeliveryOp(env, dispatcher.headers, { externalId });
+    const kept = await addByHand(env, s.owner.p, hand);
+    await expect(ops.addDeliveryOp(env, driver.headers, hand)).rejects.toThrow(ForbiddenError);
+    await expect(ops.editableDeliveryPage(env, driver.headers, { externalId: kept.externalId })).rejects.toThrow(ForbiddenError);
+    await expect(ops.editDeliveryOp(env, driver.headers, { ...hand, externalId: kept.externalId })).rejects.toThrow(ForbiddenError);
+    await expect(ops.removeDeliveryOp(env, driver.headers, { externalId: kept.externalId })).rejects.toThrow(ForbiddenError);
+  });
+
+  it("readEditable is for staff who may write, and answers only for staff-made deliveries", async () => {
+    const s = await store("sd-readable");
+    const dispatcher = await join(s.organizationId, "plan@sd-readable.example", "dispatcher");
+    const driver = await join(s.organizationId, "rider@sd-readable.example", "driver");
+    const { externalId } = await addByHand(env, s.owner.p, hand);
+    await s.put(sent());
+    expect(await readEditable(env, dispatcher.p, externalId)).toMatchObject({ externalId, name: "Hand Person" });
+    await expect(readEditable(env, driver.p, externalId)).rejects.toThrow(ForbiddenError);
+    const foreign = await refusal(() => readEditable(env, s.owner.p, "d1"));
+    expect(foreign).toBeInstanceOf(ValidationError);
+    expect(foreign?.message).toBe(CHANGED);
+    await expect(readEditable(env, s.owner.p, "hand_unknown")).rejects.toThrow(NotFoundError);
+  });
+
+  it("readEditable leaves out what the form must not carry", async () => {
+    const s = await store("sd-readable-shape");
+    const { externalId } = await addByHand(env, s.owner.p, hand);
+    expect(Object.keys(await readEditable(env, s.owner.p, externalId)).sort()).toEqual(
+      ["address", "brand", "date", "email", "externalId", "fields", "load", "name", "notes", "orderRef", "phone", "serviceMinutes", "window"].sort(),
+    );
+  });
+
+  it("remove then list and counts behave as for an app's removal", async () => {
+    const s = await store("sd-remove");
+    const { externalId } = await addByHand(env, s.owner.p, hand);
+    expect((await s.stub.dashboard(s.organizationId, DATE)).deliveries).toBe(1);
+    await removeByHand(env, s.owner.p, { externalId });
+    expect(await listStaffDeliveries(env, s.owner.p, DATE)).toEqual([]);
+    expect((await s.stub.dashboard(s.organizationId, DATE)).deliveries).toBe(0);
+  });
+
+  it("a dispatcher's activity shows what happened and no customer text", async () => {
+    const s = await store("sd-activity");
+    const dispatcher = await join(s.organizationId, "plan@sd-activity.example", "dispatcher");
+    const typed = { date: todayIn(null), name: "Zelda Quill", address: { line: "77 Hidden Lane", city: "Toronto" } };
+    const { externalId } = await addByHand(env, dispatcher.p, typed);
+    await editByHand(env, dispatcher.p, { ...typed, externalId, notes: "ring twice" });
+    await removeByHand(env, dispatcher.p, { externalId });
+    const page = await readDashboard(env, s.owner.p);
+    expect(page.activity!.map(activityText)).toEqual([`${dispatcher.email} removed 1 delivery`, `${dispatcher.email} updated 1 delivery`, `${dispatcher.email} added 1 delivery by hand`]);
+    const text = JSON.stringify(page.activity);
+    for (const hidden of ["Zelda", "Hidden Lane", "Toronto", "ring twice", externalId]) expect(text).not.toContain(hidden);
   });
 });

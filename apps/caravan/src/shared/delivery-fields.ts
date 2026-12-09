@@ -62,7 +62,8 @@ function plainMessage(label: string, message: string): string {
   if (message.startsWith("Too big")) return `${label} is too long`;
   if (message.startsWith("Too small")) return `${label} is too short`;
   if (/expected (int|number)/.test(message)) return `${label} must be a whole number`;
-  if (/^(Invalid|Times look like|The window)/.test(message)) return `${label}: check this value`;
+  if (message.startsWith("The window")) return `${label} must end after it starts`;
+  if (/^(Invalid|Times look like)/.test(message)) return `${label}: check this value`;
   return `${label}: ${message}`;
 }
 
@@ -70,7 +71,8 @@ function plainMessage(label: string, message: string): string {
 export function plainError(error: string, settings: Pick<FieldSettings, "own">): string {
   const cut = error.indexOf(": ");
   if (cut < 0) return error;
-  const path = error.slice(0, cut);
+  // The two times of a window are refused under their own names, but staff know one field.
+  const path = error.slice(0, cut).replace(/^window\.(from|to)$/, "window");
   const label = Object.hasOwn(BUILT_IN_LABEL, path)
     ? BUILT_IN_LABEL[path as BuiltIn]
     : Object.hasOwn(ALWAYS_LABEL, path)
@@ -79,6 +81,13 @@ export function plainError(error: string, settings: Pick<FieldSettings, "own">):
         ? settings.own.find((f) => f.key === path.slice(7))?.label
         : undefined;
   return label ? plainMessage(label, error.slice(cut + 2)) : error;
+}
+
+/** The labels staff know for keys a save left out; a key it cannot place stays as it was. */
+export function ignoredLabels(ignored: string[], settings: Pick<FieldSettings, "own">): string[] {
+  return ignored.map((key) =>
+    Object.hasOwn(BUILT_IN_LABEL, key) ? BUILT_IN_LABEL[key as BuiltIn] : key.startsWith("fields.") ? (settings.own.find((f) => f.key === key.slice(7))?.label ?? key) : key,
+  );
 }
 
 /** What goes under `fields` for the own fields a person filled in; an empty one is left out. */

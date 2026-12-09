@@ -55,6 +55,9 @@ const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
   deliveryFormPage: (h) => ops.deliveryFormPage(env, h),
   fixAddressOp: (h) => ops.fixAddressOp(env, h, { externalId: "d_nothing", lat: 43.6, lng: -79.4 }),
   addDeliveryOp: (h) => ops.addDeliveryOp(env, h, { date: todayIn(null), address: { line: "1 Main St" } }),
+  editableDeliveryPage: (h) => ops.editableDeliveryPage(env, h, { externalId: "hand_nothing" }),
+  editDeliveryOp: (h) => ops.editDeliveryOp(env, h, { externalId: "hand_nothing", date: todayIn(null), address: { line: "1 Main St" } }),
+  removeDeliveryOp: (h) => ops.removeDeliveryOp(env, h, { externalId: "hand_nothing" }),
 };
 
 describe("who sees what", () => {

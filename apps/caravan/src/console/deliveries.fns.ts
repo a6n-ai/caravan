@@ -19,6 +19,18 @@ export const fixAddressFn = createServerFn({ method: "POST" })
   .validator(fixInput)
   .handler(({ data }) => run(() => ops.fixAddressOp(env, getRequestHeaders(), data)));
 
+export const getEditableDeliveryFn = createServerFn({ method: "GET" })
+  .validator(z.object({ externalId }))
+  .handler(({ data }) => run(() => ops.editableDeliveryPage(env, getRequestHeaders(), data)));
+
+export const editDeliveryFn = createServerFn({ method: "POST" })
+  .validator(z.record(z.string(), z.unknown()))
+  .handler(({ data }) => run(() => ops.editDeliveryOp(env, getRequestHeaders(), data)));
+
+export const removeDeliveryFn = createServerFn({ method: "POST" })
+  .validator(z.object({ externalId }))
+  .handler(({ data }) => run(() => ops.removeDeliveryOp(env, getRequestHeaders(), data)));
+
 export const addDeliveryFn = createServerFn({ method: "POST" })
   .validator(z.record(z.string(), z.unknown()))
   .handler(({ data }) => run(() => ops.addDeliveryOp(env, getRequestHeaders(), data)));

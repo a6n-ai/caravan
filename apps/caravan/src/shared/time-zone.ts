@@ -1,0 +1,76 @@
+const DAY = 86_400_000;
+
+/** The calendar and clock fields of `at` on the wall of `zone`; `null` is UTC. */
+const parts = (zone: string | null, at: number, short = false) => {
+  const out: Record<string, string> = {};
+  for (const p of new Intl.DateTimeFormat("en-CA", {
+    timeZone: zone ?? "UTC",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    // h23, because hour12:false can print midnight as "24".
+    hourCycle: "h23",
+    ...(short && { timeZoneName: "short" as const }),
+  }).formatToParts(at))
+    out[p.type] = p.value;
+  return out;
+};
+
+const wall = (zone: string | null, at: number) => {
+  const p = parts(zone, at);
+  return { date: `${p.year}-${p.month}-${p.day}`, clock: `${p.hour}:${p.minute}`, p };
+};
+
+/** Milliseconds the zone's wall clock runs ahead of UTC at `at`. */
+const offsetAt = (zone: string, at: number) => {
+  const { p } = wall(zone, at);
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(at / 1000) * 1000;
+};
+
+/** An IANA name with an area and a place, such as `America/Toronto`. */
+export const validZone = (name: unknown): name is string => {
+  // Intl takes any casing, so the segments must be written the IANA way (`Kolkata`, not `KOLKATA`).
+  if (typeof name !== "string" || name.length > 64 || !name.includes("/") || !name.split("/").every((s) => /^[A-Z][a-z0-9]/.test(s))) return false;
+  try {
+    // Not a resolvedOptions() round trip: workerd resolves Asia/Kolkata to its old name Asia/Calcutta.
+    new Intl.DateTimeFormat("en-CA", { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** The zones to offer in a picker. Empty where the runtime cannot list them. */
+export const zoneNames = (): string[] =>
+  typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone").filter(validZone).sort() : [];
+
+/** The calendar date `YYYY-MM-DD` at `now` in `zone`; `null` is UTC. */
+export const todayIn = (zone: string | null, now: number = Date.now()): string => wall(zone, now).date;
+
+/** A moment as `YYYY-MM-DD HH:MM` and the zone's short name; `null` is UTC. */
+export const formatIn = (zone: string | null, at: number | string): string => {
+  const time = new Date(at).getTime();
+  if (Number.isNaN(time)) return "";
+  const { date, clock } = wall(zone, time);
+  return `${date} ${clock} ${zone === null ? "UTC" : parts(zone, time, true).timeZoneName}`;
+};
+
+/** The first instant strictly after `now` whose clock in `zone` reads `hour:00`; `null` is UTC. */
+export const nextLocalHour = (zone: string | null, now: number, hour: number): number => {
+  const [y, m, d] = wall(zone, now).date.split("-").map(Number);
+  const at = (days: number) => {
+    const guess = Date.UTC(y, m - 1, d + days, hour);
+    if (zone === null) return guess;
+    // The offset at the guess can differ from the offset at the result across a clock change, so correct once more.
+    const first = guess - offsetAt(zone, guess);
+    return guess - offsetAt(zone, first);
+  };
+  const today = at(0);
+  return today > now ? today : at(1);
+};
+
+/** The calendar date `days` days from `date`; no time zone is involved. */
+export const shiftDate = (date: string, days: number): string => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);

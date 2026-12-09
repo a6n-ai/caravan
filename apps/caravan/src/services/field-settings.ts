@@ -25,3 +25,19 @@ export async function readSchema(env: Env, key: KeyPrincipal): Promise<{ version
   const { version, json } = await orgFor(env, key.organizationId).fieldSettings(key.organizationId);
   return { version, schema: json };
 }
+
+export async function readRetention(env: Env, p: Principal): Promise<number> {
+  if (!allows(p.roles, "settings", "manage")) throw new ForbiddenError();
+  return orgFor(env, p.organizationId).retention(p.organizationId);
+}
+
+export async function saveRetention(env: Env, p: Principal, days: number): Promise<void> {
+  if (!allows(p.roles, "settings", "manage")) throw new ForbiddenError();
+  const saved = await orgFor(env, p.organizationId).saveRetention(p.organizationId, days, { kind: "person", id: p.userId });
+  if ("problem" in saved) throw new ValidationError(saved.problem);
+}
+
+export async function countExpired(env: Env, p: Principal, days: number): Promise<number> {
+  if (!allows(p.roles, "settings", "manage")) throw new ForbiddenError();
+  return orgFor(env, p.organizationId).countExpired(p.organizationId, days);
+}

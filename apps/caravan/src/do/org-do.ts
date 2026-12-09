@@ -1,6 +1,6 @@
 import type { Delivery, DeliveryRemoval, DeliveryResult, DeliveryView, SentDelivery } from "@caravan/sdk";
 import { DurableObject } from "cloudflare:workers";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { addressKey } from "../core/address-key";
 import { checkDelivery } from "../core/check-delivery";
@@ -10,6 +10,7 @@ import { DEFAULT_FIELD_SETTINGS, MAX_SETTINGS_BYTES, settingsProblem, type Field
 import type { DriverInput, DriverProfile } from "../shared/driver";
 import { sha256Hex } from "../shared/hash";
 import { record, type Actor, type Source } from "./audit";
+import { cleanupDue, countExpired, RETENTION_PROBLEM, retentionDays, runCleanup, scheduleCleanup, validRetention } from "./cleanup";
 import { runLookups } from "./lookups";
 import { migrate } from "./migrations";
 import * as schema from "./org-schema";
@@ -128,11 +129,42 @@ export class OrgDO extends DurableObject<Env> {
     });
     // Now, even if an alarm is already set: that one may be hours away, waiting to retry something else.
     if (newAddresses) await this.ctx.storage.setAlarm(Date.now());
+    if (results.some((r) => r.result === "saved")) await scheduleCleanup(this.ctx.storage, Date.now());
     return results;
   }
 
+  /** The store's only alarm: lookups and the daily clean-up, then the earlier of what each wants next. */
   async alarm(): Promise<void> {
-    await runLookups(this.ctx.storage, this.env);
+    const storage = this.ctx.storage;
+    const lookups = await runLookups(storage, this.env);
+    const due = cleanupDue(storage);
+    if (due !== null && due <= Date.now()) runCleanup(storage, Date.now());
+    const wakes = [lookups, cleanupDue(storage)].filter((at): at is number => at !== null);
+    if (wakes.length) await storage.setAlarm(Math.min(...wakes));
+    else await storage.deleteAlarm();
+  }
+
+  async retention(organizationId: string): Promise<number> {
+    this.bind(organizationId);
+    return retentionDays(this.ctx.storage);
+  }
+
+  // A result, not a throw: an error crossing RPC keeps only its message.
+  async saveRetention(organizationId: string, days: number, by: Actor): Promise<{ ok: true } | { problem: string }> {
+    this.bind(organizationId);
+    if (!validRetention(days)) return { problem: RETENTION_PROBLEM };
+    this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.kv.put("retention_days", days);
+      record(this.db, by, "retention_changed");
+    });
+    const holding = this.db.select({ id: delivery.externalId }).from(delivery).where(isNotNull(delivery.data)).limit(1).get();
+    if (holding) await scheduleCleanup(this.ctx.storage, Date.now(), true);
+    return { ok: true };
+  }
+
+  async countExpired(organizationId: string, days: number): Promise<number> {
+    this.bind(organizationId);
+    return countExpired(this.ctx.storage, Date.now(), days);
   }
 
   private putDelivery(input: SentDelivery, hash: string, ctx: WriteContext, added: () => void): DeliveryResult {
@@ -194,7 +226,7 @@ export class OrgDO extends DurableObject<Env> {
       .select({ data: delivery.data, point: addressPoint })
       .from(delivery)
       .leftJoin(addressPoint, eq(addressPoint.key, delivery.addressKey))
-      .where(and(eq(delivery.date, date), eq(delivery.removed, false)))
+      .where(and(eq(delivery.date, date), eq(delivery.removed, false), isNotNull(delivery.data)))
       .orderBy(delivery.externalId)
       .all()
       .map(({ data, point }) => ({ ...stored(data!), location: locationOf(data!, point) }));

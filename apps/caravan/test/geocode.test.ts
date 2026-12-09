@@ -2,7 +2,7 @@ import { env, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { lookupAddress } from "../src/core/geocode";
 import { orgFor } from "../src/do/client";
-import { DAILY_LOOKUP_CAP, runLookups } from "../src/do/lookups";
+import { DAILY_LOOKUP_CAP, MAX_LOOKUP_ATTEMPTS, runLookups } from "../src/do/lookups";
 import type { Env } from "../src/env";
 import { checked } from "./checked";
 
@@ -69,10 +69,7 @@ async function seeded(org: string, count = 1) {
     deliveries,
     list: () => stub.listDeliveries(org, "2026-12-09"),
     run: (fetcher: typeof fetch, runEnv: Env = withKeys) =>
-      runInDurableObject(stub, async (_o, state) => {
-        await runLookups(state.storage, runEnv, fetcher);
-        return state.storage.getAlarm();
-      }),
+      runInDurableObject(stub, (_o, state) => runLookups(state.storage, runEnv, fetcher)),
     rows: () =>
       runInDurableObject(stub, (_o, state) => state.storage.sql.exec<{ attempts: number; next_try_at: number }>("SELECT attempts, next_try_at FROM address_point").toArray()),
   };
@@ -141,5 +138,33 @@ describe("lookups in the organization store", () => {
     expect(await s.run(f.fetcher, { ...withKeys, AWS_ACCESS_KEY_ID: "" })).toBeGreaterThan(Date.now());
     expect(f.bodies).toHaveLength(0);
     expect((await s.rows())[0].attempts).toBe(0);
+  });
+
+  it("does not wake hourly when no AWS keys and nothing waits", async () => {
+    const s = await seeded("org_nokeys_idle");
+    await s.stub.removeDeliveries("org_nokeys_idle", [{ externalId: "s0", revision: 2 }], SYSTEM, "api");
+    await runInDurableObject(s.stub, (_o, state) => {
+      state.storage.sql.exec("DELETE FROM address_point");
+    });
+    expect(await s.run(fake({}).fetcher, { ...withKeys, AWS_ACCESS_KEY_ID: "" })).toBeNull();
+  });
+
+  it("gives up on the tenth failed lookup and marks the address not found", async () => {
+    const s = await seeded("org_tenth");
+    await runInDurableObject(s.stub, (_o, state) => {
+      state.storage.sql.exec("UPDATE address_point SET attempts = 9");
+    });
+    expect(await s.run(fake({}, 500).fetcher)).toBeNull();
+    expect((await s.list())[0].location.status).toBe("not_found");
+    expect(MAX_LOOKUP_ATTEMPTS).toBe(10);
+  });
+
+  it("keeps trying until the tenth failure", async () => {
+    const s = await seeded("org_ninth");
+    await runInDurableObject(s.stub, (_o, state) => {
+      state.storage.sql.exec("UPDATE address_point SET attempts = 8");
+    });
+    expect(await s.run(fake({}, 500).fetcher)).not.toBeNull();
+    expect((await s.list())[0].location.status).toBe("pending");
   });
 });

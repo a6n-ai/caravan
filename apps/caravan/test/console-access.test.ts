@@ -38,6 +38,9 @@ const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
   revokeKey: (h) => ops.revokeKey(env, h, { id: "key_nothing" }),
   fieldSettingsPage: (h) => ops.fieldSettingsPage(env, h),
   saveFields: (h) => ops.saveFields(env, h, DEFAULT_FIELD_SETTINGS),
+  retentionPage: (h) => ops.retentionPage(env, h),
+  saveRetentionDays: (h) => ops.saveRetentionDays(env, h, { days: 90 }),
+  countExpiredPage: (h) => ops.countExpiredPage(env, h, { days: 90 }),
 };
 
 describe("who sees what", () => {
@@ -80,6 +83,9 @@ describe("who sees what", () => {
     await expect(ops.apiKeysPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
     await expect(ops.fieldSettingsPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
     await expect(ops.saveFields(env, dispatcher.headers, DEFAULT_FIELD_SETTINGS)).rejects.toThrow(ForbiddenError);
+    await expect(ops.retentionPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
+    await expect(ops.saveRetentionDays(env, dispatcher.headers, { days: 90 })).rejects.toThrow(ForbiddenError);
+    await expect(ops.countExpiredPage(env, dispatcher.headers, { days: 90 })).rejects.toThrow(ForbiddenError);
   });
 
   it("refuses a write from another origin", async () => {

@@ -1,7 +1,7 @@
 // Every console operation, each checking its own permission. The *.fns.ts files are the web doors to these.
 import type { Env } from "../env";
 import { createApiKey, listApiKeys, revokeApiKey } from "../services/api-keys";
-import { readFieldSettings, saveFieldSettings } from "../services/field-settings";
+import { countExpired, readFieldSettings, readRetention, saveFieldSettings, saveRetention } from "../services/field-settings";
 import { driverRoster, saveDriver } from "../services/drivers";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
 import type { FieldSettings } from "../shared/delivery-fields";
@@ -59,4 +59,16 @@ export const fieldSettingsPage = async (env: Env, headers: Headers) =>
 export async function saveFields(env: Env, headers: Headers, input: FieldSettings) {
   const p = await requireActor(env, headers, { resource: "settings", action: "manage", write: true });
   return saveFieldSettings(env, p, input);
+}
+
+export const retentionPage = async (env: Env, headers: Headers) =>
+  readRetention(env, await requireActor(env, headers, { resource: "settings", action: "manage" }));
+
+export async function saveRetentionDays(env: Env, headers: Headers, input: { days: number }) {
+  const p = await requireActor(env, headers, { resource: "settings", action: "manage", write: true });
+  await saveRetention(env, p, input.days);
+}
+
+export async function countExpiredPage(env: Env, headers: Headers, input: { days: number }) {
+  return countExpired(env, await requireActor(env, headers, { resource: "settings", action: "manage" }), input.days);
 }

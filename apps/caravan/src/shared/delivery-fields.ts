@@ -60,9 +60,11 @@ export function settingsProblem(next: FieldSettings, previous: FieldSettings): s
     if (RESERVED(f.key)) return `"${f.key}" is a name the system keeps for itself. Pick another key.`;
     if (seen.has(f.key)) return `Two fields use the key "${f.key}".`;
     seen.add(f.key);
+    if (!f.label.trim()) return "Every field needs a label.";
     if (f.choices.length > MAX_CHOICES) return `"${f.label}" can have at most ${MAX_CHOICES} choices.`;
     const values = new Set<string>();
     for (const c of f.choices) {
+      if (!c.value.trim()) return "A choice cannot be empty.";
       if (values.has(c.value)) return `"${f.label}" lists the choice "${c.value}" twice.`;
       values.add(c.value);
     }
@@ -80,19 +82,21 @@ export function settingsProblem(next: FieldSettings, previous: FieldSettings): s
 }
 
 const presence = z.enum(["required", "optional", "off"]);
+// Loose caps so a huge body stops early; the exact limits and their sentences are in `settingsProblem`.
+const SHAPE_CAP = 100;
 const ownField = z.strictObject({
   key: z.string().max(TEXT_MAX),
-  label: z.string().trim().min(1, "Every field needs a label.").max(TEXT_MAX),
+  label: z.string().trim().max(TEXT_MAX),
   type: z.enum(["text", "longText", "number", "date", "yesNo", "choice"]),
   required: z.boolean(),
   driverSees: z.boolean(),
   retired: z.boolean(),
-  choices: z.array(z.strictObject({ value: z.string().min(1, "A choice cannot be empty.").max(TEXT_MAX), retired: z.boolean() })),
+  choices: z.array(z.strictObject({ value: z.string().max(TEXT_MAX), retired: z.boolean() })).max(SHAPE_CAP),
 });
 
 /** The shape only; `settingsProblem` holds the rules. */
 export const fieldSettingsSchema: z.ZodType<FieldSettings> = z.strictObject({
   builtIn: z.strictObject(Object.fromEntries(BUILT_IN.map((k) => [k, presence])) as Record<BuiltIn, typeof presence>),
-  own: z.array(ownField),
+  own: z.array(ownField).max(SHAPE_CAP),
   defaultServiceMinutes: z.number(),
 });

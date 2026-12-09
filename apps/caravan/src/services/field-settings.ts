@@ -1,4 +1,5 @@
 import { ForbiddenError, ValidationError } from "@foundry/commons/errors";
+import { RETENTION_PROBLEM, validRetention } from "../do/cleanup";
 import { orgFor } from "../do/client";
 import type { Env } from "../env";
 import { fieldSettingsSchema, type FieldSettings } from "../shared/delivery-fields";
@@ -39,5 +40,6 @@ export async function saveRetention(env: Env, p: Principal, days: number): Promi
 
 export async function countExpired(env: Env, p: Principal, days: number): Promise<number> {
   if (!allows(p.roles, "settings", "manage")) throw new ForbiddenError();
+  if (!validRetention(days)) throw new ValidationError(RETENTION_PROBLEM);
   return orgFor(env, p.organizationId).countExpired(p.organizationId, days);
 }

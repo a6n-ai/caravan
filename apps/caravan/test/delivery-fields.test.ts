@@ -207,6 +207,13 @@ describe("changing the settings", () => {
     expect(settingsProblem(next((s) => (s.defaultServiceMinutes = 241)), before)).toEqual(expect.any(String));
   });
 
+  it("refuses a field without a label and a choice that is empty, in plain words", () => {
+    for (const label of ["", "   "]) expect(settingsProblem(next((s) => (s.own[0].label = label)), before)).toBe("Every field needs a label.");
+    for (const value of ["", "  "]) {
+      expect(settingsProblem(next((s) => s.own[1].choices.push({ value, retired: false })), before)).toBe("A choice cannot be empty.");
+    }
+  });
+
   it("refuses settings over 32 KB", () => {
     const big = next((s) => (s.own[0].label = "x".repeat(33 * 1024)));
     expect(settingsProblem(big, before)).toMatch(/32/);

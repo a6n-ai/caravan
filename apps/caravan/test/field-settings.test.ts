@@ -4,7 +4,7 @@ import { env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as ops from "../src/console/ops";
 import { orgFor } from "../src/do/client";
-import { DEFAULT_FIELD_SETTINGS, type FieldSettings, type OwnField } from "../src/shared/delivery-fields";
+import { DEFAULT_FIELD_SETTINGS, fieldSettingsSchema, type FieldSettings, type OwnField } from "../src/shared/delivery-fields";
 import { join, org } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -48,6 +48,30 @@ describe("field settings", () => {
     await expect(ops.saveFields(env, owner.headers, bad as unknown as FieldSettings)).rejects.toThrow(ValidationError);
     await expect(ops.saveFields(env, owner.headers, { own: [] } as unknown as FieldSettings)).rejects.toThrow(ValidationError);
     expect((await ops.fieldSettingsPage(env, owner.headers)).version).toBe(0);
+  });
+
+  it("gives staff the plain sentence for a missing label or an empty choice, not a shape error", async () => {
+    const { owner } = await org("fs-plain");
+    const choice: OwnField = { ...gate, key: "size", type: "choice", choices: [{ value: "S", retired: false }] };
+    await expect(ops.saveFields(env, owner.headers, withPhone("optional", [{ ...gate, label: "  " }]))).rejects.toThrow(new ValidationError("Every field needs a label."));
+    await expect(ops.saveFields(env, owner.headers, withPhone("optional", [{ ...choice, choices: [{ value: "", retired: false }] }]))).rejects.toThrow(
+      new ValidationError("A choice cannot be empty."),
+    );
+    expect((await ops.fieldSettingsPage(env, owner.headers)).version).toBe(0);
+  });
+
+  it("stops a huge list early, and keeps the exact sentences near the limit", async () => {
+    const { owner } = await org("fs-caps");
+    const fields = (n: number) => Array.from({ length: n }, (_, i) => ({ ...gate, key: `f${i}` }));
+    const choices = (n: number) => Array.from({ length: n }, (_, i) => ({ value: `v${i}`, retired: false }));
+    expect(fieldSettingsSchema.safeParse(withPhone("optional", fields(101))).success).toBe(false);
+    expect(fieldSettingsSchema.safeParse(withPhone("optional", [{ ...gate, type: "choice", choices: choices(101) }])).success).toBe(false);
+    await expect(ops.saveFields(env, owner.headers, withPhone("optional", fields(51)))).rejects.toThrow(
+      new ValidationError("A delivery can have at most 50 fields of your own."),
+    );
+    await expect(ops.saveFields(env, owner.headers, withPhone("optional", [{ ...gate, type: "choice", choices: choices(51) }]))).rejects.toThrow(
+      new ValidationError('"Gate" can have at most 50 choices.'),
+    );
   });
 
   it("writes fields_changed, by the person who saved", async () => {

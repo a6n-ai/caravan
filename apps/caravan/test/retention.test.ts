@@ -2,7 +2,7 @@ import { ForbiddenError, ValidationError } from "@foundry/commons/errors";
 import { env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as ops from "../src/console/ops";
-import { runCleanup } from "../src/do/cleanup";
+import { RETENTION_PROBLEM, runCleanup } from "../src/do/cleanup";
 import { orgFor } from "../src/do/client";
 import { OrgDO } from "../src/do/org-do";
 import { checked } from "./checked";
@@ -248,5 +248,13 @@ describe("retention in the console", () => {
     await expect(ops.retentionPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
     await expect(ops.saveRetentionDays(env, dispatcher.headers, { days: 60 })).rejects.toThrow(ForbiddenError);
     await expect(ops.countExpiredPage(env, dispatcher.headers, { days: 60 })).rejects.toThrow(ForbiddenError);
+  });
+
+  it("counts only for days the store would accept, in plain words", async () => {
+    const { owner } = await org("ret-count-bound");
+    for (const days of [1e15, -5, 29, 731, 90.5, Number.NaN]) {
+      await expect(ops.countExpiredPage(env, owner.headers, { days }), String(days)).rejects.toThrow(new ValidationError(RETENTION_PROBLEM));
+    }
+    expect(await ops.countExpiredPage(env, owner.headers, { days: 730 })).toBe(0);
   });
 });

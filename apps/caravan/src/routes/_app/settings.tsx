@@ -1,0 +1,44 @@
+import { PageHeader } from "@foundry/console/page-header";
+import { createFileRoute } from "@tanstack/react-router";
+import { FieldList } from "../../components/settings/field-list";
+import { RetentionForm } from "../../components/settings/retention-form";
+import { requirePage } from "../../components/lib/require-page";
+import { getFieldSettings, getRetention } from "../../console/settings.fns";
+
+export const Route = createFileRoute("/_app/settings")({
+  beforeLoad: ({ context }) => requirePage(context.shell, "/settings"),
+  loader: async () => {
+    const [fields, days] = await Promise.all([getFieldSettings(), getRetention()]);
+    return { fields, days };
+  },
+  component: Settings,
+});
+
+function Settings() {
+  const { fields, days } = Route.useLoaderData();
+  return (
+    <>
+      <PageHeader crumbs={[{ label: "Settings" }]} description="What a delivery holds, and how long customer details are kept." />
+      <section className="grid gap-3 pb-10" aria-labelledby="delivery-fields">
+        <div className="px-4">
+          <h2 id="delivery-fields" className="text-lg font-medium">
+            Delivery fields
+          </h2>
+          <p className="text-sm text-muted-foreground">Choose which details a delivery needs. Apps read the current list when they send.</p>
+        </div>
+        <FieldList key={fields.version} saved={fields.settings} />
+      </section>
+      <section className="grid gap-3 border-t pt-8 pb-10" aria-labelledby="customer-details">
+        <div className="px-4">
+          <h2 id="customer-details" className="text-lg font-medium">
+            Customer details
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            After this many days a delivery keeps only its id, update number, date and source. Deliveries still ahead are never cleared.
+          </p>
+        </div>
+        <RetentionForm key={days} days={days} />
+      </section>
+    </>
+  );
+}

@@ -39,6 +39,8 @@ export const DEFAULT_FIELD_SETTINGS: FieldSettings = {
   defaultServiceMinutes: 5,
 };
 
+export const MIN_RETENTION_DAYS = 30;
+export const MAX_RETENTION_DAYS = 730;
 export const MAX_OWN_FIELDS = 50;
 export const MAX_CHOICES = 50;
 export const MAX_SETTINGS_BYTES = 32 * 1024;

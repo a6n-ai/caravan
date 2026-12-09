@@ -66,6 +66,11 @@ describe("who sees what", () => {
     expect(await page.text()).toContain("Your route page is coming soon.");
   });
 
+  it("lists Settings for owner and admin only", () => {
+    for (const role of ["owner", "admin"] as const) expect(pagesFor([role]).map((p) => p.to)).toContain("/settings");
+    for (const role of ["dispatcher", "driver"] as const) expect(pagesFor([role]).map((p) => p.to)).not.toContain("/settings");
+  });
+
   it("shows a dispatcher Drivers but not Members or API keys", async () => {
     const { organizationId } = await org("disp");
     const dispatcher = await join(organizationId, "plan@disp.example", "dispatcher");

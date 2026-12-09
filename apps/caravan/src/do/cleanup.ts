@@ -1,13 +1,12 @@
 import { and, count, isNotNull, isNull, lt, ne, notInArray, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
+import { MAX_RETENTION_DAYS, MIN_RETENTION_DAYS } from "../shared/delivery-fields";
 import { record, type Actor } from "./audit";
 import * as schema from "./org-schema";
 
 const { delivery, addressPoint } = schema;
 
 export const DEFAULT_RETENTION_DAYS = 90;
-export const MIN_RETENTION_DAYS = 30;
-export const MAX_RETENTION_DAYS = 730;
 export const RETENTION_PROBLEM = `Choose a whole number of days from ${MIN_RETENTION_DAYS} to ${MAX_RETENTION_DAYS}.`;
 
 const DAY = 86_400_000;

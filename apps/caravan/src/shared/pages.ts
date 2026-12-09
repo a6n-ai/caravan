@@ -5,6 +5,7 @@ export const CONSOLE_PAGES = [
   { to: "/drivers", label: "Drivers", resource: "driver", action: "read" },
   { to: "/members", label: "Members", resource: "member", action: "update" },
   { to: "/api-keys", label: "API keys", resource: "apikey", action: "manage" },
+  { to: "/settings", label: "Settings", resource: "settings", action: "manage" },
 ] as const;
 
 export type ConsolePath = (typeof CONSOLE_PAGES)[number]["to"];

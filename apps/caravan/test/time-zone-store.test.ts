@@ -109,13 +109,14 @@ describe("clean-up by the zone", () => {
 });
 
 describe("a zone change", () => {
-  const now = Date.parse("2026-12-09T12:00:00Z");
+  // A future day: the new-address lookup alarm is set at the faked "now", and must not fall behind the real clock and fire.
+  const now = Date.parse("2036-12-09T12:00:00Z");
   const utc3 = nextLocalHour(null, now, 3);
 
   it("moves an alarm that is now too late", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now });
     const s = await store("tz_move");
-    await s.put([send("a", "2026-12-09")]);
+    await s.put([send("a", "2036-12-09")]);
     await s.plan(utc3);
     await s.save("Asia/Dubai");
     const dubai3 = nextLocalHour("Asia/Dubai", now, 3);
@@ -127,7 +128,7 @@ describe("a zone change", () => {
   it("plans by a later zone without moving an earlier alarm", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now });
     const s = await store("tz_later");
-    await s.put([send("a", "2026-12-09")]);
+    await s.put([send("a", "2036-12-09")]);
     await s.plan(utc3);
     await s.save("America/Toronto");
     expect(await s.kv("next_cleanup_at")).toBe(nextLocalHour("America/Toronto", now, 3));

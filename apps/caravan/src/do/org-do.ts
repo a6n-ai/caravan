@@ -1,16 +1,33 @@
-import type { Delivery, DeliveryRemoval, DeliveryResult, DeliveryView } from "@caravan/sdk";
+import type { Delivery, DeliveryRemoval, DeliveryResult, DeliveryView, SentDelivery } from "@caravan/sdk";
 import { DurableObject } from "cloudflare:workers";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { addressKey } from "../core/address-key";
+import { checkDelivery } from "../core/check-delivery";
+import { deliveryJsonSchema } from "../core/delivery-json-schema";
 import type { Env } from "../env";
+import { DEFAULT_FIELD_SETTINGS, MAX_SETTINGS_BYTES, settingsProblem, type FieldSettings } from "../shared/delivery-fields";
 import type { DriverInput, DriverProfile } from "../shared/driver";
+import { sha256Hex } from "../shared/hash";
+import { record, type Actor, type Source } from "./audit";
 import { runLookups } from "./lookups";
 import { migrate } from "./migrations";
 import * as schema from "./org-schema";
 import { locationOf } from "./delivery-location";
 
-const { driver, delivery, addressPoint } = schema;
+const { driver, delivery, addressPoint, deliverySchemaVersion } = schema;
+
+const FOREIGN = "This delivery came from somewhere else";
+
+type FieldsInForce = { version: number; settings: FieldSettings; json: object };
+type WriteContext = { by: Actor; source: Source; version: number; settings: FieldSettings };
+
+/** The same value with its keys in order at every level, so two sends of one delivery hash alike. */
+function sortKeys(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(sortKeys);
+  if (v && typeof v === "object") return Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys((v as Record<string, unknown>)[k])]));
+  return v;
+}
 
 /** Version 2 stored `extras` and had no `orderRef` or `fields`; reading one gives today's shape, in today's key order. */
 function stored(data: Delivery): Delivery {
@@ -21,6 +38,7 @@ function stored(data: Delivery): Delivery {
 // One per organization: everything it plans and delivers lives here, so no query can cross organizations.
 export class OrgDO extends DurableObject<Env> {
   private readonly db: DrizzleSqliteDODatabase<typeof schema>;
+  private fields?: FieldsInForce;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -66,10 +84,48 @@ export class OrgDO extends DurableObject<Env> {
     this.db.update(driver).set({ active: false, updatedAt: new Date() }).where(eq(driver.userId, userId)).run();
   }
 
-  async putDeliveries(organizationId: string, deliveries: Delivery[]): Promise<DeliveryResult[]> {
+  /** The fields in force; version 0 is the default until the first save. Cached, and replaced on save. */
+  private currentFields(): FieldsInForce {
+    if (!this.fields) {
+      const row = this.db.select().from(deliverySchemaVersion).orderBy(desc(deliverySchemaVersion.version)).limit(1).get();
+      this.fields = row
+        ? { version: row.version, settings: JSON.parse(row.settings), json: JSON.parse(row.json) }
+        : { version: 0, settings: DEFAULT_FIELD_SETTINGS, json: deliveryJsonSchema(DEFAULT_FIELD_SETTINGS) };
+    }
+    return this.fields;
+  }
+
+  async fieldSettings(organizationId: string): Promise<FieldsInForce> {
     this.bind(organizationId);
+    return this.currentFields();
+  }
+
+  // A result, not a throw: an error crossing RPC keeps only its message.
+  async saveFieldSettings(organizationId: string, next: FieldSettings, by: Actor): Promise<{ version: number } | { problem: string }> {
+    this.bind(organizationId);
+    const { version, settings: previous } = this.currentFields();
+    const problem = settingsProblem(next, previous);
+    if (problem) return { problem };
+    const json = deliveryJsonSchema(next);
+    const jsonText = JSON.stringify(json);
+    if (new TextEncoder().encode(jsonText).length > MAX_SETTINGS_BYTES) return { problem: "These fields are too big to save. The limit is 32 KB." };
+    this.ctx.storage.transactionSync(() => {
+      this.db.insert(deliverySchemaVersion).values({ version: version + 1, settings: JSON.stringify(next), json: jsonText, createdAt: Date.now() }).run();
+      record(this.db, by, "fields_changed");
+    });
+    this.fields = { version: version + 1, settings: next, json };
+    return { version: version + 1 };
+  }
+
+  async putDeliveries(organizationId: string, items: SentDelivery[], by: Actor, source: Source): Promise<DeliveryResult[]> {
+    this.bind(organizationId);
+    // Hashed before the write: the transaction is synchronous, and a digest is not.
+    const hashes = await Promise.all(items.map((item) => sha256Hex(JSON.stringify(sortKeys(item)))));
     let newAddresses = 0;
-    const results = this.ctx.storage.transactionSync(() => deliveries.map((s) => this.putDelivery(s, () => newAddresses++)));
+    const results = this.ctx.storage.transactionSync(() => {
+      const { version, settings } = this.currentFields();
+      return items.map((item, i) => this.putDelivery(item, hashes[i], { by, source, version, settings }, () => newAddresses++));
+    });
     // Now, even if an alarm is already set: that one may be hours away, waiting to retry something else.
     if (newAddresses) await this.ctx.storage.setAlarm(Date.now());
     return results;
@@ -79,36 +135,57 @@ export class OrgDO extends DurableObject<Env> {
     await runLookups(this.ctx.storage, this.env);
   }
 
-  private putDelivery(input: Delivery, added: () => void): DeliveryResult {
+  private putDelivery(input: SentDelivery, hash: string, ctx: WriteContext, added: () => void): DeliveryResult {
     const { externalId, revision } = input;
+    const { by, source, version, settings } = ctx;
     const held = this.db.select().from(delivery).where(eq(delivery.externalId, externalId)).get();
+    if (held && held.source !== source) return { externalId, result: "invalid", error: FOREIGN };
     if (held && revision <= held.revision) {
       // Only a true repeat is "unchanged": different data under a used revision was not accepted, and must say so.
-      const repeat = revision === held.revision && !held.removed && JSON.stringify(stored(held.data!)) === JSON.stringify(input);
+      // A row with no hash (from before hashes) cannot prove it, so it says "stale".
+      const repeat = revision === held.revision && !held.removed && held.inputHash !== null && held.inputHash === hash;
       return { externalId, result: repeat ? "unchanged" : "stale" };
     }
-    const key = addressKey(input.address);
+    const checked = checkDelivery(input, settings);
+    if (!checked.ok) return { externalId, result: "invalid", error: checked.error };
+    const stored = checked.delivery;
+    const key = addressKey(stored.address);
     const now = new Date();
-    const row = { date: input.date, revision, removed: false, data: input, addressKey: key, updatedAt: now };
+    const row = {
+      date: stored.date,
+      revision,
+      removed: false,
+      data: stored,
+      addressKey: key,
+      updatedAt: now,
+      source,
+      schemaVersion: version,
+      orderRef: stored.orderRef,
+      inputHash: hash,
+    };
     this.db.insert(delivery).values({ externalId, ...row }).onConflictDoUpdate({ target: delivery.externalId, set: row }).run();
-    if (!input.point) {
+    record(this.db, by, held && !held.removed ? "changed" : "received", externalId, revision);
+    if (!stored.point) {
       const row = { key, status: "pending" as const, attempts: 0, nextTryAt: now.getTime(), updatedAt: now };
       if (this.db.insert(addressPoint).values(row).onConflictDoNothing().returning({ key: addressPoint.key }).all().length) added();
     }
-    return { externalId, result: "saved" };
+    return { externalId, result: "saved", ...(checked.ignored.length && { ignored: checked.ignored }) };
   }
 
-  async removeDeliveries(organizationId: string, removals: DeliveryRemoval[]): Promise<DeliveryResult[]> {
+  async removeDeliveries(organizationId: string, removals: DeliveryRemoval[], by: Actor, source: Source): Promise<DeliveryResult[]> {
     this.bind(organizationId);
-    return this.ctx.storage.transactionSync(() => removals.map((r) => this.removeDelivery(r)));
+    return this.ctx.storage.transactionSync(() => removals.map((r) => this.removeDelivery(r, by, source)));
   }
 
-  private removeDelivery({ externalId, revision }: DeliveryRemoval): DeliveryResult {
+  private removeDelivery({ externalId, revision }: DeliveryRemoval, by: Actor, source: Source): DeliveryResult {
     const held = this.db.select().from(delivery).where(eq(delivery.externalId, externalId)).get();
+    if (held && held.source !== source) return { externalId, result: "invalid", error: FOREIGN };
     if (held && revision < held.revision) return { externalId, result: "stale" };
     const row = { revision, removed: true, updatedAt: new Date() };
-    this.db.insert(delivery).values({ externalId, ...row }).onConflictDoUpdate({ target: delivery.externalId, set: row }).run();
-    return { externalId, result: held?.removed ? "unchanged" : "removed" };
+    this.db.insert(delivery).values({ externalId, source, ...row }).onConflictDoUpdate({ target: delivery.externalId, set: row }).run();
+    if (held?.removed) return { externalId, result: "unchanged" };
+    record(this.db, by, "removed", externalId, revision);
+    return { externalId, result: "removed" };
   }
 
   async listDeliveries(organizationId: string, date: string): Promise<DeliveryView[]> {

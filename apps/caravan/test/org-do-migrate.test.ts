@@ -43,7 +43,8 @@ describe("organization store migrations", () => {
       expect(await instance.listDeliveries("org_v2", "2026-12-09")).toStrictEqual([
         { ...upgraded, location: { status: "found", point: { lat: 43, lng: -79 }, source: "lookup" } },
       ]);
-      expect(await instance.putDeliveries("org_v2", [upgraded])).toEqual([{ externalId: "d1", result: "unchanged" }]);
+      // Version 2 kept no hash, so a reused revision cannot be proven a repeat.
+      expect(await instance.putDeliveries("org_v2", [upgraded], { kind: "system", id: "test" }, "api")).toEqual([{ externalId: "d1", result: "stale" }]);
     });
   });
 

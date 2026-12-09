@@ -1,10 +1,10 @@
 import { MAX_BATCH, deliveryDateSchema, deliveryRemovalSchema, deliverySchema, type DeliveryResult, type DeliveryView } from "@caravan/sdk";
 import { ValidationError } from "@foundry/commons/errors";
 import type { z } from "zod";
-import { checkDelivery, issueText, type DeliveryCheck } from "../core/check-delivery";
+import { issueText } from "../core/check-delivery";
+import type { Actor } from "../do/audit";
 import { orgFor } from "../do/client";
 import type { Env } from "../env";
-import { DEFAULT_FIELD_SETTINGS } from "../shared/delivery-fields";
 import type { KeyPrincipal } from "./principal";
 
 // A key has no role: holding one is the permission, and it reaches only its own organization's store.
@@ -39,25 +39,13 @@ async function each<T>(input: unknown, check: (item: unknown) => Checked<T>, app
   return results;
 }
 
-// Until the organization's own fields are saved, every organization has the default ones.
-const checkSent = (item: unknown): Checked<Extract<DeliveryCheck, { ok: true }>> => {
-  const parsed = deliverySchema.safeParse(item);
-  if (!parsed.success) return { ok: false, error: issueText(parsed.error.issues[0]) };
-  const checked = checkDelivery(parsed.data, DEFAULT_FIELD_SETTINGS);
-  return checked.ok ? { ok: true, value: checked } : checked;
-};
+const actorOf = (key: KeyPrincipal): Actor => ({ kind: "key", id: key.keyId });
 
 export const putDeliveries = (env: Env, key: KeyPrincipal, input: unknown): Promise<DeliveryResult[]> =>
-  each(input, checkSent, async (checked) => {
-    const results = await orgFor(env, key.organizationId).putDeliveries(
-      key.organizationId,
-      checked.map((c) => c.delivery),
-    );
-    return results.map((r, i) => (checked[i].ignored.length ? { ...r, ignored: checked[i].ignored } : r));
-  });
+  each(input, bySchema(deliverySchema), (items) => orgFor(env, key.organizationId).putDeliveries(key.organizationId, items, actorOf(key), "api"));
 
 export const removeDeliveries = (env: Env, key: KeyPrincipal, input: unknown): Promise<DeliveryResult[]> =>
-  each(input, bySchema(deliveryRemovalSchema), (removals) => orgFor(env, key.organizationId).removeDeliveries(key.organizationId, removals));
+  each(input, bySchema(deliveryRemovalSchema), (removals) => orgFor(env, key.organizationId).removeDeliveries(key.organizationId, removals, actorOf(key), "api"));
 
 export async function listDeliveries(env: Env, key: KeyPrincipal, date: unknown): Promise<DeliveryView[]> {
   const parsed = deliveryDateSchema.safeParse(date);

@@ -6,6 +6,7 @@ import { DAILY_LOOKUP_CAP, runLookups } from "../src/do/lookups";
 import type { Env } from "../src/env";
 import { checked } from "./checked";
 
+const SYSTEM = { kind: "system", id: "test" } as const;
 const withKeys: Env = { ...env, AWS_REGION: "us-east-1", AWS_ACCESS_KEY_ID: "test-id", AWS_SECRET_ACCESS_KEY: "test-only" };
 const address = (line = "1 Main St", country: string | null = null) =>
   checked({ externalId: "x", date: "2026-12-09", revision: 1, name: "A", address: { line, country }, serviceMinutes: 3 }).address;
@@ -62,7 +63,7 @@ describe("address lookup", () => {
 async function seeded(org: string, count = 1) {
   const stub = orgFor(env, org);
   const deliveries = Array.from({ length: count }, (_, i) => checked({ externalId: `s${i}`, date: "2026-12-09", revision: 1, name: "A", address: { line: `${i + 1} Main St` }, serviceMinutes: 3 }));
-  await stub.putDeliveries(org, deliveries);
+  await stub.putDeliveries(org, deliveries, SYSTEM, "api");
   return {
     stub,
     deliveries,
@@ -106,7 +107,7 @@ describe("lookups in the organization store", () => {
     const s = await seeded("org_wake");
     await s.run(fake({}, 500).fetcher);
     const alarm = await runInDurableObject(s.stub, async (o, state) => {
-      await o.putDeliveries("org_wake", [{ ...s.deliveries[0], externalId: "new", address: { ...s.deliveries[0].address, line: "9 New St" } }]);
+      await o.putDeliveries("org_wake", [{ ...s.deliveries[0], externalId: "new", address: { ...s.deliveries[0].address, line: "9 New St" } }], SYSTEM, "api");
       return state.storage.getAlarm();
     });
     expect(alarm).toBeLessThanOrEqual(Date.now());
@@ -114,7 +115,7 @@ describe("lookups in the organization store", () => {
 
   it("spends nothing on an address no delivery uses any more", async () => {
     const s = await seeded("org_gone");
-    await s.stub.removeDeliveries("org_gone", [{ externalId: "s0", revision: 2 }]);
+    await s.stub.removeDeliveries("org_gone", [{ externalId: "s0", revision: 2 }], SYSTEM, "api");
     const f = fake(match("PointAddress"));
     expect(await s.run(f.fetcher)).toBeNull();
     expect(f.bodies).toHaveLength(0);

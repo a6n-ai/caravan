@@ -65,6 +65,12 @@ planner.
     change or remove it.
   - Edit and Remove: change or remove a delivery that was added by hand (not an app's). Caravan sets the revision for
     these changes. A removed delivery keeps its details until the daily clean-up clears them under the retention rule.
+  - Import file: add many deliveries from a CSV file (up to 1 MB and 2,000 rows; the first row names the columns).
+    You match the columns to the delivery fields and say how dates are written, check the result, then import.
+    Rows that cannot be taken are listed by row and field, and nothing is saved from them. If the file has an
+    order number, match it: importing the file again then updates those deliveries instead of adding them twice, and
+    replaces what is stored, even a change made by hand. Without one, a corrected row imported again is a new
+    delivery. An import never changes a delivery that came from an app.
 - **Drivers.** Shifts and limits used when routes are planned. "Add driver" invites a person as a driver (owners and
   admins); until they accept they show as "Waiting to join" (visible to those who may invite).
 - **Connected apps** (the API keys page). Each key shows when it last sent a delivery and how many different

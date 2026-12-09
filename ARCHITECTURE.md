@@ -44,6 +44,19 @@ source, an app cannot change or remove it. A map point placed by staff is kept p
 the log as `pin_fixed`, so it is the one the delivery shows, ahead of a lookup and ahead of a point an app sent. The
 clean-up leaves such points alone even when no delivery uses them.
 
+A file import is the third way staff make deliveries, with source `csv`. The browser reads the file, matches its
+columns, drops repeated rows and posts up to 500 rows at a time to `services/import-deliveries.ts`. The server does
+not trust that work: it parses and judges every row against the fields in force, as it does for a hand delivery, and
+answers refused rows by row number and field, never with the value. `checkImportFn` is a dry run with the same
+judgement; `importDeliveriesFn` saves through `importByStaff` in the organization's store. Ids are `csv_<order
+number>` when the row has one, so importing the file again updates those deliveries; without one the id is `csv_` and
+a hash of the row's content, so the same content is the same delivery. Revision is 1 and set by the server. Content
+that differs under the same id replaces what is stored, including a change made by hand, and an import never brings
+back a removed delivery. A `csv` delivery can be edited and removed by staff like a hand one. An id that belongs to
+another source is refused, in both directions, so an import never touches an app's delivery. The audit log holds the
+counts, not file details. Limits: 1 MB and 2,000 rows a file, checked in the browser; 500 rows a request, checked
+again on the server.
+
 Each organization has a time zone, kept in its store (UTC while none is chosen). It decides "today", the dashboard's
 day, the clean-up day and the times the console shows. An organization without a zone keeps the extra day before
 clean-up, because UTC can be a day ahead of where it works. The start point (name, address and pin) is stored per
@@ -81,6 +94,7 @@ Each organization's store is placed once, in the `region` given when the organiz
 - The audit log holds no customer details and is never cleaned up. No activity line holds a customer detail or a
   delivery id: the console reads only when, who, what and how many.
 - A delivery added by hand has source `hand`, so no app can change or remove it; staff can change or remove it, and the server sets the revision.
+- A delivery imported from a file has source `csv` and an id that starts `csv_`; the same rules hold, and the server judges every row again whatever the browser sent.
 - A failed lookup stays "pending" and is tried again after a wait that doubles each time (2 minutes, then 4, up to 6
   hours). After 10 failures in a row it becomes "not found" and is not tried again; staff can still place the pin.
   An address AWS cannot read is "not found" at once.

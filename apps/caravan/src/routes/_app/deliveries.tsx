@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { DayPicker } from "../../components/day-picker";
 import { FixAddress } from "../../components/deliveries/fix-address";
 import { HandDeliveryForm } from "../../components/deliveries/hand-delivery-form";
+import { ImportDeliveries } from "../../components/deliveries/import/import-dialog";
 import { errorText } from "../../components/lib/error-text";
 import { requirePage } from "../../components/lib/require-page";
 import { fixAddressFn, getDeliveries, getEditableDeliveryFn, removeDeliveryFn } from "../../console/deliveries.fns";
@@ -78,6 +79,7 @@ function Deliveries() {
   const [placing, setPlacing] = useState<DeliveryRow | null>(null);
   const [editing, setEditing] = useState<DeliveryRow | null>(null);
   const [removing, setRemoving] = useState<DeliveryRow | null>(null);
+  const [importing, setImporting] = useState(false);
   // No day in the search means today, so the address stays plain.
   const goTo = (day: string | undefined) => void navigate({ search: (prev) => ({ ...prev, date: day }) });
   const matching = pin ? rows.filter((r) => r.pin === "not_found") : rows;
@@ -88,21 +90,33 @@ function Deliveries() {
         description={`${pin ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date}${shell.timeZone === null ? " (UTC)" : ""}`}
         actions={
           canWrite ? (
-            <CreateDialog trigger="Add delivery" title="Add delivery">
-              {(done) => (
-                <HandDeliveryForm
-                  date={date}
-                  saved={(day, ignored) => {
-                    toast.success(savedText("Delivery added", ignored));
-                    // On another day the new row is not on this page: go where it is.
-                    void (day === date ? router.invalidate() : navigate({ search: (prev) => ({ ...prev, date: day }) })).then(done);
-                  }}
-                />
-              )}
-            </CreateDialog>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setImporting(true)}>
+                Import file
+              </Button>
+              <CreateDialog trigger="Add delivery" title="Add delivery">
+                {(done) => (
+                  <HandDeliveryForm
+                    date={date}
+                    saved={(day, ignored) => {
+                      toast.success(savedText("Delivery added", ignored));
+                      // On another day the new row is not on this page: go where it is.
+                      void (day === date ? router.invalidate() : navigate({ search: (prev) => ({ ...prev, date: day }) })).then(done);
+                    }}
+                  />
+                )}
+              </CreateDialog>
+            </div>
           ) : null
         }
       />
+      {canWrite ? (
+        <ImportDeliveries
+          open={importing}
+          onOpenChange={setImporting}
+          onDone={(days) => void (!days.length || days.includes(date) ? router.invalidate() : navigate({ search: (prev) => ({ ...prev, date: days[0] }) }))}
+        />
+      ) : null}
       <Toolbar
         filters={
           <>

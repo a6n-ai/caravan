@@ -5,13 +5,20 @@ One Worker serves the screens and the API.
 | Piece | Holds |
 | --- | --- |
 | D1 `caravan-db` (`SECURITY_DB`) | People, sessions, organizations, members, invites, API keys |
-| Durable Object `OrgDO`, one per organization (`ORG`) | That organization's delivery data: driver profiles, stops and looked-up map points |
+| Durable Object `OrgDO`, one per organization (`ORG`) | That organization's delivery data: driver profiles, deliveries, looked-up map points, the delivery fields in force, the retention period and the audit log |
 | Service binding `RELAY` | Invite and password mail, sent by Relay |
 | Workflow `caravan-ops` (`OPS`) | Operator jobs: creating an organization |
 | Rate limit `API_LIMIT` | Requests per API key |
-| Entrypoint `CaravanRpc` | The stops API for apps on the same Cloudflare account |
-| `packages/sdk` (`@caravan/sdk`) | The one definition of a stop, and the client apps use |
+| Entrypoint `CaravanRpc` | The deliveries API for apps on the same Cloudflare account |
+| `packages/sdk` (`@caravan/sdk`) | The one definition of a delivery, and the client apps use |
 | AWS `geo-places` | Map point of an address, asked from the store's alarm |
+
+The saved fields of an organization are kept as numbered versions in its store. `core/check-delivery.ts` judges a
+delivery against them and lists fields that are off or retired as `ignored`. `core/delivery-json-schema.ts` writes
+the JSON Schema served at `GET /api/v1/schema`, which leaves those fields out, so a schema validator refuses them.
+
+The store has one alarm. It runs the daily clean-up first, then address lookups, and wakes at the earlier of the two
+next times it needs.
 
 Each organization's store is placed once, in the `region` given when the organization is created.
 `caravan-db` is shared by all of them and lives in eastern North America.
@@ -32,5 +39,12 @@ Each organization's store is placed once, in the `region` given when the organiz
 - Sign-up is closed. Organizations come from the seed; people come from invites.
 - Nobody grants access wider than their own.
 - Nothing assumes a country, a postal code or a kind of goods.
-- A removed stop keeps its row, so a late change cannot bring it back.
+- A removed delivery keeps its row, so a late change cannot bring it back.
+- A delivery is checked against the organization's fields inside the same write that stores it, so the version it
+  records is the one that judged it. Fields are never deleted, only retired.
+- Always required (`externalId`, `revision`, `date`, `address.line`) and always honoured (`messages`) are not settings.
+- Each delivery has one source, and only that source may change or remove it. Revisions are compared within a source.
+- A daily alarm clears the details of deliveries past the retention period; a delivery keeps its id, revision,
+  date and source. Future dates are never cleared. Staff-fixed map points stay.
+- The audit log holds no customer details and is never cleaned up.
 - A failed lookup stays "pending" and is tried again; only an address AWS cannot read is "not found".

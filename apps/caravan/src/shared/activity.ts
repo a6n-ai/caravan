@@ -1,4 +1,4 @@
-export type AuditAction = "received" | "changed" | "removed" | "details_deleted" | "fields_changed" | "retention_changed" | "pin_fixed";
+export type AuditAction = "received" | "changed" | "removed" | "details_deleted" | "fields_changed" | "retention_changed" | "pin_fixed" | "time_zone_changed" | "start_point_changed";
 
 /** One audit line as the console shows it: never the delivery, never customer details. */
 export type AuditRow = { at: number; actorKind: "key" | "person" | "system"; actorId: string; action: AuditAction };
@@ -42,5 +42,9 @@ export function activityText({ actor, actorKind, action, count: n }: ActivityLin
       return `${actor} changed how long customer details are kept`;
     case "pin_fixed":
       return `${actor} fixed ${many(n, "address", "addresses")}`;
+    case "time_zone_changed":
+      return `${actor} changed the time zone`;
+    case "start_point_changed":
+      return `${actor} changed the start point`;
   }
 }

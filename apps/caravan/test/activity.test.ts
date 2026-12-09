@@ -27,5 +27,7 @@ describe("activity in plain words", () => {
     expect(activityText(line("Ana", "person", "retention_changed", 1))).toBe("Ana changed how long customer details are kept");
     expect(activityText(line("Ana", "person", "pin_fixed", 1))).toBe("Ana fixed 1 address");
     expect(activityText(line("Ana", "person", "pin_fixed", 2))).toBe("Ana fixed 2 addresses");
+    expect(activityText(line("Ana", "person", "time_zone_changed", 1))).toBe("Ana changed the time zone");
+    expect(activityText(line("Ana", "person", "start_point_changed", 1))).toBe("Ana changed the start point");
   });
 });

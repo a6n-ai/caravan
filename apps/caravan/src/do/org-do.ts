@@ -10,8 +10,9 @@ import { DEFAULT_FIELD_SETTINGS, MAX_SETTINGS_BYTES, settingsProblem, type Field
 import type { AppActivity, AuditAction, AuditRow } from "../shared/activity";
 import type { DriverInput, DriverProfile } from "../shared/driver";
 import { sha256Hex } from "../shared/hash";
+import { validZone } from "../shared/time-zone";
 import { APP_DELIVERIES_SQL, APP_LAST_SQL, record, type Actor, type Source } from "./audit";
-import { cleanupDue, countExpired, RETENTION_PROBLEM, retentionDays, runCleanup, scheduleCleanup, validRetention } from "./cleanup";
+import { cleanupDue, countExpired, RETENTION_PROBLEM, retentionDays, runCleanup, scheduleCleanup, validRetention, zoneOf } from "./cleanup";
 import { runLookups } from "./lookups";
 import { migrate } from "./migrations";
 import * as schema from "./org-schema";
@@ -170,6 +171,24 @@ export class OrgDO extends DurableObject<Env> {
     this.ctx.storage.transactionSync(() => {
       this.ctx.storage.kv.put("retention_days", days);
       record(this.db, by, "retention_changed");
+    });
+    const holding = this.db.select({ id: delivery.externalId }).from(delivery).where(isNotNull(delivery.data)).limit(1).get();
+    if (holding) await scheduleCleanup(this.ctx.storage, Date.now(), true);
+    return { ok: true };
+  }
+
+  async timeZone(organizationId: string): Promise<string | null> {
+    this.bind(organizationId);
+    return zoneOf(this.ctx.storage);
+  }
+
+  async saveTimeZone(organizationId: string, zone: string | null, by: Actor): Promise<{ ok: true } | { problem: string }> {
+    this.bind(organizationId);
+    if (zone !== null && !validZone(zone)) return { problem: "Choose a time zone from the list." };
+    this.ctx.storage.transactionSync(() => {
+      if (zone === null) this.ctx.storage.kv.delete("time_zone");
+      else this.ctx.storage.kv.put("time_zone", zone);
+      record(this.db, by, "time_zone_changed");
     });
     const holding = this.db.select({ id: delivery.externalId }).from(delivery).where(isNotNull(delivery.data)).limit(1).get();
     if (holding) await scheduleCleanup(this.ctx.storage, Date.now(), true);

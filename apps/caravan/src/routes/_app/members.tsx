@@ -1,21 +1,16 @@
 import { ConfirmDialog } from "@foundry/console/confirm-dialog";
 import { CreateDialog } from "@foundry/console/create-dialog";
-import { FormError } from "@foundry/console/form-error";
 import { PageHeader } from "@foundry/console/page-header";
 import { ResourceTable } from "@foundry/console/resource-table";
 import { confirmAction, runAction } from "@foundry/console/run-action";
-import { Button } from "@foundry/ui/button";
-import { Label } from "@foundry/ui/label";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { Field } from "../../components/field";
 import { errorText } from "../../components/lib/error-text";
 import { requirePage } from "../../components/lib/require-page";
-import { useSubmit } from "../../components/lib/use-submit";
+import { InviteForm } from "../../components/invite-form";
 import { ROLE_LABEL, RoleSelect } from "../../components/role-select";
-import { cancelInviteFn, getMembers, inviteFn, removeMemberFn, setRoleFn } from "../../console/members.fns";
+import { cancelInviteFn, getMembers, removeMemberFn, setRoleFn } from "../../console/members.fns";
 import type { MembersPage } from "../../shared/console";
-import type { OrgRole } from "../../shared/roles";
 
 export const Route = createFileRoute("/_app/members")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/members"),
@@ -36,7 +31,7 @@ function Members() {
         crumbs={[{ label: "Members" }]}
         actions={
           <CreateDialog trigger="Invite member" title="Invite member">
-            {(done) => <InviteForm assignable={assignable} done={() => void reload().then(done)} />}
+            {(done) => <InviteForm roles={assignable} done={() => void reload().then(done)} />}
           </CreateDialog>
         }
       />
@@ -118,26 +113,5 @@ function Members() {
         }}
       />
     </>
-  );
-}
-
-function InviteForm({ assignable, done }: { assignable: OrgRole[]; done: () => void }) {
-  const [role, setRole] = useState<OrgRole>("driver");
-  const { pending, error, onSubmit } = useSubmit(async (form) => {
-    await inviteFn({ data: { email: String(form.get("email")), role } });
-    done();
-  });
-  return (
-    <form method="post" onSubmit={onSubmit} className="grid gap-3">
-      <Field label="Email" name="email" type="email" required />
-      <div className="grid gap-1.5">
-        <Label>Role</Label>
-        <RoleSelect label="Role" value={role} roles={assignable} onChange={setRole} />
-      </div>
-      <FormError error={error} />
-      <Button type="submit" disabled={pending}>
-        Send invite
-      </Button>
-    </form>
   );
 }

@@ -1,12 +1,16 @@
 import { env } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { createAuth } from "../src/auth";
-import { deactivateDriver, listDrivers, saveDriver } from "../src/services/drivers";
-import { changeRole, removeMember } from "../src/services/members";
+import { acceptInviteFor } from "../src/console/session-ops";
+import { securityDb } from "../src/db/security/client";
+import { invitation } from "../src/db/security/schema";
+import { deactivateDriver, driverRoster, listDrivers, saveDriver } from "../src/services/drivers";
+import { cancelInvite, changeRole, inviteMember, removeMember } from "../src/services/members";
 import type { Principal } from "../src/services/principal";
 import { seed } from "../src/services/seed";
 import type { OrgRole } from "../src/shared/roles";
-import { insertUser, signIn } from "./console-helpers";
+import { insertUser, invitee, org as headedOrg, signIn } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
 beforeAll(applyMigrations);
@@ -120,5 +124,30 @@ describe("a driver who stops being one is switched off", () => {
     const { organizationId, owner } = await org("none");
     await deactivateDriver(env, organizationId, "usr_nobody");
     expect(await listDrivers(env, owner.p)).toEqual([]);
+  });
+});
+
+describe("drivers waiting to join", () => {
+  it("lists a driver invite until the person joins", async () => {
+    const { owner } = await headedOrg("waiting");
+    const { id, headers } = await invitee(owner, "new@w.example", "driver");
+    const before = await driverRoster(env, owner.p);
+    expect(before.invites.map((i) => i.email)).toEqual(["new@w.example"]);
+    expect(before.drivers.map((d) => d.email)).not.toContain("new@w.example");
+
+    await acceptInviteFor(env, headers, { invitationId: id });
+    const after = await driverRoster(env, owner.p);
+    expect(after.invites).toEqual([]);
+    expect(after.drivers).toContainEqual(expect.objectContaining({ email: "new@w.example", profile: null }));
+  });
+
+  it("leaves out invites for other roles, expired and cancelled ones", async () => {
+    const { owner } = await headedOrg("not-waiting");
+    await inviteMember(env, owner.p, owner.headers, { email: "plan@nw.example", role: "dispatcher" });
+    const old = await inviteMember(env, owner.p, owner.headers, { email: "old@nw.example", role: "driver" });
+    await securityDb(env).update(invitation).set({ expiresAt: new Date(Date.now() - 60_000) }).where(eq(invitation.id, old.id));
+    const gone = await inviteMember(env, owner.p, owner.headers, { email: "gone@nw.example", role: "driver" });
+    await cancelInvite(env, owner.p, owner.headers, gone.id);
+    expect((await driverRoster(env, owner.p)).invites).toEqual([]);
   });
 });

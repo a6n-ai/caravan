@@ -19,4 +19,6 @@ export type MembersPage = {
 
 export type RosterRow = { userId: string; name: string; email: string; profile: DriverInput | null };
 
+export type DriversPage = { drivers: RosterRow[]; invites: { id: string; email: string }[] };
+
 export type ApiKeyRow = { id: string; name: string; start: string | null; createdAt: string };

@@ -84,6 +84,7 @@ describe("who sees what", () => {
     expect(html).toContain('href="/drivers"');
     expect(html).not.toContain('href="/members"');
     expect(html).not.toContain('href="/api-keys"');
+    expect(html).not.toContain("Add driver");
     await expect(ops.membersPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
     await expect(ops.apiKeysPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
     await expect(ops.fieldSettingsPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
@@ -112,6 +113,11 @@ describe("who sees what", () => {
     const res = await visit("/drivers", owner.headers);
     expect(res.status).toBe(200);
     expect(res.headers.getSetCookie().join("\n")).toMatch(/session_token=[^;]+;.*Max-Age=2592000/i);
+  });
+
+  it("shows an owner the Add driver button", async () => {
+    const { owner } = await org("adddrv");
+    expect(await (await visit("/drivers", owner.headers)).text()).toContain("Add driver");
   });
 
   it("ignores a redirect that leaves the site", () => {
@@ -157,7 +163,7 @@ describe("what the pages carry", () => {
 
     // A driver nobody has set up yet still shows, with no profile.
     const roster = await ops.driversPage(env, a.owner.headers);
-    expect(roster).toEqual([expect.objectContaining({ email: "d@mine-a.example", profile: null })]);
+    expect(roster.drivers).toEqual([expect.objectContaining({ email: "d@mine-a.example", profile: null })]);
 
     const keys = await ops.apiKeysPage(env, a.owner.headers);
     expect(keys.map((k) => k.name)).toEqual(["Shop"]);

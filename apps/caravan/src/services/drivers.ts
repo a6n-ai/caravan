@@ -1,10 +1,10 @@
 import { AppError, ForbiddenError, ValidationError } from "@foundry/commons/errors";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import { securityDb } from "../db/security/client";
-import { member, user } from "../db/security/schema";
+import { invitation, member, user } from "../db/security/schema";
 import { orgFor } from "../do/client";
 import type { Env } from "../env";
-import type { RosterRow } from "../shared/console";
+import type { DriversPage } from "../shared/console";
 import { driverInput, type Driver, type DriverInput } from "../shared/driver";
 import { allows } from "../shared/permissions";
 import { parseRoles } from "../shared/roles";
@@ -34,8 +34,8 @@ export async function listDrivers(env: Env, p: Principal): Promise<Driver[]> {
   return profiles.map((profile) => ({ ...profile, active: profile.active && drivers.has(profile.userId), name: names.get(profile.userId) ?? "" }));
 }
 
-/** Everyone who drives here now, set up or not. */
-export async function driverRoster(env: Env, p: Principal): Promise<RosterRow[]> {
+/** Everyone who drives here now, set up or not, and the drivers still to accept. */
+export async function driverRoster(env: Env, p: Principal): Promise<DriversPage> {
   const profiles = new Map((await listDrivers(env, p)).map((d) => [d.userId, d]));
   const people = await securityDb(env)
     .select({ userId: member.userId, role: member.role, name: user.name, email: user.email })
@@ -43,13 +43,21 @@ export async function driverRoster(env: Env, p: Principal): Promise<RosterRow[]>
     .innerJoin(user, eq(user.id, member.userId))
     .where(eq(member.organizationId, p.organizationId))
     .orderBy(user.email);
-  return people
+  const drivers = people
     .filter((person) => parseRoles(person.role).includes("driver"))
     .map(({ userId, name, email }) => {
       const d = profiles.get(userId);
       const profile = d ? { code: d.code, shiftStart: d.shiftStart, shiftEnd: d.shiftEnd, maxStops: d.maxStops, active: d.active } : null;
       return { userId, name, email, profile };
     });
+  // Pending and unexpired, as on the Members page.
+  const waiting = await securityDb(env)
+    .select({ id: invitation.id, email: invitation.email, role: invitation.role })
+    .from(invitation)
+    .where(and(eq(invitation.organizationId, p.organizationId), eq(invitation.status, "pending"), gt(invitation.expiresAt, new Date())))
+    .orderBy(invitation.email);
+  const invites = waiting.filter((i) => parseRoles(i.role).includes("driver")).map(({ id, email }) => ({ id, email }));
+  return { drivers, invites };
 }
 
 export async function saveDriver(env: Env, p: Principal, userId: string, input: DriverInput): Promise<void> {

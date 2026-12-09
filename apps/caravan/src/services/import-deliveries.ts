@@ -13,6 +13,8 @@ import { byPerson, parseTyped, staffSettings } from "./staff-deliveries";
 
 const UNREADABLE = "That file could not be read. Reload the page and try again.";
 const TOO_LONG = "Order number is too long";
+const BAD_CHARACTERS = "Order number has characters that cannot be used";
+const CONTROL = /[\u0000-\u001f\u007f]/;
 const USED = "Order number: already used by a delivery that did not come from a file";
 
 const inputSchema = z.object({ rows: z.array(z.object({ row: z.number().int().min(1).max(1_000_000), delivery: z.record(z.string(), z.unknown()) })).max(MAX_BATCH) });
@@ -29,7 +31,10 @@ type Parsed = { row: number; item: StaffDelivery } | Refusal;
 
 const parseRow = ({ row, delivery }: ImportRowIn, settings: FieldSettings): Parsed => {
   // Before the parse, which would call a 61 to 64 character one fine and a longer one by another name.
-  if (typeof delivery.orderRef === "string" && delivery.orderRef.trim().length > MAX_ORDER_REF) return { row, error: TOO_LONG };
+  const ref = typeof delivery.orderRef === "string" ? delivery.orderRef.trim() : "";
+  if (ref.length > MAX_ORDER_REF) return { row, error: TOO_LONG };
+  if (CONTROL.test(ref)) return { row, error: BAD_CHARACTERS };
+  // "csv_check" is a placeholder id so the row parses; the real id comes from withId.
   const parsed = parseTyped(delivery, "csv_check", settings);
   return parsed.ok ? { row, item: parsed.item } : { row, error: parsed.error };
 };
@@ -37,10 +42,10 @@ const parseRow = ({ row, delivery }: ImportRowIn, settings: FieldSettings): Pars
 /** The same order number is the same delivery on every import; without one, the same content is. */
 async function withId(item: StaffDelivery): Promise<StaffDelivery> {
   const { externalId: _id, ...content } = item;
-  const orderRef = item.orderRef?.trim();
-  // The hash is of the parsed output, so a missing key and a null one are one delivery.
-  const id = orderRef ? orderRef : (await sha256Hex(JSON.stringify(sortKeys(content)))).slice(0, 32);
-  return { ...item, externalId: `csv_${id}` };
+  const orderRef = item.orderRef?.trim() || null;
+  // The hash is of the parsed output, so a missing key, a null one and a blank one are one delivery.
+  const id = orderRef ?? (await sha256Hex(JSON.stringify(sortKeys({ ...content, orderRef })))).slice(0, 32);
+  return { ...item, orderRef, externalId: `csv_${id}` };
 }
 
 const parsedRows = async (env: Env, p: Principal, rows: ImportRowIn[]) => {
@@ -56,13 +61,12 @@ export async function checkImport(env: Env, p: Principal, input: unknown): Promi
   const items = parsed.filter(isItem);
   const org = orgFor(env, p.organizationId);
   const verdicts = await org.checkStaffDeliveries(p.organizationId, items.map((r) => r.item));
-  const refused = new Map<number, Refusal>();
-  parsed.forEach((r) => "error" in r && refused.set(r.row, r));
-  items.forEach(({ row }, i) => verdicts[i] !== null && refused.set(row, { row, error: plainError(verdicts[i]!, settings) }));
-  const withIds = await Promise.all(items.map((r) => withId(r.item)));
-  const held = await org.heldDays(p.organizationId, [...new Set(withIds.map((i) => i.externalId))]);
-  const moves = withIds.filter((i) => held[i.externalId] !== undefined && held[i.externalId] !== i.date).length;
-  return { refused: [...refused.values()].sort((a, b) => a.row - b.row), moves };
+  const refused: Refusal[] = parsed.filter((r): r is Refusal => "error" in r);
+  items.forEach(({ row }, i) => verdicts[i] !== null && refused.push({ row, error: plainError(verdicts[i]!, settings) }));
+  const accepted = await Promise.all(items.filter((_, i) => verdicts[i] === null).map((r) => withId(r.item)));
+  const held = await org.heldDays(p.organizationId, [...new Set(accepted.map((i) => i.externalId))]);
+  const moves = accepted.filter((i) => held[i.externalId] !== undefined && held[i.externalId] !== i.date).length;
+  return { refused: refused.sort((a, b) => a.row - b.row), moves };
 }
 
 export async function importDeliveries(env: Env, p: Principal, input: unknown): Promise<ImportAnswer> {
@@ -71,7 +75,7 @@ export async function importDeliveries(env: Env, p: Principal, input: unknown): 
   const refused: Refusal[] = parsed.filter((r): r is Refusal => "error" in r);
   const ready = parsed.filter(isItem);
   const items = await Promise.all(ready.map((r) => withId(r.item)));
-  const results = items.length ? await orgFor(env, p.organizationId).importByStaff(p.organizationId, items, byPerson(p), "csv") : [];
+  const results = items.length ? await orgFor(env, p.organizationId).importByStaff(p.organizationId, items, byPerson(p)) : [];
   let saved = 0;
   let unchanged = 0;
   const ignored = new Set<string>();

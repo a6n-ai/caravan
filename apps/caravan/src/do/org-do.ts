@@ -159,7 +159,7 @@ export class OrgDO extends DurableObject<Env> {
   }
 
   /** A file's rows, in one transaction: each is saved over what an earlier import or staff left, never over an app's or a hand-made one. */
-  async importByStaff(organizationId: string, items: StaffDelivery[], by: Actor, _source: "csv"): Promise<DeliveryResult[]> {
+  async importByStaff(organizationId: string, items: StaffDelivery[], by: Actor): Promise<DeliveryResult[]> {
     this.bind(organizationId);
     const hashes = await Promise.all(items.map((item) => this.staffHash(item)));
     let newAddresses = 0;
@@ -211,7 +211,11 @@ export class OrgDO extends DurableObject<Env> {
     // The edit form sends back what the check filled in (default minutes, the fallback name) as if typed, so the hash cannot tell.
     if (held && !held.removed && held.data) {
       const checked = checkDelivery({ ...item, revision }, settings, addressText(item.address));
-      if (checked.ok && sameDelivery(checked.delivery, stored(held.data))) return { externalId, result: "unchanged", ...(checked.ignored.length && { ignored: checked.ignored }) };
+      if (checked.ok && sameDelivery(checked.delivery, stored(held.data))) {
+        // The file now says what staff made it say: remember that, or the next file with this row would save over a later edit.
+        if (mode === "put") this.db.update(delivery).set({ inputHash: hash }).where(eq(delivery.externalId, externalId)).run();
+        return { externalId, result: "unchanged", ...(checked.ignored.length && { ignored: checked.ignored }) };
+      }
     }
     // An edit of a csv row must not make the file's own row look changed: it would save back over the edit, or revive a removal.
     return this.putDelivery({ ...item, revision }, keepsImportHash ? held!.inputHash ?? hash : hash, { by, source, version, settings }, added);

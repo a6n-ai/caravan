@@ -26,7 +26,7 @@ function store(name: string) {
   return {
     stub,
     sql,
-    importRows: (...items: ReturnType<typeof draft>[]) => stub.importByStaff(name, items, PERSON, "csv"),
+    importRows: (...items: ReturnType<typeof draft>[]) => stub.importByStaff(name, items, PERSON),
     revision: async (id = ID) => (await sql<{ revision: number }>("SELECT revision FROM delivery WHERE external_id = ?", id))[0]?.revision,
     audit: () => sql<{ action: string; actor_kind: string; revision: number | null }>("SELECT action, actor_kind, revision FROM audit_log WHERE external_id IS NOT NULL ORDER BY id"),
   };
@@ -120,6 +120,27 @@ describe("the csv import write path", () => {
     expect(await s.stub.saveByStaff("csv_edit_back", draft(), PERSON, "edit")).toEqual({ externalId: ID, result: "unchanged" });
     expect(await s.stub.deliveryForEdit("csv_edit_back", ID)).toMatchObject({ notes: "" });
     expect(await s.revision()).toBe(3);
+  });
+
+  it("a changed file row that equals the staff edit moves the import hash forward without a new revision or audit line", async () => {
+    const s = store("csv_hash_forward");
+    await s.importRows(draft());
+    await s.stub.saveByStaff("csv_hash_forward", draft({ notes: "by staff" }), PERSON, "edit");
+    expect(await s.importRows(draft({ notes: "by staff" }))).toEqual([{ externalId: ID, result: "unchanged" }]);
+    expect(await s.revision()).toBe(2);
+    expect(await s.audit()).toHaveLength(2);
+    await s.stub.saveByStaff("csv_hash_forward", draft({ notes: "second edit" }), PERSON, "edit");
+    expect(await s.importRows(draft({ notes: "by staff" }))).toEqual([{ externalId: ID, result: "unchanged" }]);
+    expect(await s.stub.deliveryForEdit("csv_hash_forward", ID)).toMatchObject({ notes: "second edit" });
+    expect(await s.revision()).toBe(3);
+    expect(await s.audit()).toHaveLength(3);
+  });
+
+  it("heldDays leaves out a hand delivery whose id starts with csv_", async () => {
+    const s = store("csv_held_hand");
+    await s.stub.saveByStaff("csv_held_hand", draft({ externalId: "csv_by_hand" }), PERSON, "add");
+    await s.importRows(draft());
+    expect(await s.stub.heldDays("csv_held_hand", ["csv_by_hand", ID])).toEqual({ [ID]: DATE });
   });
 
   it("a hand delivery's edit hashes the edit: the same edit again is unchanged, a different one is saved", async () => {

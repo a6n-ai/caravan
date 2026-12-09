@@ -135,6 +135,48 @@ describe("importing deliveries from a file", () => {
     expect((await s.check([row(2, { orderRef: `${sixty}y` })])).refused).toEqual([{ row: 2, error: "Order number is too long" }]);
   });
 
+  it("an order number with a control character is refused for that row with \"Order number has characters that cannot be used\" and nothing else in the request is affected", async () => {
+    const s = await store("imp-control");
+    const rows = [row(1), row(2, { orderRef: "A\u00072" }), row(3, { orderRef: "A\t3" }), row(4)];
+    const refused = [
+      { row: 2, error: "Order number has characters that cannot be used" },
+      { row: 3, error: "Order number has characters that cannot be used" },
+    ];
+    expect((await s.check(rows)).refused).toEqual(refused);
+    expect(await s.send(rows)).toEqual({ saved: 2, unchanged: 0, refused, ignored: [] });
+    expect((await s.list()).map((r) => r.externalId).sort()).toEqual(["csv_A-1", "csv_A-4"]);
+  });
+
+  it("a whitespace-only order number is a blank one: same id as a blank cell", async () => {
+    const s = await store("imp-blank-ref");
+    await s.send([row(1, { orderRef: null })]);
+    const [{ externalId }] = await s.list();
+    expect(externalId).toMatch(/^csv_[0-9a-f]{32}$/);
+    expect(await s.send([row(1, { orderRef: "   " })])).toMatchObject({ saved: 0, unchanged: 1 });
+    expect((await s.list()).map((r) => r.externalId)).toEqual([externalId]);
+  });
+
+  it("a request that repeats a row number keeps every refusal, in check and in import", async () => {
+    const s = await store("imp-repeat-row");
+    await ops.saveFields(env, s.owner.headers, { ...DEFAULT_FIELD_SETTINGS, builtIn: { ...DEFAULT_FIELD_SETTINGS.builtIn, brand: "required" } });
+    const rows = [row(1, { email: "bad", brand: "Acme" }), row(1), row(1, { orderRef: "B-1", brand: "Acme" })];
+    const checked = await s.check(rows);
+    const sent = await s.send(rows);
+    expect(checked.refused).toHaveLength(2);
+    expect(checked.refused.map((r) => r.row)).toEqual([1, 1]);
+    expect(sent.refused).toEqual(checked.refused);
+    expect(sent).toMatchObject({ saved: 1 });
+  });
+
+  it("moves counts only rows the check accepted", async () => {
+    const s = await store("imp-moves-accepted");
+    const OTHER = "2036-03-10";
+    await ops.saveFields(env, s.owner.headers, { ...DEFAULT_FIELD_SETTINGS, builtIn: { ...DEFAULT_FIELD_SETTINGS.builtIn, brand: "required" } });
+    await s.send([row(1, { brand: "Acme" }), row(2, { brand: "Acme" })]);
+    const answer = await s.check([row(1, { date: OTHER }), row(2, { date: OTHER, brand: "Acme" })]);
+    expect(answer).toEqual({ refused: [{ row: 1, error: expect.stringMatching(/brand/i) }], moves: 1 });
+  });
+
   it("check writes nothing: the list and the audit are the same before and after", async () => {
     const s = await store("imp-check");
     await s.send([row(1)]);

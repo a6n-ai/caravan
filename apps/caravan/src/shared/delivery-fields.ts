@@ -58,13 +58,16 @@ export const TEXT_LIMIT: Partial<Record<BuiltIn, number>> = {
   notes: 2000,
 };
 
+/** What follows a field's label in a refusal; shared with the csv import so both read alike. */
+export const REASON = { tooLong: " is too long", wholeNumber: " must be a whole number", checkValue: ": check this value" } as const;
+
 /** Zod's wording for a refusal, as a sentence about the field. Never repeats what was typed. */
 function plainMessage(label: string, message: string): string {
-  if (message.startsWith("Too big")) return `${label} is too long`;
+  if (message.startsWith("Too big")) return `${label}${REASON.tooLong}`;
   if (message.startsWith("Too small")) return `${label} is too short`;
-  if (/expected (int|number)/.test(message)) return `${label} must be a whole number`;
+  if (/expected (int|number)/.test(message)) return `${label}${REASON.wholeNumber}`;
   if (message.startsWith("The window")) return `${label} must end after it starts`;
-  if (/^(Invalid|Times look like)/.test(message)) return `${label}: check this value`;
+  if (/^(Invalid|Times look like)/.test(message)) return `${label}${REASON.checkValue}`;
   return `${label}: ${message}`;
 }
 

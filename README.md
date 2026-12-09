@@ -138,7 +138,7 @@ saving how many deliveries will lose their details.
 ## Audit log
 
 Each organization's store keeps one line for every accepted change: when, who (API key, person or the system),
-what (received, changed, removed, details deleted, fields changed, retention changed, address fixed), and the
+what (received, changed, removed, details deleted, fields changed, retention changed, address fixed, time zone changed, start point changed; no values are logged for those two), and the
 delivery id and revision. It is kept for good: the retention period never touches it and nothing deletes it. It
 never holds customer details, so deleting them stays real. The only readers are the dashboard's recent activity,
 the connected apps' last-sent times and their 30-day delivery counts; all show names and counts, not delivery ids. No API reads it.

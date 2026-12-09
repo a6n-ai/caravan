@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatIn, nextLocalHour, shiftDate, todayIn, validZone, zoneChoices, zoneLabel, zoneNames } from "../src/shared/time-zone";
+import { dayIn, formatIn, nextLocalHour, shiftDate, todayIn, validZone, zoneChoices, zoneLabel, zoneNames } from "../src/shared/time-zone";
 
 const HOUR = 3_600_000;
 const iso = (s: string) => Date.parse(s);
@@ -113,5 +113,21 @@ describe("shiftDate", () => {
     expect(shiftDate("2027-03-01", -1)).toBe("2027-02-28");
     expect(shiftDate("2028-03-01", -1)).toBe("2028-02-29");
     expect(shiftDate("2026-12-31", 1)).toBe("2027-01-01");
+  });
+});
+
+describe("dayIn", () => {
+  it("follows the zone", () => {
+    expect(dayIn("America/Toronto", "2026-12-09T00:30:00.000Z")).toBe("2026-12-08");
+    expect(dayIn("Asia/Kolkata", "2026-12-09T20:00:00Z")).toBe("2026-12-10");
+  });
+  it("is the UTC date with no zone", () => {
+    expect(dayIn(null, "2026-12-09T00:30:00.000Z")).toBe("2026-12-09");
+  });
+  it("takes a number", () => {
+    expect(dayIn(null, iso("2026-12-09T23:59:59Z"))).toBe("2026-12-09");
+  });
+  it("is empty for an unreadable moment", () => {
+    expect(dayIn("America/Toronto", "garbage")).toBe("");
   });
 });

@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@foundry/ui/popover";
 import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { ChevronsUpDownIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { saveTimeZoneFn } from "../../console/settings.fns";
 import { formatIn, zoneChoices, zoneLabel, zoneNames } from "../../shared/time-zone";
 import { useSubmit } from "../lib/use-submit";
@@ -17,6 +17,7 @@ const label = (value: string) => (value === UTC ? "UTC (default)" : zoneLabel(va
 
 export function TimeZoneForm({ zone }: { zone: string | null }) {
   const router = useRouter();
+  const valueId = useId();
   const current = zone ?? UTC;
   const [value, setValue] = useState(current);
   const [open, setOpen] = useState(false);
@@ -43,8 +44,8 @@ export function TimeZoneForm({ zone }: { zone: string | null }) {
       <div className="grid gap-1.5">
         <Label id="time-zone-label">Time zone</Label>
         <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger render={<Button variant="outline" role="combobox" aria-labelledby="time-zone-label" aria-expanded={open} className="w-full justify-between font-normal" />}>
-            <span className="truncate">{label(value)}</span>
+          <PopoverTrigger render={<Button variant="outline" role="combobox" aria-labelledby={`time-zone-label ${valueId}`} aria-expanded={open} className="w-full justify-between font-normal" />}>
+            <span id={valueId} className="truncate">{label(value)}</span>
             <ChevronsUpDownIcon className="text-muted-foreground" />
           </PopoverTrigger>
           <PopoverContent className="w-(--anchor-width) p-0">
@@ -72,7 +73,7 @@ export function TimeZoneForm({ zone }: { zone: string | null }) {
         </Popover>
         {now === null ? null : <p className="text-sm text-muted-foreground">Now: {formatIn(value === UTC ? null : value, now)}</p>}
       </div>
-      <p className="text-xs text-muted-foreground">Changing the zone can make a day's clean-up of customer details run up to a day earlier or later.</p>
+      <p className="text-xs text-muted-foreground">Changing the zone can move a day's clean-up of customer details a day or more earlier or later.</p>
       <FormError error={error} />
       <div>
         <Button type="submit" disabled={pending || value === current}>

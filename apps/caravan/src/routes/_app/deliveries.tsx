@@ -17,12 +17,10 @@ import { requirePage } from "../../components/lib/require-page";
 import { fixAddressFn, getDeliveries } from "../../console/deliveries.fns";
 import type { DeliveryRow } from "../../shared/console";
 import { allows } from "../../shared/permissions";
+import { isDate, shownDay } from "../../shared/shown-day";
 import { shiftDate, todayIn } from "../../shared/time-zone";
 
 const MAX_ROWS = 500;
-// The router keeps a refused date in the search next to the checked one, so every reader checks it again.
-const dayOf = (search: { date?: string }, zone: string | null) => (isDate(search.date) ? search.date : todayIn(zone));
-const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
 
 export const Route = createFileRoute("/_app/deliveries")({
   // A missing or bad date stays out of the search: filling it in here would make the router redirect plain /deliveries.
@@ -33,7 +31,11 @@ export const Route = createFileRoute("/_app/deliveries")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/deliveries"),
   // Deps see only the search, so a missing date stays undefined here and the loader fills it in from the zone.
   loaderDeps: ({ search }) => ({ date: isDate(search.date) ? search.date : undefined }),
-  loader: ({ deps, context }) => getDeliveries({ data: { date: deps.date ?? todayIn(context.shell.timeZone) } }),
+  // The loader hands back the day it loaded, so a re-render after local midnight cannot put a new date over old rows.
+  loader: async ({ deps, context }) => {
+    const date = deps.date ?? todayIn(context.shell.timeZone);
+    return { date, rows: await getDeliveries({ data: { date } }) };
+  },
   component: Deliveries,
 });
 
@@ -41,11 +43,11 @@ const PIN_TEXT = { found: "Found", pending: "Looking up", not_found: "Not found"
 const pinText = (r: DeliveryRow) => (r.pin === "found" && r.pinSource === "staff" ? "Placed by staff" : PIN_TEXT[r.pin]);
 
 function Deliveries() {
-  const rows = Route.useLoaderData();
+  const { date: loadedDate, rows } = Route.useLoaderData();
   const search = Route.useSearch();
   const pin = search.pin === "not_found";
   const { shell } = Route.useRouteContext();
-  const date = dayOf(search, shell.timeZone);
+  const date = shownDay(search.date, loadedDate);
   const navigate = Route.useNavigate();
   const router = useRouter();
   const canWrite = allows(shell.roles, "delivery", "write");
@@ -86,7 +88,15 @@ function Deliveries() {
               <Button variant="outline" size="icon" aria-label="Next day" onClick={() => goTo(shiftDate(date, 1))}>
                 <ChevronRightIcon />
               </Button>
-              <Button variant="outline" disabled={date === todayIn(shell.timeZone)} onClick={() => goTo(undefined)}>
+              <Button
+                variant="outline"
+                disabled={date === todayIn(shell.timeZone)}
+                onClick={() => {
+                  goTo(undefined);
+                  // With no day in the search the address does not change, so the loader would not run again and the old day would stay.
+                  if (!isDate(search.date)) void router.invalidate();
+                }}
+              >
                 Today
               </Button>
             </div>

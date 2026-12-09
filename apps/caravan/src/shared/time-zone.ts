@@ -72,6 +72,12 @@ export const zoneChoices = (runtimeNames: string[], stored: string | null): stri
 /** The calendar date `YYYY-MM-DD` at `now` in `zone`; `null` is UTC. */
 export const todayIn = (zone: string | null, now: number = Date.now()): string => wall(zone, now).date;
 
+/** The calendar date of a moment in `zone`; `null` is UTC. Empty for an unreadable moment. */
+export const dayIn = (zone: string | null, at: number | string): string => {
+  const time = new Date(at).getTime();
+  return Number.isNaN(time) ? "" : todayIn(zone, time);
+};
+
 /** A moment as `YYYY-MM-DD HH:MM` and the zone's short name; `null` is UTC. */
 export const formatIn = (zone: string | null, at: number | string): string => {
   const time = new Date(at).getTime();

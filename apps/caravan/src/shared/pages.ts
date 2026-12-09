@@ -2,6 +2,7 @@ import { allows } from "./permissions";
 import type { OrgRole } from "./roles";
 
 export const CONSOLE_PAGES = [
+  { to: "/dashboard", label: "Dashboard", resource: "delivery", action: "read" },
   { to: "/drivers", label: "Drivers", resource: "driver", action: "read" },
   { to: "/members", label: "Members", resource: "member", action: "update" },
   { to: "/api-keys", label: "Connected apps", resource: "apikey", action: "manage" },

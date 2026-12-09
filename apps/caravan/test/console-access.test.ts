@@ -75,8 +75,9 @@ describe("who sees what", () => {
   it("shows a dispatcher Drivers but not Members or API keys", async () => {
     const { organizationId } = await org("disp");
     const dispatcher = await join(organizationId, "plan@disp.example", "dispatcher");
-    expect(pagesFor(["dispatcher"]).map((p) => p.to)).toEqual(["/drivers"]);
-    expect(goesTo(await visit("/", dispatcher.headers))).toBe("/drivers");
+    expect(pagesFor(["dispatcher"]).map((p) => p.to)).toEqual(["/dashboard", "/drivers"]);
+    expect(goesTo(await visit("/", dispatcher.headers))).toBe("/dashboard");
+    expect(goesTo(await visit("/settings", dispatcher.headers))).toBe("/");
     expect(goesTo(await visit("/members", dispatcher.headers))).toBe("/");
     expect(goesTo(await visit("/api-keys", dispatcher.headers))).toBe("/");
     const page = await visit("/drivers", dispatcher.headers);
@@ -93,6 +94,20 @@ describe("who sees what", () => {
     await expect(ops.retentionPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
     await expect(ops.saveRetentionDays(env, dispatcher.headers, { days: 90 })).rejects.toThrow(ForbiddenError);
     await expect(ops.countExpiredPage(env, dispatcher.headers, { days: 90 })).rejects.toThrow(ForbiddenError);
+  });
+
+  it("lands an owner on the dashboard", async () => {
+    const { owner } = await org("dash");
+    expect(goesTo(await visit("/", owner.headers))).toBe("/dashboard");
+    const page = await visit("/dashboard", owner.headers);
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    for (const text of ["Today", "Getting started", "Recent activity"]) expect(html).toContain(text);
+    const { organizationId } = await org("dashd");
+    const dispatcher = await join(organizationId, "plan@dashd.example", "dispatcher");
+    const dispatcherHtml = await (await visit("/dashboard", dispatcher.headers)).text();
+    expect(dispatcherHtml).toContain("Today");
+    expect(dispatcherHtml).not.toContain("Recent activity");
   });
 
   it("refuses a write from another origin", async () => {
@@ -138,7 +153,7 @@ describe("what the pages carry", () => {
     expect(await invitePage(env, headers, id)).toEqual({ organizationName: "Org inv", role: "dispatcher" });
     await acceptInviteFor(env, headers, { invitationId: id });
     expect((await loadShell(env, headers))?.organization?.id).toBe(organizationId);
-    expect(goesTo(await visit("/", headers))).toBe("/drivers");
+    expect(goesTo(await visit("/", headers))).toBe("/dashboard");
   });
 
   it("shows an invite only to the person it was sent to", async () => {
@@ -199,6 +214,6 @@ describe("what the pages carry", () => {
     expect((await loadShell(env, both.headers))?.organizations).toHaveLength(2);
     await switchOrganization(env, both.headers, { organizationId: b.organizationId });
     expect((await loadShell(env, both.headers))?.organization?.id).toBe(b.organizationId);
-    expect(goesTo(await visit("/", both.headers))).toBe("/drivers");
+    expect(goesTo(await visit("/", both.headers))).toBe("/dashboard");
   });
 });

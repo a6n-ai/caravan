@@ -1,0 +1,134 @@
+import { PageHeader } from "@foundry/console/page-header";
+import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Check, Circle } from "lucide-react";
+import type { ReactNode } from "react";
+import { requirePage } from "../../components/lib/require-page";
+import { getDashboard } from "../../console/dashboard.fns";
+import { activityText } from "../../shared/activity";
+import { formatUtc, type DashboardPage } from "../../shared/console";
+
+export const Route = createFileRoute("/_app/dashboard")({
+  beforeLoad: ({ context }) => requirePage(context.shell, "/dashboard"),
+  loader: () => getDashboard(),
+  component: Dashboard,
+});
+
+const link = "rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+const STEPS = [
+  { key: "fields", label: "Choose your delivery fields", to: "/settings" },
+  { key: "driver", label: "Add a driver", to: "/drivers" },
+  { key: "app", label: "Connect an app", to: "/api-keys" },
+] as const;
+
+function Panel({ id, title, children, className }: { id: string; title: string; children: ReactNode; className?: string }) {
+  return (
+    <Card role="region" aria-labelledby={id} className={className}>
+      <CardHeader>
+        <CardTitle>
+          <h2 id={id}>{title}</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
+  );
+}
+
+const Muted = ({ children }: { children: ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>;
+
+function Dashboard() {
+  const { today, apps, gettingStarted, activity } = Route.useLoaderData();
+  const numbers = [
+    ["Deliveries today", today.deliveries],
+    ["Drivers on shift", today.driversOnShift],
+    ["Addresses being looked up", today.lookingUp],
+  ] as const;
+  return (
+    <>
+      <PageHeader crumbs={[{ label: "Dashboard" }]} description="How things stand today." />
+      <div className="grid gap-4 p-4 pb-10 md:grid-cols-2">
+        <Panel id="dash-today" title="Today" className="md:col-span-2">
+          <p className="mb-3 text-sm text-muted-foreground">{today.date} (UTC)</p>
+          <dl className="grid gap-4 sm:grid-cols-3">
+            {numbers.map(([label, n]) => (
+              <div key={label}>
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="text-2xl font-semibold tabular-nums">{n}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+        {today.notFound > 0 ? (
+          <Panel id="dash-attention" title="Needs attention">
+            <p>
+              {today.notFound} {today.notFound === 1 ? "address" : "addresses"} could not be found
+            </p>
+          </Panel>
+        ) : null}
+        {apps ? <Apps apps={apps} /> : null}
+        {gettingStarted ? <Steps done={gettingStarted} /> : null}
+        {activity ? (
+          <Panel id="dash-activity" title="Recent activity" className="md:col-span-2">
+            {activity.length ? (
+              <ul className="grid gap-2">
+                {activity.map((line, i) => (
+                  <li key={i} className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-4">
+                    <span className="min-w-0 break-words">{activityText(line)}</span>
+                    <time className="shrink-0 text-sm text-muted-foreground" dateTime={line.at}>
+                      {formatUtc(line.at)}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Muted>Nothing has happened yet.</Muted>
+            )}
+          </Panel>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function Apps({ apps }: { apps: NonNullable<DashboardPage["apps"]> }) {
+  return (
+    <Panel id="dash-apps" title="Connected apps">
+      {apps.length ? (
+        <ul className="grid gap-3">
+          {apps.map((app) => (
+            <li key={app.id} className="min-w-0">
+              <p className="break-words font-medium">{app.name}</p>
+              <p className="text-sm text-muted-foreground">Last delivery received: {app.lastAt ? formatUtc(app.lastAt) : "Nothing yet"}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Muted>No apps connected yet.</Muted>
+      )}
+      <p className="mt-3 text-sm">
+        <Link to="/api-keys" className={link}>
+          All apps
+        </Link>
+      </p>
+    </Panel>
+  );
+}
+
+function Steps({ done }: { done: NonNullable<DashboardPage["gettingStarted"]> }) {
+  return (
+    <Panel id="dash-start" title="Getting started">
+      <ul className="grid gap-2">
+        {STEPS.filter((s) => done[s.key] !== null).map((s) => (
+          <li key={s.key} className="flex items-center gap-2">
+            {done[s.key] ? <Check aria-hidden className="size-4 shrink-0" /> : <Circle aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+            <Link to={s.to} className={link}>
+              {s.label}
+            </Link>
+            <span className="text-sm text-muted-foreground">{done[s.key] ? "Done" : "To do"}</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}

@@ -11,6 +11,17 @@ const MINUTE = 60_000;
 const LONGEST_WAIT = 6 * 60 * MINUTE;
 const DAY = 24 * 60 * MINUTE;
 
+const counterKey = (now: number) => `lookups:${new Date(now).toISOString().slice(0, 10)}`;
+
+/** Takes one of the day's lookups, or says false when the cap is used. Every billed call goes through here. */
+export function reserveLookup(storage: DurableObjectStorage, now = Date.now()): boolean {
+  const key = counterKey(now);
+  const used = storage.kv.get<number>(key) ?? 0;
+  if (used >= DAILY_LOOKUP_CAP) return false;
+  storage.kv.put(key, used + 1);
+  return true;
+}
+
 /**
  * Looks up the waiting addresses of one store and returns when it next wants to run, or null when nothing waits.
  * A function rather than a method of the store, so nothing can call it over RPC.
@@ -24,8 +35,7 @@ export async function runLookups(storage: DurableObjectStorage, env: Env, fetche
     console.warn("address lookup is off: no AWS keys");
     return now + 60 * MINUTE;
   }
-  const counter = `lookups:${new Date(now).toISOString().slice(0, 10)}`;
-  const used = () => storage.kv.get<number>(counter) ?? 0;
+  const used = () => storage.kv.get<number>(counterKey(now)) ?? 0;
 
   const due = db
     .select()
@@ -42,8 +52,7 @@ export async function runLookups(storage: DurableObjectStorage, env: Env, fetche
       db.delete(addressPoint).where(same).run();
       continue;
     }
-    if (used() >= DAILY_LOOKUP_CAP) break;
-    storage.kv.put(counter, used() + 1);
+    if (!reserveLookup(storage, now)) break;
     const found = await lookupAddress(env, user.data.address, fetcher);
     // `same` again: while the call was out, staff may have fixed this address.
     const updatedAt = new Date();

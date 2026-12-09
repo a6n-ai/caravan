@@ -43,7 +43,7 @@ export async function saveStartPoint(env: Env, p: Principal, input: unknown, fet
   let value = parsed.data;
   let pin: PinAnswer = value.point ? "given" : "missing";
   // Looked up before the write, which stays one synchronous call in the store.
-  if (!value.point && canLookUp(env)) {
+  if (!value.point && canLookUp(env) && (await org.reserveLookup(p.organizationId))) {
     const found = await lookupAddress(env, value.address, fetcher);
     if (found.kind === "found" || found.kind === "doubtful") {
       value = { ...value, point: { lat: found.lat, lng: found.lng } };

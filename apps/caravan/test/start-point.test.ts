@@ -3,6 +3,7 @@ import { ForbiddenError, ValidationError } from "@foundry/commons/errors";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as ops from "../src/console/ops";
 import { orgFor } from "../src/do/client";
+import { DAILY_LOOKUP_CAP } from "../src/do/lookups";
 import type { Env } from "../src/env";
 import { readStartPoint, saveStartPoint } from "../src/services/org-settings";
 import { activityText } from "../src/shared/activity";
@@ -32,6 +33,10 @@ const answer = (items: unknown[]) => {
 const house = [{ Position: [-79.8, 43.2], PlaceType: "PointAddress", MatchScores: { Overall: 0.98 } }];
 const street = [{ Position: [-79.8, 43.2], PlaceType: "Street", MatchScores: { Overall: 0.98 } }];
 const failing = (async () => Response.json({}, { status: 500 })) as unknown as typeof fetch;
+
+const counter = () => `lookups:${new Date().toISOString().slice(0, 10)}`;
+const setUsed = (organizationId: string, n: number) => runInDurableObject(orgFor(env, organizationId), (_o, state) => state.storage.kv.put(counter(), n));
+const used = (organizationId: string) => runInDurableObject(orgFor(env, organizationId), (_o, state) => state.storage.kv.get<number>(counter()) ?? 0);
 
 describe("the start point", () => {
   it("keeps a point that was sent, reads it back and clears it", async () => {
@@ -75,6 +80,46 @@ describe("the start point", () => {
     const f = answer(house);
     expect(await saveStartPoint(withKeys, owner.p, depot({ lat: 1, lng: 2 }), f.fetcher)).toEqual({ pin: "given" });
     expect(f.calls).toHaveLength(0);
+  });
+
+  it("makes no lookup once the day's cap is used, and stores the address without a point", async () => {
+    const { organizationId, owner } = await org("spcap");
+    await setUsed(organizationId, DAILY_LOOKUP_CAP);
+    const f = answer(house);
+    expect(await saveStartPoint(withKeys, owner.p, depot(), f.fetcher)).toEqual({ pin: "missing" });
+    expect(f.calls).toHaveLength(0);
+    expect(await readStartPoint(env, owner.p)).toEqual(stored(null));
+    expect(await used(organizationId)).toBe(DAILY_LOOKUP_CAP);
+  });
+
+  it("counts each lookup once and leaves the count alone for a given point or a clear", async () => {
+    const { organizationId, owner } = await org("spcount");
+    await setUsed(organizationId, 5);
+    await saveStartPoint(withKeys, owner.p, depot(), answer(house).fetcher);
+    expect(await used(organizationId)).toBe(6);
+    await saveStartPoint(withKeys, owner.p, depot(), failing);
+    expect(await used(organizationId)).toBe(7);
+    await saveStartPoint(withKeys, owner.p, depot({ lat: 1, lng: 2 }), answer(house).fetcher);
+    await saveStartPoint(withKeys, owner.p, null);
+    expect(await used(organizationId)).toBe(7);
+  });
+
+  it("does not count a lookup when lookups are off", async () => {
+    const { organizationId, owner } = await org("spoff");
+    await saveStartPoint(env, owner.p, depot());
+    expect(await used(organizationId)).toBe(0);
+  });
+
+  it("reserves a slot only in the store it names", async () => {
+    const a = await org("spresa");
+    const b = await org("spresb");
+    await saveStartPoint(env, a.owner.p, depot({ lat: 1, lng: 2 }));
+    await setUsed(b.organizationId, DAILY_LOOKUP_CAP);
+    expect(await orgFor(env, a.organizationId).reserveLookup(a.organizationId)).toBe(true);
+    expect(await used(a.organizationId)).toBe(1);
+    expect(await used(b.organizationId)).toBe(DAILY_LOOKUP_CAP);
+    await expect(orgFor(env, a.organizationId).reserveLookup(b.organizationId)).rejects.toThrow();
+    expect(await used(a.organizationId)).toBe(1);
   });
 
   it("names the field that is wrong, never what was typed", async () => {

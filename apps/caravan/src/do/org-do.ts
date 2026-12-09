@@ -14,7 +14,7 @@ import type { StartPoint } from "../shared/start-point";
 import { validZone } from "../shared/time-zone";
 import { APP_DELIVERIES_SQL, APP_LAST_SQL, record, type Actor, type Source } from "./audit";
 import { cleanupDue, countExpired, RETENTION_PROBLEM, retentionDays, runCleanup, scheduleCleanup, validRetention, zoneOf } from "./cleanup";
-import { runLookups } from "./lookups";
+import { reserveLookup, runLookups } from "./lookups";
 import { migrate } from "./migrations";
 import * as schema from "./org-schema";
 import { locationOf } from "./delivery-location";
@@ -209,6 +209,12 @@ export class OrgDO extends DurableObject<Env> {
       else this.ctx.storage.kv.put("start_point", value);
       record(this.db, by, "start_point_changed");
     });
+  }
+
+  // For lookups made outside the store (the start point): they spend the same daily cap as the background ones.
+  async reserveLookup(organizationId: string): Promise<boolean> {
+    this.bind(organizationId);
+    return reserveLookup(this.ctx.storage);
   }
 
   async countExpired(organizationId: string, days: number): Promise<number> {

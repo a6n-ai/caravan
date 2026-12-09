@@ -3,16 +3,17 @@ export type Separator = "," | ";" | "\t";
 export const MAX_FILE_BYTES = 1048576;
 export const MAX_FILE_ROWS = 2000;
 
-const SEPARATORS: Separator[] = [",", ";", "\t"];
+// Ties go to ";" then tab then ",": a comma inside a name or street is far likelier than a stray ";" or tab.
+const SEPARATORS: Separator[] = [";", "\t", ","];
 
 // A quote opens a field only right after a separator or line start, so a stray one in the middle of a cell does not hide the real separators.
+// The first record with anything in it decides; a record of only separators and spaces (an empty spreadsheet row) is passed over.
 function pickSeparator(text: string): Separator {
-  let i = 0;
-  while (text[i] === "\n" || text[i] === "\r") i++;
-  const counts: Record<Separator, number> = { ",": 0, ";": 0, "\t": 0 };
+  let counts: Record<Separator, number> = { ",": 0, ";": 0, "\t": 0 };
   let inQuote = false;
   let atStart = true;
-  for (; i < text.length; i++) {
+  let content = false;
+  for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (inQuote) {
       if (c === '"') {
@@ -24,17 +25,26 @@ function pickSeparator(text: string): Separator {
     if (c === '"' && atStart) {
       inQuote = true;
       atStart = false;
+      content = true;
     } else if (c === "\n" || c === "\r") {
-      break;
+      if (content) break;
+      counts = { ",": 0, ";": 0, "\t": 0 };
+      atStart = true;
     } else if (c === "," || c === ";" || c === "\t") {
       counts[c]++;
       atStart = true;
     } else {
       atStart = false;
+      if (c.trim() !== "") content = true;
     }
   }
   let best: Separator = ",";
-  for (const s of SEPARATORS) if (counts[s] > counts[best]) best = s;
+  let most = 0;
+  for (const s of SEPARATORS)
+    if (counts[s] > most) {
+      best = s;
+      most = counts[s];
+    }
   return best;
 }
 
@@ -53,6 +63,7 @@ export function parseCsv(
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (inQuote) {
+      if (c === "\r" && text[i + 1] === "\n") continue;
       if (c !== '"') field += c;
       else if (text[i + 1] === '"') {
         field += '"';

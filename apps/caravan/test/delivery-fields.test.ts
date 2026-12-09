@@ -340,6 +340,11 @@ describe("saying a refusal in plain words", () => {
     expect(plainError(zodRefusal({ phone: 5 }), s)).toBe("Phone: check this value");
   });
 
+  it('reads "... received undefined" as "<label>: required" and leaves other messages as they were', () => {
+    expect(plainError("name: Invalid input: expected string, received undefined", s)).toBe("Name: required");
+    expect(plainError("address.line: expected string, received undefined", s)).toBe("Address line: required");
+    expect(plainError("name: something unexpected", s)).toBe("Name: something unexpected");
+  });
   it("leaves zod text without a known field as it was", () => {
     const refusal = zodRefusal({ messages: "yes" });
     expect(plainError(refusal, s)).toBe(refusal);

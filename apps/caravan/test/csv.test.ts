@@ -17,7 +17,7 @@ describe("parseCsv", () => {
     expect(rowsOf("a;b;c\n1;2;3")).toMatchObject({ separator: ";", rows: [["a", "b", "c"], ["1", "2", "3"]] });
     expect(rowsOf("a\tb\tc\n1\t2\t3")).toMatchObject({ separator: "\t", rows: [["a", "b", "c"], ["1", "2", "3"]] });
     expect(rowsOf('a;"b,c,d,e";c\n1;2;3')).toMatchObject({ separator: ";", rows: [["a", "b,c,d,e", "c"], ["1", "2", "3"]] });
-    expect(rowsOf("a,b;c").separator).toBe(",");
+    expect(rowsOf("a,b,c;d").separator).toBe(",");
     expect(rowsOf("a;b,c;d").separator).toBe(";");
   });
 
@@ -37,6 +37,26 @@ describe("parseCsv", () => {
     expect(rowsOf("a,b\n1,2\n3,4\n").rows).toEqual(want);
   });
 
+  it("a quoted cell with a CRLF keeps one line feed", () => {
+    expect(rowsOf('a,b\r\n"x\r\ny",z').rows).toEqual([["a", "b"], ["x\ny", "z"]]);
+  });
+  it("a tie between separators prefers semicolon or tab over comma", () => {
+    expect(rowsOf("Name;Street, no.\nAda;1 Main").separator).toBe(";");
+    expect(rowsOf("Name\tStreet, no.\nAda\t1 Main").separator).toBe("\t");
+    expect(rowsOf("a;b\tc").separator).toBe(";");
+  });
+  it("a leading row of only separators does not decide the separator", () => {
+    expect(rowsOf(",,\nname;addr;x\n1;2;3").separator).toBe(";");
+    expect(rowsOf(" ,, \n\t\nname;addr;x").separator).toBe(";");
+    expect(rowsOf(",,").separator).toBe(",");
+  });
+  it("reads a whole spreadsheet export: byte-order mark, ';', CRLF, a quoted note with a line break and a doubled quote", () => {
+    const text = '\ufeffName;Street, no.;Note\r\nAda;1 Main;"Ring ""twice"",\r\nthen wait"\r\nBo;2 Side;\r\n';
+    expect(rowsOf(text)).toMatchObject({
+      separator: ";",
+      rows: [["Name", "Street, no.", "Note"], ["Ada", "1 Main", 'Ring "twice",\nthen wait'], ["Bo", "2 Side", ""]],
+    });
+  });
   it("keeps blank lines as blank records so row numbers match the spreadsheet", () => {
     expect(rowsOf("a,b\n\n1,2\n\n\n3,4").rows).toEqual([["a", "b"], [""], ["1", "2"], [""], [""], ["3", "4"]]);
   });

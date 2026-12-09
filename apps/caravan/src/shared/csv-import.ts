@@ -88,15 +88,17 @@ function validDate(year: number, month: number, day: number): string | null {
 }
 
 const DATE_PATTERN: Record<DateFormat, RegExp> = {
-  ymd: /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?:[ T].*)?$/,
-  dmy: /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})(?:[ T].*)?$/,
-  mdy: /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})(?:[ T].*)?$/,
+  ymd: /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?:[ T]\d{1,2}:\d{2}.*)?$/,
+  dmy: /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})(?:[ T]\d{1,2}:\d{2}.*)?$/,
+  mdy: /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})(?:[ T]\d{1,2}:\d{2}.*)?$/,
 };
 
 export function parseDate(text: string, format: DateFormat): string | null {
   const m = DATE_PATTERN[format].exec(text.trim());
   if (!m) return null;
   const [a, b, c] = [Number(m[1]), Number(m[3]), Number(m[4])];
+  const year = format === "ymd" ? a : c;
+  if (year < 2000 || year > 2100) return null;
   if (format === "ymd") return validDate(a, b, c);
   return format === "dmy" ? validDate(c, b, a) : validDate(c, a, b);
 }
@@ -179,14 +181,14 @@ export function mapRow(
   const fields: Record<string, unknown> = {};
   const times: Partial<Record<"from" | "to", string>> = {};
   const problems: string[] = [];
-  const filled = (key: string) => mapping.some((k, i) => k === key && (row.cells[i] ?? "").trim() !== "");
+  const filled = (key: string) => (row.cells[mapping.indexOf(key)] ?? "").trim() !== "";
   const halfWindow = filled("window.from") !== filled("window.to");
   let windowOk = true;
 
   mapping.forEach((key, i) => {
     const text = (row.cells[i] ?? "").trim();
     const target = key === null ? undefined : byKey.get(key);
-    if (!key || !target || text === "") return;
+    if (!key || !target || text === "" || mapping.indexOf(key) !== i) return;
     const isTime = key.startsWith("window.");
     // A lone time is reported once as the pair's problem, not again for its own value.
     if (isTime && halfWindow) return;

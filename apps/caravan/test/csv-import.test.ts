@@ -1,4 +1,4 @@
-import { MAX_BATCH } from "@caravan/sdk";
+import { MAX_BATCH, deliverySchema } from "@caravan/sdk";
 import { describe, expect, it } from "vitest";
 import type { DeliveryForm } from "../src/shared/console";
 import {
@@ -141,6 +141,19 @@ describe("parseDate", () => {
     expect(parseDate("2026-12-09T08:00:00", "ymd")).toBe("2026-12-09");
   });
 
+  it("refuses text after the date that is not a time", () => {
+    expect(parseDate("2026-12-09 garbage", "ymd")).toBeNull();
+    expect(parseDate("09/12/2026 later", "dmy")).toBeNull();
+    expect(parseDate("2026-12-09 14:30", "ymd")).toBe("2026-12-09");
+    expect(parseDate("2026-12-09T10:00", "ymd")).toBe("2026-12-09");
+    expect(parseDate("09/12/2026 14:30", "dmy")).toBe("2026-12-09");
+  });
+  it("refuses a year before 2000 or after 2100", () => {
+    for (const bad of ["0202-12-09", "1999-12-31", "2101-01-01"]) expect(parseDate(bad, "ymd")).toBeNull();
+    expect(parseDate("01/01/1999", "dmy")).toBeNull();
+    expect(parseDate("2000-01-01", "ymd")).toBe("2000-01-01");
+    expect(parseDate("2100-12-31", "ymd")).toBe("2100-12-31");
+  });
   it("refuses 31 February, month 13, a two-digit year, and 29 February 2027 but takes 29 February 2028", () => {
     expect(parseDate("2026-02-31", "ymd")).toBeNull();
     expect(parseDate("2026-13-01", "ymd")).toBeNull();
@@ -255,6 +268,15 @@ describe("mapRow", () => {
       window: { from: "09:00", to: "17:30" },
       fields: { gate: "A12", floor: 3, fragile: true, size: "Large", due: "2026-12-20" },
     });
+    expect(deliverySchema.omit({ revision: true, externalId: true }).safeParse(delivery).success).toBe(true);
+  });
+
+  it("a column mapped twice: the first column wins", () => {
+    const m = map(["name", "name", "date", "address.line"], ["Ada", "Bo", "2026-12-09", "1 Main St"]);
+    expect(m.delivery.name).toBe("Ada");
+    expect(m.problems).toEqual([]);
+    expect(map(["name", "date", "date"], ["Ada", "2026-12-09", "not a date"]).problems).not.toContain("Date: check this value");
+    expect(map(["date", "address.line", "address.line"], ["2026-12-09", "", "1 Main St"]).problems).toEqual(["Address line: required"]);
   });
 
   it("leaves out empty cells", () => {

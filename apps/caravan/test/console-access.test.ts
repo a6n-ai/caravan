@@ -180,6 +180,47 @@ describe("who sees what", () => {
     expect(goesTo(await visit("/deliveries", driver.headers))).toBe("/");
   });
 
+  it("describes the Not found only filter and keeps the full day otherwise", async () => {
+    const { organizationId, owner } = await org("dfilter");
+    const key = await ops.createKey(env, owner.headers, { name: "Shop app" });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now());
+    const send = (externalId: string, name: string, line: string) => deliverySchema.parse({ externalId, date: todayUtc(), revision: 1, name, address: { line }, serviceMinutes: 3 });
+    const lost = send("d1", "Lost Larry", "1 Gone Way");
+    const stub = orgFor(env, organizationId);
+    await stub.putDeliveries(organizationId, [lost, send("d2", "Found Fiona", "2 Easy St")], { kind: "key", id: key.id }, "api");
+    await runInDurableObject(stub, (_o, state) => {
+      state.storage.sql.exec("UPDATE address_point SET status = 'not_found' WHERE key = ?", addressKey(lost.address));
+    });
+    // The router's data script also holds every loaded row; only the rendered page shows what the filter hides.
+    const shown = async (path: string) => (await (await visit(path, owner.headers)).text()).replace(/<script[\s\S]*?<\/script>/g, "");
+    const all = await shown("/deliveries");
+    for (const text of ["Lost Larry", "Found Fiona", "2 deliveries"]) expect(all).toContain(text);
+    const only = await shown("/deliveries?pin=not_found");
+    expect(only).toContain("Lost Larry");
+    expect(only).not.toContain("Found Fiona");
+    expect(only).toContain("1 of 2 deliveries");
+  });
+
+  it("lists another day's deliveries and falls back to today for an impossible date", async () => {
+    const { organizationId, owner } = await org("dday");
+    const key = await ops.createKey(env, owner.headers, { name: "Shop app" });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now());
+    const send = (externalId: string, name: string, date: string) => deliverySchema.parse({ externalId, date, revision: 1, name, address: { line: `${name} Rd` }, serviceMinutes: 3 });
+    const other = "2020-01-15";
+    await orgFor(env, organizationId).putDeliveries(organizationId, [send("d1", "Today Tess", todayUtc()), send("d2", "Old Olga", other)], { kind: "key", id: key.id }, "api");
+    const shown = async (path: string) => (await (await visit(path, owner.headers)).text()).replace(/<script[\s\S]*?<\/script>/g, "");
+    const old = await shown(`/deliveries?date=${other}`);
+    expect(old).toContain("Old Olga");
+    expect(old).not.toContain("Today Tess");
+    const bad = await visit("/deliveries?date=2026-02-31", owner.headers);
+    expect(bad.status).toBe(200);
+    const page = await bad.text();
+    expect(page).toContain("Today Tess");
+    expect(page).toContain(`on ${todayUtc()} (UTC)`);
+  });
+
   it("refuses a write from another origin", async () => {
     const { owner } = await org("csrf");
     const foreign = new Headers(owner.headers);

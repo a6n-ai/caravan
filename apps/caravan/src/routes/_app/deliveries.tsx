@@ -15,7 +15,9 @@ import { todayUtc, type DeliveryRow } from "../../shared/console";
 import { allows } from "../../shared/permissions";
 
 const MAX_ROWS = 500;
-const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+// The router keeps a refused date in the search next to the checked one, so every reader checks it again.
+const dayOf = (search: { date?: string }) => (isDate(search.date) ? search.date : todayUtc());
+const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
 
 export const Route = createFileRoute("/_app/deliveries")({
   // A missing or bad date stays out of the search: filling it in here would make the router redirect plain /deliveries.
@@ -24,7 +26,7 @@ export const Route = createFileRoute("/_app/deliveries")({
     ...(s.pin === "not_found" ? { pin: "not_found" as const } : {}),
   }),
   beforeLoad: ({ context }) => requirePage(context.shell, "/deliveries"),
-  loaderDeps: ({ search }) => ({ date: search.date ?? todayUtc() }),
+  loaderDeps: ({ search }) => ({ date: dayOf(search) }),
   loader: ({ deps }) => getDeliveries({ data: { date: deps.date } }),
   component: Deliveries,
 });
@@ -36,7 +38,7 @@ function Deliveries() {
   const rows = Route.useLoaderData();
   const search = Route.useSearch();
   const { pin } = search;
-  const date = search.date ?? todayUtc();
+  const date = dayOf(search);
   const { shell } = Route.useRouteContext();
   const navigate = Route.useNavigate();
   const router = useRouter();
@@ -47,7 +49,7 @@ function Deliveries() {
     <>
       <PageHeader
         crumbs={[{ label: "Deliveries" }]}
-        description={`${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date} (UTC)`}
+        description={`${pin ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date} (UTC)`}
         actions={
           <Field
             label="Day"
@@ -59,7 +61,7 @@ function Deliveries() {
       />
       <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
         <Button
-          variant={pin ? "secondary" : "outline"}
+          variant={pin ? "default" : "outline"}
           size="sm"
           aria-pressed={pin === "not_found"}
           onClick={() => void navigate({ search: (prev) => ({ ...prev, pin: pin ? undefined : "not_found" }) })}

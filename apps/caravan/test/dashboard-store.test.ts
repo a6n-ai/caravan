@@ -94,6 +94,15 @@ describe("dashboard counts", () => {
     expect(await s.dashboard()).toMatchObject({ lookingUp: 0, notFound: 1 });
   });
 
+  it("counts today's lookups only, not tomorrow's", async () => {
+    const s = store("org_dash_tomorrow");
+    await s.put(delivery({ externalId: "d1" }), delivery({ externalId: "d2", date: "2026-12-10", address: at("1 Later St") }), delivery({ externalId: "d3", date: "2026-12-10", address: at("2 Later St") }));
+    await s.sql("UPDATE address_point SET status = 'not_found' WHERE key = ?", addressKey(at("2 Later St")));
+    expect(await s.dashboard()).toMatchObject({ lookingUp: 1, notFound: 0 });
+    await s.sql("UPDATE address_point SET status = 'not_found' WHERE key = ?", addressKey(base.address));
+    expect(await s.dashboard()).toMatchObject({ lookingUp: 0, notFound: 1 });
+  });
+
   it("returns activity newest first without delivery ids", async () => {
     const s = store("org_dash_log");
     await s.put(base);

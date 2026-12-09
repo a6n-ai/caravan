@@ -201,7 +201,7 @@ export class OrgDO extends DurableObject<Env> {
       sql
         .exec<{ n: number }>(
           `SELECT COUNT(DISTINCT d.address_key) AS n FROM delivery d JOIN address_point a ON a.key = d.address_key
-           WHERE d.date >= ? AND d.removed = 0 AND d.data IS NOT NULL AND json_extract(d.data, '$.point') IS NULL AND a.status = ?`,
+           WHERE d.date = ? AND d.removed = 0 AND d.data IS NOT NULL AND json_extract(d.data, '$.point') IS NULL AND a.status = ?`,
           today,
           status,
         )

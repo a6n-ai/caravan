@@ -17,6 +17,9 @@ const TABLE: [Resource, string, boolean, boolean, boolean, boolean][] = [
   ["driver", "read", true, true, true, false],
   ["driver", "write", true, true, true, false],
   ["apikey", "manage", true, true, false, false],
+  ["delivery", "read", true, true, true, false],
+  ["delivery", "write", true, true, true, false],
+  ["settings", "manage", true, true, false, false],
 ];
 
 describe("what each role may do", () => {

@@ -24,6 +24,7 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevWalkRouteImport } from './routes/api/dev/walk'
 import { Route as ApiV1DeliveriesRouteImport } from './routes/api/v1/deliveries'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
+import { Route as ApiV1SchemaRouteImport } from './routes/api/v1/schema'
 import { Route as ApiV1DeliveriesRemoveRouteImport } from './routes/api/v1/deliveries.remove'
 
 const IndexRoute = IndexRouteImport.update({
@@ -100,6 +101,11 @@ const ApiV1MeRoute = ApiV1MeRouteImport.update({
   path: '/api/v1/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1SchemaRoute = ApiV1SchemaRouteImport.update({
+  id: '/api/v1/schema',
+  path: '/api/v1/schema',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1DeliveriesRemoveRoute = ApiV1DeliveriesRemoveRouteImport.update({
   id: '/remove',
   path: '/remove',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/v1/deliveries': typeof ApiV1DeliveriesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/schema': typeof ApiV1SchemaRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
 }
 export interface FileRoutesByTo {
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/v1/deliveries': typeof ApiV1DeliveriesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/schema': typeof ApiV1SchemaRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
 }
 export interface FileRoutesById {
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/v1/deliveries': typeof ApiV1DeliveriesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/schema': typeof ApiV1SchemaRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
 }
 export interface FileRouteTypes {
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/api/dev/walk'
     | '/api/v1/deliveries'
     | '/api/v1/me'
+    | '/api/v1/schema'
     | '/api/v1/deliveries/remove'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/api/dev/walk'
     | '/api/v1/deliveries'
     | '/api/v1/me'
+    | '/api/v1/schema'
     | '/api/v1/deliveries/remove'
   id:
     | '__root__'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/api/dev/walk'
     | '/api/v1/deliveries'
     | '/api/v1/me'
+    | '/api/v1/schema'
     | '/api/v1/deliveries/remove'
   fileRoutesById: FileRoutesById
 }
@@ -227,6 +239,7 @@ export interface RootRouteChildren {
   ApiDevWalkRoute: typeof ApiDevWalkRoute
   ApiV1DeliveriesRoute: typeof ApiV1DeliveriesRouteWithChildren
   ApiV1MeRoute: typeof ApiV1MeRoute
+  ApiV1SchemaRoute: typeof ApiV1SchemaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -336,6 +349,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1MeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/schema': {
+      id: '/api/v1/schema'
+      path: '/api/v1/schema'
+      fullPath: '/api/v1/schema'
+      preLoaderRoute: typeof ApiV1SchemaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/deliveries/remove': {
       id: '/api/v1/deliveries/remove'
       path: '/remove'
@@ -385,6 +405,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDevWalkRoute: ApiDevWalkRoute,
   ApiV1DeliveriesRoute: ApiV1DeliveriesRouteWithChildren,
   ApiV1MeRoute: ApiV1MeRoute,
+  ApiV1SchemaRoute: ApiV1SchemaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

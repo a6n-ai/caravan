@@ -11,6 +11,8 @@ export const ORG_PERMISSIONS = {
   team: { create: OA, update: OA, delete: OA },
   driver: { read: OAD, write: OAD },
   apikey: { manage: OA },
+  delivery: { read: OAD, write: OAD },
+  settings: { manage: OA },
 } as const satisfies Record<string, Record<string, readonly OrgRole[]>>;
 
 export type Resource = keyof typeof ORG_PERMISSIONS;

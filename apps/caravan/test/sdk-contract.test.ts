@@ -42,8 +42,14 @@ describe.each(Object.keys(transports))("the SDK over %s", (name) => {
     expect(res.ok && res.data.map((r) => r.result)).toEqual(Array(501).fill("saved"));
   });
 
+  it("reads the schema its organization is on", async () => {
+    const res = await transports[name](await keyFor(`sdk-schema-${name}`)).getSchema();
+    expect(res).toMatchObject({ ok: true, data: { version: 0, schema: { type: "object" } } });
+  });
+
   it("returns a refused key rather than throwing", async () => {
     expect(await transports[name]("ck_wrong").putDeliveries([delivery("a")])).toEqual({ ok: false, status: 401, error: "A valid API key is required" });
+    expect(await transports[name]("ck_wrong").getSchema()).toEqual({ ok: false, status: 401, error: "A valid API key is required" });
   });
 });
 
@@ -55,7 +61,14 @@ describe("the SDK when Caravan cannot be reached", () => {
     expect(await http(async () => new Response("<html>blocked</html>")).putDeliveries([delivery("a")])).toMatchObject({ ok: false, status: 200 });
     expect(await http(async () => Response.json({})).listDeliveries(DATE)).toMatchObject({ ok: false, status: 200 });
     expect(await http(async () => new Response("bad gateway", { status: 502 })).listDeliveries(DATE)).toMatchObject({ ok: false, status: 502 });
-    const down: CaravanBinding = { putDeliveries: () => Promise.reject(new Error("x")), removeDeliveries: () => Promise.reject(new Error("x")), listDeliveries: () => Promise.reject(new Error("x")) };
+    expect(await http(() => Promise.reject(new Error("offline"))).getSchema()).toMatchObject({ ok: false, status: 0 });
+    expect(await http(async () => new Response("<html>blocked</html>")).getSchema()).toMatchObject({ ok: false, status: 200 });
+    expect(await http(async () => Response.json({ version: "1", schema: {} })).getSchema()).toMatchObject({ ok: false, status: 200 });
+    expect(await http(async () => Response.json({ version: 1, schema: null })).getSchema()).toMatchObject({ ok: false, status: 200 });
+    expect(await http(async () => Response.json({ version: 2, schema: { type: "object" } })).getSchema()).toEqual({ ok: true, data: { version: 2, schema: { type: "object" } } });
+    const fail = () => Promise.reject(new Error("x"));
+    const down: CaravanBinding = { putDeliveries: fail, removeDeliveries: fail, listDeliveries: fail, getSchema: fail };
+    expect(await createCaravanClient({ apiKey: "ck_x", binding: down }).getSchema()).toMatchObject({ ok: false, status: 0 });
     expect(await createCaravanClient({ apiKey: "ck_x", binding: down }).removeDeliveries([{ externalId: "a", revision: 1 }])).toMatchObject({ ok: false, status: 0 });
   });
 });

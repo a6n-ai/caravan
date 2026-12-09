@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export type Presence = "required" | "optional" | "off";
 
 /** What an organization may require or remove. `messages` is not here: a customer's opt-out is always honoured. */
@@ -76,3 +78,21 @@ export function settingsProblem(next: FieldSettings, previous: FieldSettings): s
   if (new TextEncoder().encode(JSON.stringify(next)).length > MAX_SETTINGS_BYTES) return "These fields are too big to save. The limit is 32 KB.";
   return null;
 }
+
+const presence = z.enum(["required", "optional", "off"]);
+const ownField = z.strictObject({
+  key: z.string().max(TEXT_MAX),
+  label: z.string().trim().min(1, "Every field needs a label.").max(TEXT_MAX),
+  type: z.enum(["text", "longText", "number", "date", "yesNo", "choice"]),
+  required: z.boolean(),
+  driverSees: z.boolean(),
+  retired: z.boolean(),
+  choices: z.array(z.strictObject({ value: z.string().min(1, "A choice cannot be empty.").max(TEXT_MAX), retired: z.boolean() })),
+});
+
+/** The shape only; `settingsProblem` holds the rules. */
+export const fieldSettingsSchema: z.ZodType<FieldSettings> = z.strictObject({
+  builtIn: z.strictObject(Object.fromEntries(BUILT_IN.map((k) => [k, presence])) as Record<BuiltIn, typeof presence>),
+  own: z.array(ownField),
+  defaultServiceMinutes: z.number(),
+});

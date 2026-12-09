@@ -5,6 +5,7 @@ export type CaravanBinding = {
   putDeliveries(apiKey: string, deliveries: DeliveryInput[]): Promise<Result<DeliveryResult[]>>;
   removeDeliveries(apiKey: string, removals: DeliveryRemoval[]): Promise<Result<DeliveryResult[]>>;
   listDeliveries(apiKey: string, date: string): Promise<Result<DeliveryView[]>>;
+  getSchema(apiKey: string): Promise<Result<DeliveryJsonSchema>>;
 };
 
 /** No call throws. Until a result is `ok`, the change has not been accepted and must be sent again. */
@@ -12,14 +13,18 @@ export type CaravanClient = {
   putDeliveries(deliveries: DeliveryInput[]): Promise<Result<DeliveryResult[]>>;
   removeDeliveries(removals: DeliveryRemoval[]): Promise<Result<DeliveryResult[]>>;
   listDeliveries(date: string): Promise<Result<DeliveryView[]>>;
+  /** The JSON Schema of a delivery for this organization, and the version of its fields it describes. */
+  getSchema(): Promise<Result<DeliveryJsonSchema>>;
 };
+
+export type DeliveryJsonSchema = { version: number; schema: object };
 
 export type CaravanOptions = { apiKey: string } & ({ binding: CaravanBinding } | { url: string; fetch?: typeof fetch });
 
 const unreachable = { ok: false as const, status: 0, error: "Could not reach Caravan" };
 
 function overHttp(url: string, fetcher: typeof fetch): CaravanBinding {
-  async function call<T>(apiKey: string, method: string, path: string, field: "results" | "deliveries", deliveries?: unknown): Promise<Result<T>> {
+  async function call<T>(apiKey: string, method: string, path: string, accept: (body: Record<string, unknown>) => T | undefined, deliveries?: unknown): Promise<Result<T>> {
     let res: Response;
     try {
       res = await fetcher(`${url.replace(/\/+$/, "")}/api/v1/${path}`, {
@@ -32,13 +37,18 @@ function overHttp(url: string, fetcher: typeof fetch): CaravanBinding {
     }
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     // A 200 from something else on the way (a block page, a wrong address) is not an acceptance.
-    if (res.ok && Array.isArray(body?.[field])) return { ok: true, data: body[field] as T };
+    const data = res.ok && body ? accept(body) : undefined;
+    if (data !== undefined) return { ok: true, data };
     return { ok: false, status: res.status, error: typeof body?.error === "string" ? body.error : "Unexpected answer from Caravan" };
   }
+  const listed = <T>(field: string) => (body: Record<string, unknown>) => (Array.isArray(body[field]) ? (body[field] as T) : undefined);
+  const schema = (body: Record<string, unknown>) =>
+    typeof body.version === "number" && typeof body.schema === "object" && body.schema !== null ? { version: body.version, schema: body.schema } : undefined;
   return {
-    putDeliveries: (apiKey, deliveries) => call(apiKey, "PUT", "deliveries", "results", deliveries),
-    removeDeliveries: (apiKey, removals) => call(apiKey, "POST", "deliveries/remove", "results", removals),
-    listDeliveries: (apiKey, date) => call(apiKey, "GET", `deliveries?date=${encodeURIComponent(date)}`, "deliveries"),
+    putDeliveries: (apiKey, deliveries) => call(apiKey, "PUT", "deliveries", listed<DeliveryResult[]>("results"), deliveries),
+    removeDeliveries: (apiKey, removals) => call(apiKey, "POST", "deliveries/remove", listed<DeliveryResult[]>("results"), removals),
+    listDeliveries: (apiKey, date) => call(apiKey, "GET", `deliveries?date=${encodeURIComponent(date)}`, listed<DeliveryView[]>("deliveries")),
+    getSchema: (apiKey) => call(apiKey, "GET", "schema", schema),
   };
 }
 
@@ -62,5 +72,6 @@ export function createCaravanClient(opts: CaravanOptions): CaravanClient {
     putDeliveries: (deliveries) => inParts(deliveries, (part) => transport.putDeliveries(opts.apiKey, part)),
     removeDeliveries: (removals) => inParts(removals, (part) => transport.removeDeliveries(opts.apiKey, part)),
     listDeliveries: (date) => safely(() => transport.listDeliveries(opts.apiKey, date)),
+    getSchema: () => safely(() => transport.getSchema(opts.apiKey)),
   };
 }

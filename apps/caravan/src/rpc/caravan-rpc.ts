@@ -1,6 +1,7 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Env } from "../env";
 import { asKey } from "../services/key-call";
+import { readSchema } from "../services/field-settings";
 import { listDeliveries, putDeliveries, removeDeliveries } from "../services/deliveries";
 
 /** What an app on this Cloudflare account calls over a service binding. Every method here is public. */
@@ -15,5 +16,9 @@ export class CaravanRpc extends WorkerEntrypoint<Env> {
 
   listDeliveries(apiKey: string, date: string) {
     return asKey(this.env, apiKey, (key) => listDeliveries(this.env, key, date));
+  }
+
+  getSchema(apiKey: string) {
+    return asKey(this.env, apiKey, (key) => readSchema(this.env, key));
   }
 }

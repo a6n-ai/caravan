@@ -5,6 +5,8 @@ import { CaravanRpc } from "../src/rpc/caravan-rpc";
 import { createApiKey } from "../src/services/api-keys";
 import type { Principal } from "../src/services/principal";
 import { seed } from "../src/services/seed";
+import { orgFor } from "../src/do/client";
+import { DEFAULT_FIELD_SETTINGS } from "../src/shared/delivery-fields";
 import { ORIGIN } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
@@ -89,5 +91,35 @@ describe("deliveries API", () => {
     expect(await rpc.putDeliveries(keyB, [good("rpc1")])).toEqual({ ok: true, data: [{ externalId: "rpc1", result: "saved" }] });
     expect(await rpc.removeDeliveries(keyB, "x")).toMatchObject({ ok: false, status: 400 });
     expect(await rpc.listDeliveries(keyB, DATE)).toMatchObject({ ok: true, data: [{ externalId: "rpc1" }] });
+  });
+});
+
+describe("schema API", () => {
+  async function keyWithGate(slug: string) {
+    const { organizationId, userId } = await seed(env, { orgName: slug, slug, ownerEmail: `owner@${slug}.example`, ownerName: "Owner", region: "enam" });
+    const secret = (await createApiKey(env, { organizationId, userId, roles: ["owner"] }, { name: "app" })).secret;
+    const gate = { key: "gate", label: "Gate", type: "text" as const, required: false, driverSees: true, retired: false, choices: [] };
+    await orgFor(env, organizationId).saveFieldSettings(organizationId, { ...DEFAULT_FIELD_SETTINGS, own: [gate] }, { kind: "person", id: userId });
+    return secret;
+  }
+
+  it("gives an organization its own version and schema, over HTTP and the binding", async () => {
+    const withGate = await keyWithGate("schema-a");
+    const plain = await keyFor("schema-b");
+    const http = await call<{ version: number; schema: { properties: { fields: { properties: object } } } }>(withGate, "GET", "schema");
+    expect(http.status).toBe(200);
+    expect(http.version).toBe(1);
+    expect(Object.keys(http.schema.properties.fields.properties)).toEqual(["gate"]);
+    const other = await call<{ version: number; schema: { properties: { fields?: unknown } } }>(plain, "GET", "schema");
+    expect(other.version).toBe(0);
+    expect(JSON.stringify(other.schema)).not.toContain("gate");
+
+    const rpc = new CaravanRpc(createExecutionContext(), env);
+    expect(await rpc.getSchema(withGate)).toEqual({ ok: true, data: { version: http.version, schema: http.schema } });
+    expect(await rpc.getSchema("nope")).toMatchObject({ ok: false, status: 401 });
+  });
+
+  it("wants a key", async () => {
+    expect((await call(undefined, "GET", "schema")).status).toBe(401);
   });
 });

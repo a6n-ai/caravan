@@ -8,6 +8,7 @@ import { acceptInviteFor, invitePage, loadShell, switchOrganization } from "../s
 import { securityDb } from "../src/db/security/client";
 import { session } from "../src/db/security/schema";
 import { createApiKey } from "../src/services/api-keys";
+import { DEFAULT_FIELD_SETTINGS } from "../src/shared/delivery-fields";
 import { pagesFor } from "../src/shared/pages";
 import { safeRedirect } from "../src/shared/redirect";
 import { invitee, join, ORIGIN, org } from "./console-helpers";
@@ -35,6 +36,8 @@ const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
   apiKeysPage: (h) => ops.apiKeysPage(env, h),
   createKey: (h) => ops.createKey(env, h, { name: "k" }),
   revokeKey: (h) => ops.revokeKey(env, h, { id: "key_nothing" }),
+  fieldSettingsPage: (h) => ops.fieldSettingsPage(env, h),
+  saveFields: (h) => ops.saveFields(env, h, DEFAULT_FIELD_SETTINGS),
 };
 
 describe("who sees what", () => {
@@ -75,6 +78,8 @@ describe("who sees what", () => {
     expect(html).not.toContain('href="/api-keys"');
     await expect(ops.membersPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
     await expect(ops.apiKeysPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
+    await expect(ops.fieldSettingsPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
+    await expect(ops.saveFields(env, dispatcher.headers, DEFAULT_FIELD_SETTINGS)).rejects.toThrow(ForbiddenError);
   });
 
   it("refuses a write from another origin", async () => {

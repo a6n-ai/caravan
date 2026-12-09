@@ -68,6 +68,8 @@ describe("staff deliveries", () => {
     await s.sql("UPDATE address_point SET status = 'not_found', attempts = 10");
     // Read in the same turn: once the alarm fires it runs the lookup and sets itself later.
     const alarm = await runInDurableObject(s.stub, async (o, state) => {
+      // The put already set an alarm at now; a later one makes sure only fixPin can bring it forward.
+      await state.storage.setAlarm(Date.now() + 3_600_000);
       expect(await o.fixPin(s.organizationId, "d1", "retry", { kind: "person", id: "u" })).toBe("fixed");
       return state.storage.getAlarm();
     });
@@ -80,6 +82,34 @@ describe("staff deliveries", () => {
     await s.sql("UPDATE address_point SET status = 'not_found'");
     await fixAddress(env, s.owner.p, { externalId: "d1", retry: true });
     expect((await s.sql("SELECT status FROM address_point"))[0]).toEqual({ status: "pending" });
+  });
+
+  it("keeps an earlier alarm when it looks an address up again", async () => {
+    const s = await store("sd-alarm");
+    await s.put(sent());
+    await s.sql("UPDATE address_point SET status = 'not_found'");
+    const { before, after } = await runInDurableObject(s.stub, async (o, state) => {
+      // An alarm already due is earlier than "now": the look-up rides on it instead of moving it.
+      await state.storage.setAlarm(Date.now() - 5_000);
+      const before = await state.storage.getAlarm();
+      expect(await o.fixPin(s.organizationId, "d1", "retry", { kind: "person", id: "u" })).toBe("fixed");
+      return { before, after: await state.storage.getAlarm() };
+    });
+    expect(after).toBe(before);
+  });
+
+  it("answers no delivery for one that was removed or whose details were cleared", async () => {
+    const s = await store("sd-gone");
+    await s.put(sent({ externalId: "gone" }), sent({ externalId: "cleared", address: { line: "3 Cleared St" } }));
+    await s.stub.removeDeliveries(s.organizationId, [{ externalId: "gone", revision: 2 }], KEY, "api");
+    await s.sql("UPDATE delivery SET data = NULL WHERE external_id = 'cleared'");
+    const by = { kind: "person", id: "u" } as const;
+    for (const externalId of ["gone", "cleared"]) {
+      expect(await s.stub.fixPin(s.organizationId, externalId, { lat: 43.6, lng: -79.4 }, by), externalId).toBe("no delivery");
+      expect(await s.stub.fixPin(s.organizationId, externalId, "retry", by), externalId).toBe("no delivery");
+      await expect(fixAddress(env, s.owner.p, { externalId, lat: 43.6, lng: -79.4 })).rejects.toThrow(new NotFoundError("That delivery is not here"));
+    }
+    expect(await s.sql("SELECT key FROM address_point WHERE status = 'found'")).toEqual([]);
   });
 
   it("refuses a pin for a delivery that is not here", async () => {

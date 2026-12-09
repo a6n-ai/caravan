@@ -1,5 +1,6 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { addressKey } from "../src/core/address-key";
 import { orgFor } from "../src/do/client";
 import { applied, migrate, ORG_MIGRATIONS } from "../src/do/migrations";
 
@@ -18,6 +19,32 @@ describe("organization store migrations", () => {
     expect(result.tables).toContain("driver");
     expect(result.rerun).toBe(ORG_MIGRATIONS.length);
     expect(result.appliedAgain).toBe(0);
+  });
+
+  it("upgrades a v2 store with rows", async () => {
+    const address = { line: "1 Main St", unit: null, city: null, region: null, postalCode: null, country: null };
+    const old = {
+      externalId: "d1", date: "2026-12-09", revision: 1, brand: null, name: "A", phone: null, email: null, address, point: null,
+      notes: "", extras: [{ label: "Gate", value: "12" }], serviceMinutes: 3, load: null, window: null, messages: true,
+    };
+    await runInDurableObject(orgFor(env, "org_v2"), async (instance, state) => {
+      // A new store is already current, so empty it and build it as version 2 left it.
+      await state.storage.deleteAll();
+      state.storage.sql.exec(ORG_MIGRATIONS[0]);
+      state.storage.sql.exec(ORG_MIGRATIONS[1]);
+      state.storage.kv.put("schema_version", 2);
+      state.storage.sql.exec("INSERT INTO stop VALUES ('d1', '2026-12-09', 1, 0, ?, ?, 0)", JSON.stringify(old), addressKey(address));
+      state.storage.sql.exec("INSERT INTO address_point VALUES (?, 'found', 43, -79, 'lookup', 0, 0, 0)", addressKey(address));
+
+      expect(migrate(state.storage)).toBe(ORG_MIGRATIONS.length);
+
+      const { extras: _dropped, ...kept } = old;
+      const upgraded = { ...kept, orderRef: null, fields: {} };
+      expect(await instance.listDeliveries("org_v2", "2026-12-09")).toStrictEqual([
+        { ...upgraded, location: { status: "found", point: { lat: 43, lng: -79 }, source: "lookup" } },
+      ]);
+      expect(await instance.putDeliveries("org_v2", [upgraded])).toEqual([{ externalId: "d1", result: "unchanged" }]);
+    });
   });
 
   it("migrates once when the first requests arrive together", async () => {

@@ -1,4 +1,4 @@
-import type { Stop } from "@caravan/sdk";
+import type { Delivery } from "@caravan/sdk";
 import { AwsError, awsConfigFromEnv, createAwsClient } from "@foundry/cloud";
 import type { Env } from "../env";
 
@@ -10,7 +10,7 @@ const HOUSE = ["PointAddress", "InterpolatedAddress"];
 const LONGEST_QUERY = 200;
 
 // AWS refuses a longer query, which would read as "no such address". The line gives way, so the town and postal code stay.
-function queryText(a: Stop["address"]): string {
+function queryText(a: Delivery["address"]): string {
   const place = [a.city, a.region, a.postalCode].filter(Boolean).join(", ");
   const room = LONGEST_QUERY - (place ? place.length + 2 : 0);
   return [a.line.slice(0, room), place].filter(Boolean).join(", ");
@@ -23,7 +23,7 @@ const config = (env: Env) =>
 
 export const canLookUp = (env: Env): boolean => Boolean(config(env).credentials);
 
-export async function lookupAddress(env: Env, address: Stop["address"], fetcher?: typeof fetch): Promise<Lookup> {
+export async function lookupAddress(env: Env, address: Delivery["address"], fetcher?: typeof fetch): Promise<Lookup> {
   const client = createAwsClient("geo-places", { ...config(env), fetch: fetcher });
   const country = address.country?.toUpperCase();
   try {

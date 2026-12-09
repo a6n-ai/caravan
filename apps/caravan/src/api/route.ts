@@ -16,5 +16,5 @@ export const apiRoute =
   ({ request }: { request: Request }) =>
     withKey(workerEnv, request, handler);
 
-/** The `stops` of a JSON body; anything unreadable is left for the service to refuse. */
-export const stopsOf = async (request: Request): Promise<unknown> => ((await request.json().catch(() => null)) as { stops?: unknown } | null)?.stops;
+/** The `deliveries` of a JSON body; anything unreadable is left for the service to refuse. */
+export const deliveriesOf = async (request: Request): Promise<unknown> => ((await request.json().catch(() => null)) as { deliveries?: unknown } | null)?.deliveries;

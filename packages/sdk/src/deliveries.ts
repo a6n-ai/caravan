@@ -20,11 +20,11 @@ const addressSchema = z.object({
   country: z.string().trim().min(2).max(3).nullable().default(null),
 });
 
-export const stopDateSchema = z.iso.date();
+export const deliveryDateSchema = z.iso.date();
 
-export const stopSchema = z.object({
+export const deliverySchema = z.object({
   externalId,
-  date: stopDateSchema,
+  date: deliveryDateSchema,
   /** The app's change number. A change with a lower one than Caravan holds is ignored. */
   revision,
   brand: optional(40),
@@ -34,7 +34,6 @@ export const stopSchema = z.object({
   address: addressSchema,
   point: pointSchema.nullable().default(null),
   notes: text(2000).default(""),
-  extras: z.array(z.object({ label: needed(40), value: text(500) })).max(10).default([]),
   serviceMinutes: z.number().int().min(1).max(240),
   load: z.number().min(0).nullable().default(null),
   window: z
@@ -43,21 +42,24 @@ export const stopSchema = z.object({
     .nullable()
     .default(null),
   messages: z.boolean().default(true),
+  // Last, so a stored delivery that gains them keeps the key order of one just parsed.
+  orderRef: optional(64),
+  fields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({}),
 });
 
-export const stopRemovalSchema = z.object({ externalId, revision });
+export const deliveryRemovalSchema = z.object({ externalId, revision });
 
-export type Stop = z.output<typeof stopSchema>;
+export type Delivery = z.output<typeof deliverySchema>;
 /** What an app sends: everything with a default may be left out. */
-export type StopInput = z.input<typeof stopSchema>;
-export type StopRemoval = z.output<typeof stopRemovalSchema>;
+export type DeliveryInput = z.input<typeof deliverySchema>;
+export type DeliveryRemoval = z.output<typeof deliveryRemovalSchema>;
 export type Point = z.output<typeof pointSchema>;
 
-export type StopLocation = {
+export type DeliveryLocation = {
   status: "pending" | "found" | "doubtful" | "not_found";
   point: Point | null;
   source: "app" | "lookup" | "staff" | null;
 };
-export type StopView = Stop & { location: StopLocation };
-export type StopResult = { externalId: string; result: "saved" | "removed" | "unchanged" | "stale" | "invalid"; error?: string };
+export type DeliveryView = Delivery & { location: DeliveryLocation };
+export type DeliveryResult = { externalId: string; result: "saved" | "removed" | "unchanged" | "stale" | "invalid"; error?: string };
 export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string };

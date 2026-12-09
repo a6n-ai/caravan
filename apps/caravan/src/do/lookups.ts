@@ -2,7 +2,7 @@ import { and, eq, lte, min } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { canLookUp, lookupAddress } from "../core/geocode";
 import type { Env } from "../env";
-import { addressPoint, stop } from "./org-schema";
+import { addressPoint, delivery } from "./org-schema";
 
 export const DAILY_LOOKUP_CAP = 1000;
 const BATCH = 10;
@@ -33,7 +33,7 @@ export async function runLookups(storage: DurableObjectStorage, env: Env, fetche
     .all();
 
   for (const row of due) {
-    const user = db.select({ data: stop.data }).from(stop).where(and(eq(stop.addressKey, row.key), eq(stop.removed, false))).limit(1).get();
+    const user = db.select({ data: delivery.data }).from(delivery).where(and(eq(delivery.addressKey, row.key), eq(delivery.removed, false))).limit(1).get();
     const same = and(eq(addressPoint.key, row.key), eq(addressPoint.status, "pending"));
     if (!user?.data) {
       db.delete(addressPoint).where(same).run();

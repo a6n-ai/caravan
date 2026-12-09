@@ -36,6 +36,33 @@ CREATE TABLE address_point (
   updated_at INTEGER NOT NULL
 );
 `,
+  `
+ALTER TABLE stop RENAME TO delivery;
+DROP INDEX stop_date;
+DROP INDEX stop_address;
+ALTER TABLE delivery ADD COLUMN source TEXT NOT NULL DEFAULT 'api';
+ALTER TABLE delivery ADD COLUMN schema_version INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE delivery ADD COLUMN order_ref TEXT;
+ALTER TABLE delivery ADD COLUMN input_hash TEXT;
+CREATE INDEX delivery_date ON delivery (date, removed);
+CREATE INDEX delivery_address ON delivery (address_key);
+CREATE INDEX delivery_order ON delivery (order_ref);
+CREATE TABLE delivery_schema (
+  version INTEGER PRIMARY KEY,
+  settings TEXT NOT NULL,
+  json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE audit_log (
+  id INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  actor_kind TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  external_id TEXT,
+  revision INTEGER
+);
+`,
 ];
 
 /** How many scripts this isolate has run; tests read it. */

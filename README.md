@@ -56,20 +56,21 @@ planner.
     thing in a row, such as "Depot app received 12 deliveries". Lines name who and what, never a customer or a
     delivery.
 - **Deliveries.** Pick a day (default today) to list that day's deliveries with their address, pin and where each came
-  from (an app or by hand). Owners, admins and dispatchers can:
+  from (an app, by hand or by file). Owners, admins and dispatchers can:
   - Place the pin: set a map point for the address by hand. It applies to every delivery at that address, replaces
     a looked-up point and a point sent by an app, and is kept by the daily clean-up.
   - Look it up again: for an address that could not be found, start a fresh lookup.
   - Add delivery: type one in. It is saved as coming from "by hand", is checked against the organization's delivery
     fields like any other, and gets an id made by Caravan. It can hold a brand, a window and a load. An app cannot
     change or remove it.
-  - Edit and Remove: change or remove a delivery that was added by hand (not an app's). Caravan sets the revision for
-    these changes. A removed delivery keeps its details until the daily clean-up clears them under the retention rule.
+  - Edit and Remove: change or remove a delivery that was added by hand or by file (not an app's). Caravan sets the
+    revision for these changes. A removed delivery keeps its details until the daily clean-up clears them under the retention rule.
   - Import file: add many deliveries from a CSV file (up to 1 MB and 2,000 rows; the first row names the columns).
     You match the columns to the delivery fields and say how dates are written, check the result, then import.
     Rows that cannot be taken are listed by row and field, and nothing is saved from them. If the file has an
     order number, match it: importing the file again then updates those deliveries instead of adding them twice, and
-    replaces what is stored, even a change made by hand. Without one, a corrected row imported again is a new
+    replaces what is stored, even a change made by hand, but only a row the file has changed: the same file again
+    leaves a hand edit and a removal alone. Without one, a corrected row imported again is a new
     delivery. An import never changes a delivery that came from an app.
 - **Drivers.** Shifts and limits used when routes are planned. "Add driver" invites a person as a driver (owners and
   admins); until they accept they show as "Waiting to join" (visible to those who may invite).

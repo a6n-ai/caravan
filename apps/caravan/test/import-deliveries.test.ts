@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as ops from "../src/console/ops";
 import { orgFor } from "../src/do/client";
 import { checkImport, importDeliveries } from "../src/services/import-deliveries";
-import { editByHand, listStaffDeliveries, removeByHand } from "../src/services/staff-deliveries";
+import { addByHand, editByHand, listStaffDeliveries, removeByHand } from "../src/services/staff-deliveries";
 import { DEFAULT_FIELD_SETTINGS } from "../src/shared/delivery-fields";
 import type { ImportRowIn } from "../src/shared/import";
 import { join, org } from "./console-helpers";
@@ -140,8 +140,31 @@ describe("importing deliveries from a file", () => {
     await s.send([row(1)]);
     const snapshot = async () => ({ list: await s.list(), audit: await s.sql("SELECT * FROM audit_log"), held: await s.sql("SELECT external_id, revision FROM delivery") });
     const before = await snapshot();
-    expect(await s.check([row(1, { notes: "changed" }), row(2), row(3, { email: "bad" })])).toEqual({ refused: [{ row: 3, error: expect.stringMatching(/email/i) }] });
+    expect(await s.check([row(1, { notes: "changed" }), row(2), row(3, { email: "bad" })])).toEqual({ refused: [{ row: 3, error: expect.stringMatching(/email/i) }], moves: 0 });
     expect(await snapshot()).toEqual(before);
+  });
+
+  it("check counts the rows whose order number is held live on another day, and writes nothing", async () => {
+    const s = await store("imp-moves");
+    const OTHER = "2036-03-10";
+    expect((await s.check([row(1), row(2)])).moves).toBe(0);
+    await s.send([row(1), row(2)]);
+    expect((await s.check([row(1), row(2)])).moves).toBe(0);
+    const before = await s.sql("SELECT external_id, date, revision FROM delivery ORDER BY external_id");
+    const audit = await s.sql("SELECT * FROM audit_log");
+    expect(await s.check([row(1, { date: OTHER }), row(2), row(3, { date: OTHER })])).toEqual({ refused: [], moves: 1 });
+    expect(await s.sql("SELECT external_id, date, revision FROM delivery ORDER BY external_id")).toEqual(before);
+    expect(await s.sql("SELECT * FROM audit_log")).toEqual(audit);
+    await removeByHand(env, s.owner.p, { externalId: "csv_A-1" });
+    expect((await s.check([row(1, { date: OTHER })])).moves).toBe(0);
+  });
+
+  it("heldDays answers the date of each live csv delivery and leaves the rest out", async () => {
+    const s = await store("imp-held-days");
+    await s.send([row(1), row(2)]);
+    const { externalId: hand } = await addByHand(env, s.owner.p, { date: DATE, name: "H", address: { line: "1 Hand St" } });
+    await removeByHand(env, s.owner.p, { externalId: "csv_A-2" });
+    expect(await s.stub.heldDays(s.organizationId, ["csv_A-1", "csv_A-2", hand, "csv_none"])).toEqual({ "csv_A-1": DATE });
   });
 
   it("more than 500 rows, a missing rows key, or a row that is not an object is refused with the plain sentence", async () => {
@@ -171,7 +194,7 @@ describe("importing deliveries from a file", () => {
     const s = await store("imp-roles");
     const dispatcher = await join(s.organizationId, "d@imp-roles.example", "dispatcher");
     const driver = await join(s.organizationId, "r@imp-roles.example", "driver");
-    expect(await ops.checkImportOp(env, dispatcher.headers, { rows: [row(1)] })).toEqual({ refused: [] });
+    expect(await ops.checkImportOp(env, dispatcher.headers, { rows: [row(1)] })).toEqual({ refused: [], moves: 0 });
     expect(await ops.importOp(env, dispatcher.headers, { rows: [row(1)] })).toMatchObject({ saved: 1 });
     await expect(ops.checkImportOp(env, driver.headers, { rows: [row(1)] })).rejects.toThrow(ForbiddenError);
     await expect(ops.importOp(env, driver.headers, { rows: [row(1)] })).rejects.toThrow(ForbiddenError);

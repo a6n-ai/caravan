@@ -125,4 +125,20 @@ describe("decodeCsvBytes", () => {
   it("falls back to Windows-1252 when the bytes are not UTF-8", () => {
     expect(decodeCsvBytes(new Uint8Array([0x43, 0x61, 0x66, 0xe9]).buffer)).toBe("Café");
   });
+
+  it("reads UTF-16 by its byte order mark, as Excel's Unicode Text saves a tab-separated file", () => {
+    const text = "Name\tCity\nZoë\tToronto\n";
+    const le = new Uint8Array(2 + text.length * 2);
+    const be = new Uint8Array(2 + text.length * 2);
+    le.set([0xff, 0xfe]);
+    be.set([0xfe, 0xff]);
+    [...text].forEach((c, i) => {
+      const code = c.charCodeAt(0);
+      le.set([code & 0xff, code >> 8], 2 + i * 2);
+      be.set([code >> 8, code & 0xff], 2 + i * 2);
+    });
+    expect(decodeCsvBytes(le.buffer)).toBe(text);
+    expect(decodeCsvBytes(be.buffer)).toBe(text);
+    expect(rowsOf(decodeCsvBytes(le.buffer)).rows).toEqual([["Name", "City"], ["Zoë", "Toronto"]]);
+  });
 });

@@ -178,6 +178,17 @@ export class OrgDO extends DurableObject<Env> {
     });
   }
 
+  /** The day each of these ids is live on, for the file deliveries among them; the rest are left out. At most 500 ids, one lookup each (a statement binds at most 100 values). */
+  async heldDays(organizationId: string, ids: string[]): Promise<Record<string, string>> {
+    this.bind(organizationId);
+    const days: Record<string, string> = {};
+    for (const id of ids.slice(0, 500)) {
+      const held = this.db.select({ date: delivery.date }).from(delivery).where(and(eq(delivery.externalId, id), eq(delivery.source, "csv"), eq(delivery.removed, false), isNotNull(delivery.data))).get();
+      if (held?.date) days[id] = held.date;
+    }
+    return days;
+  }
+
   // Revision fixed at 1: hand deliveries saved before this path were hashed at revision 1, and must still read as unchanged.
   private staffHash(item: StaffDelivery): Promise<string> {
     return sha256Hex(JSON.stringify(sortKeys({ ...item, revision: 1 })));
@@ -191,8 +202,10 @@ export class OrgDO extends DurableObject<Env> {
     if (mode === "edit" && (!held || held.removed)) return { externalId, result: "invalid", error: NOT_HERE };
     const source = (mode === "add" ? "hand" : mode === "put" ? "csv" : held!.source) as Source;
     if (held && (held.source !== source || !isStaffMade(held.source))) return { externalId, result: "invalid", error: FOREIGN };
+    // A csv row keeps its last import's hash through an edit (see below), so only an import may use it as "the file is unchanged".
+    const keepsImportHash = mode === "edit" && source === "csv";
     // Removal keeps the hash, so the same content again leaves a removed row removed; only different content brings it back.
-    if (held && held.inputHash === hash) return { externalId, result: "unchanged" };
+    if (held && !keepsImportHash && held.inputHash === hash) return { externalId, result: "unchanged" };
     const { version, settings } = this.currentFields();
     const revision = held ? held.revision + 1 : 1;
     // The edit form sends back what the check filled in (default minutes, the fallback name) as if typed, so the hash cannot tell.
@@ -200,7 +213,8 @@ export class OrgDO extends DurableObject<Env> {
       const checked = checkDelivery({ ...item, revision }, settings, addressText(item.address));
       if (checked.ok && sameDelivery(checked.delivery, stored(held.data))) return { externalId, result: "unchanged", ...(checked.ignored.length && { ignored: checked.ignored }) };
     }
-    return this.putDelivery({ ...item, revision }, hash, { by, source, version, settings }, added);
+    // An edit of a csv row must not make the file's own row look changed: it would save back over the edit, or revive a removal.
+    return this.putDelivery({ ...item, revision }, keepsImportHash ? held!.inputHash ?? hash : hash, { by, source, version, settings }, added);
   }
 
   async removeByStaff(organizationId: string, externalId: string, by: Actor): Promise<DeliveryResult> {

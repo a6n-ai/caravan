@@ -83,13 +83,53 @@ describe("the csv import write path", () => {
     expect((await s.audit()).at(-1)).toEqual({ action: "received", actor_kind: "person", revision: 3 });
   });
 
-  it("a row staff edited is saved over by an import whose content differs", async () => {
+  it("a row staff edited is saved over by an import whose content changed, at the next revision", async () => {
     const s = store("csv_edited");
     await s.importRows(draft());
     await s.stub.saveByStaff("csv_edited", draft({ notes: "by staff" }), PERSON, "edit");
-    expect(await s.importRows(draft())).toEqual([{ externalId: ID, result: "saved" }]);
-    expect(await s.stub.deliveryForEdit("csv_edited", ID)).toMatchObject({ notes: "" });
+    expect(await s.importRows(draft({ notes: "file changed" }))).toEqual([{ externalId: ID, result: "saved" }]);
+    expect(await s.stub.deliveryForEdit("csv_edited", ID)).toMatchObject({ notes: "file changed" });
     expect(await s.revision()).toBe(3);
+  });
+
+  it("the same file again leaves a staff edit alone", async () => {
+    const s = store("csv_edit_kept");
+    await s.importRows(draft());
+    await s.stub.saveByStaff("csv_edit_kept", draft({ notes: "by staff" }), PERSON, "edit");
+    expect(await s.importRows(draft())).toEqual([{ externalId: ID, result: "unchanged" }]);
+    expect(await s.stub.deliveryForEdit("csv_edit_kept", ID)).toMatchObject({ notes: "by staff" });
+    expect(await s.revision()).toBe(2);
+  });
+
+  it("an edited then removed row stays removed when the same file is imported again", async () => {
+    const s = store("csv_edit_removed");
+    await s.importRows(draft());
+    await s.stub.saveByStaff("csv_edit_removed", draft({ notes: "by staff" }), PERSON, "edit");
+    await s.stub.removeByStaff("csv_edit_removed", ID, PERSON);
+    expect(await s.importRows(draft())).toEqual([{ externalId: ID, result: "unchanged" }]);
+    expect(await s.stub.deliveryForEdit("csv_edit_removed", ID)).toBeNull();
+    expect(await s.importRows(draft({ notes: "file changed" }))).toEqual([{ externalId: ID, result: "saved" }]);
+  });
+
+  it("a csv row edited back to its imported content is unchanged on the same file, with nothing lost", async () => {
+    const s = store("csv_edit_back");
+    await s.importRows(draft());
+    await s.stub.saveByStaff("csv_edit_back", draft({ notes: "by staff" }), PERSON, "edit");
+    expect(await s.stub.saveByStaff("csv_edit_back", draft(), PERSON, "edit")).toEqual({ externalId: ID, result: "saved" });
+    expect(await s.importRows(draft())).toEqual([{ externalId: ID, result: "unchanged" }]);
+    expect(await s.stub.saveByStaff("csv_edit_back", draft(), PERSON, "edit")).toEqual({ externalId: ID, result: "unchanged" });
+    expect(await s.stub.deliveryForEdit("csv_edit_back", ID)).toMatchObject({ notes: "" });
+    expect(await s.revision()).toBe(3);
+  });
+
+  it("a hand delivery's edit hashes the edit: the same edit again is unchanged, a different one is saved", async () => {
+    const s = store("csv_hand");
+    await s.stub.saveByStaff("csv_hand", draft({ externalId: "by_hand" }), PERSON, "add");
+    expect(await s.stub.saveByStaff("csv_hand", draft({ externalId: "by_hand", notes: "a" }), PERSON, "edit")).toEqual({ externalId: "by_hand", result: "saved" });
+    expect(await s.stub.saveByStaff("csv_hand", draft({ externalId: "by_hand", notes: "a" }), PERSON, "edit")).toEqual({ externalId: "by_hand", result: "unchanged" });
+    expect(await s.stub.saveByStaff("csv_hand", draft({ externalId: "by_hand", notes: "b" }), PERSON, "edit")).toEqual({ externalId: "by_hand", result: "saved" });
+    const [{ input_hash }] = await s.sql<{ input_hash: string }>("SELECT input_hash FROM delivery");
+    expect(input_hash).toBeTruthy();
   });
 
   it('an invalid item is answered "invalid" and the others in the call are still saved', async () => {

@@ -50,12 +50,18 @@ not trust that work: it parses and judges every row against the fields in force,
 answers refused rows by row number and field, never with the value. `checkImportFn` is a dry run with the same
 judgement; `importDeliveriesFn` saves through `importByStaff` in the organization's store. Ids are `csv_<order
 number>` when the row has one, so importing the file again updates those deliveries; without one the id is `csv_` and
-a hash of the row's content, so the same content is the same delivery. Revision is 1 and set by the server. Content
-that differs under the same id replaces what is stored, including a change made by hand, and an import never brings
-back a removed delivery. A `csv` delivery can be edited and removed by staff like a hand one. An id that belongs to
-another source is refused, in both directions, so an import never touches an app's delivery. The audit log holds the
-counts, not file details. Limits: 1 MB and 2,000 rows a file, checked in the browser; 500 rows a request, checked
-again on the server.
+a hash of the row's content, so the same content is the same delivery. Revision is set by the server. A row is skipped
+as unchanged when its content hash equals the last import's hash held with the delivery, so the same file again leaves
+a staff edit alone and a removed delivery removed; a row whose content changed replaces what is stored, including a
+change made by hand, and brings a removed delivery back. An edit of a `csv` delivery keeps that last import hash
+(whatever the edit's own content) and skips the hash shortcut, so only the content comparison decides whether the edit
+changes anything. A `csv` delivery can be edited and removed by staff like a hand one. An id that belongs to another
+source is refused, in both directions, so an import never touches an app's delivery. Order numbers carry no date, so
+one that restarts each day names the same delivery: `heldDays(ids)` in the store answers the day each live `csv`
+delivery is held on (read-only, at most 500 ids), `checkImportFn` returns `moves`, the number of rows whose id is held
+live on a different day, and the preview says that importing moves those deliveries. The audit log holds one line per
+delivery saved or removed, with its id, which for a row with an order number is `csv_<order number>`, and no other file
+detail. Limits: 1 MB and 2,000 rows a file, checked in the browser; 500 rows a request, checked again on the server.
 
 Each organization has a time zone, kept in its store (UTC while none is chosen). It decides "today", the dashboard's
 day, the clean-up day and the times the console shows. An organization without a zone keeps the extra day before

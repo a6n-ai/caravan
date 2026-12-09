@@ -187,10 +187,16 @@ describe("parseNumber", () => {
 
   it("takes the decimal sign it was told and nothing else", () => {
     expect(parseNumber("2,5", false)).toBeNull();
-    expect(parseNumber("2.5", true)).toBeNull();
     expect(parseNumber("1e3", false)).toBeNull();
     expect(parseNumber("12 kg", false)).toBeNull();
     expect(parseNumber("", false)).toBeNull();
+  });
+
+  it("with a decimal comma, a plain dot decimal is read too, but both separators in one text are not", () => {
+    expect(parseNumber("2.5", true)).toBe(2.5);
+    expect(parseNumber("0.125", true)).toBe(0.125);
+    expect(parseNumber("1.250,5", true)).toBeNull();
+    expect(parseNumber("1,250.5", true)).toBeNull();
   });
 
   it("refuses 1,250 either way: it could be a thousands separator", () => {

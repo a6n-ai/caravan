@@ -54,11 +54,15 @@ export async function checkImport(env: Env, p: Principal, input: unknown): Promi
   const rows = readRows(p, input);
   const { settings, parsed } = await parsedRows(env, p, rows);
   const items = parsed.filter(isItem);
-  const verdicts = await orgFor(env, p.organizationId).checkStaffDeliveries(p.organizationId, items.map((r) => r.item));
+  const org = orgFor(env, p.organizationId);
+  const verdicts = await org.checkStaffDeliveries(p.organizationId, items.map((r) => r.item));
   const refused = new Map<number, Refusal>();
   parsed.forEach((r) => "error" in r && refused.set(r.row, r));
   items.forEach(({ row }, i) => verdicts[i] !== null && refused.set(row, { row, error: plainError(verdicts[i]!, settings) }));
-  return { refused: [...refused.values()].sort((a, b) => a.row - b.row) };
+  const withIds = await Promise.all(items.map((r) => withId(r.item)));
+  const held = await org.heldDays(p.organizationId, [...new Set(withIds.map((i) => i.externalId))]);
+  const moves = withIds.filter((i) => held[i.externalId] !== undefined && held[i.externalId] !== i.date).length;
+  return { refused: [...refused.values()].sort((a, b) => a.row - b.row), moves };
 }
 
 export async function importDeliveries(env: Env, p: Principal, input: unknown): Promise<ImportAnswer> {

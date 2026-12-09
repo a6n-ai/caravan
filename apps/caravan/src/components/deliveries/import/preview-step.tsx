@@ -8,7 +8,7 @@ import { errorText } from "../../lib/error-text";
 import { RefusedList } from "./refused-list";
 import { byRow, count, prepare, valueOf, type Table } from "./prepare";
 
-export type Checked = { rows: Mapped[]; refused: Refusal[] };
+export type Checked = { rows: Mapped[]; refused: Refusal[]; moves: number };
 
 /** Asks the server which rows it would take, without saving anything, and shows what the import will do. */
 export function PreviewStep({
@@ -40,13 +40,15 @@ export function PreviewStep({
     (async () => {
       const refused: Refusal[] = [...prepared.local];
       let done = 0;
+      let moves = 0;
       for (const batch of chunk(prepared.ready, IMPORT_BATCH)) {
         const answer = await checkImportFn({ data: { rows: batch.map(({ row, delivery }) => ({ row, delivery })) } });
         refused.push(...answer.refused);
+        moves += answer.moves;
         setProgress((done += batch.length));
       }
       const bad = new Set(refused.map((r) => r.row));
-      setChecked({ rows: prepared.ready.filter((r) => !bad.has(r.row)), refused: refused.sort(byRow) });
+      setChecked({ rows: prepared.ready.filter((r) => !bad.has(r.row)), refused: refused.sort(byRow), moves });
     })().catch((err) => setError(errorText(err)));
   }, [prepared]);
 
@@ -68,7 +70,10 @@ export function PreviewStep({
           {!mapping.includes("orderRef") ? (
             <p className="text-sm text-muted-foreground">Without an order number, a row you correct in the file and import again is added as a new delivery. Match an order number to update it instead.</p>
           ) : null}
-          <p className="text-sm text-muted-foreground">Rows whose order number is already here replace what is stored, including changes made by hand.</p>
+          <p className="text-sm text-muted-foreground">Rows already imported from this file are left alone. A row the file has changed replaces what is stored, including changes made by hand.</p>
+          {checked.moves > 0 ? (
+            <p className="text-sm">{`${count(checked.moves)} ${checked.moves === 1 ? "row uses an order number that is" : "rows use an order number that is"} already here on another day. Importing moves ${checked.moves === 1 ? "that delivery" : "those deliveries"} to the day in the file.`}</p>
+          ) : null}
           {checked.rows.length ? (
             <div className="overflow-x-auto rounded-md border">
               <table className="w-full min-w-max text-left text-sm">

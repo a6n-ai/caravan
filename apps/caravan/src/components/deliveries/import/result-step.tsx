@@ -64,7 +64,7 @@ export function ResultStep({ checked, lock, report, onClose }: { checked: Checke
       ) : null}
       {done ? (
         <>
-          <dl className="grid grid-cols-3 gap-3 text-sm">
+          <dl role="status" className="grid grid-cols-3 gap-3 text-sm">
             {([["Saved", totals.saved], ["Unchanged", totals.unchanged], ["Refused", totals.refused.length]] as const).map(([name, n]) => (
               <div key={name} className="rounded-md border px-3 py-2">
                 <dt className="text-xs text-muted-foreground">{name}</dt>

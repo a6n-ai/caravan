@@ -89,6 +89,10 @@ export function parseCsv(
 }
 
 export function decodeCsvBytes(bytes: ArrayBuffer): string {
+  // Excel's "Unicode Text" is UTF-16 with a mark; read as UTF-8 or Windows-1252 it would be garbage.
+  const [a, b] = new Uint8Array(bytes);
+  if (a === 0xff && b === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (a === 0xfe && b === 0xff) return new TextDecoder("utf-16be").decode(bytes);
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {

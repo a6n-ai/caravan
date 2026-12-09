@@ -47,6 +47,10 @@ export class OrgDO extends DurableObject<Env> {
     // A throw here resets the object, so a half-migrated store never serves.
     ctx.blockConcurrencyWhile(async () => {
       migrate(ctx.storage);
+      // Details saved before clean-up existed have no run planned; without one they would be kept for good.
+      if (cleanupDue(ctx.storage) === null && this.db.select({ id: delivery.externalId }).from(delivery).where(isNotNull(delivery.data)).limit(1).get()) {
+        await scheduleCleanup(ctx.storage, Date.now());
+      }
     });
   }
 
@@ -136,9 +140,16 @@ export class OrgDO extends DurableObject<Env> {
   /** The store's only alarm: lookups and the daily clean-up, then the earlier of what each wants next. */
   async alarm(): Promise<void> {
     const storage = this.ctx.storage;
-    const lookups = await runLookups(storage, this.env);
+    // First, and synchronous: a failing lookup must not keep details past their days.
     const due = cleanupDue(storage);
     if (due !== null && due <= Date.now()) runCleanup(storage, Date.now());
+    let lookups: number | null;
+    try {
+      lookups = await runLookups(storage, this.env);
+    } catch (error) {
+      console.error(`address lookups failed: ${error instanceof Error ? error.name : "unknown"}`);
+      lookups = Date.now() + 60 * 60_000;
+    }
     const wakes = [lookups, cleanupDue(storage)].filter((at): at is number => at !== null);
     if (wakes.length) await storage.setAlarm(Math.min(...wakes));
     else await storage.deleteAlarm();

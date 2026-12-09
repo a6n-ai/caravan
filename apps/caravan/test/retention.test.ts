@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as ops from "../src/console/ops";
 import { runCleanup } from "../src/do/cleanup";
 import { orgFor } from "../src/do/client";
+import { OrgDO } from "../src/do/org-do";
 import { checked } from "./checked";
 import { join, org } from "./console-helpers";
 import { applyMigrations } from "./migrate";
@@ -181,6 +182,55 @@ describe("the one alarm", () => {
     });
     await s.stub.saveRetention("alarm_save", 60, { kind: "person", id: "u1" });
     expect(new Date((await s.alarm())!).toISOString()).toMatch(/T03:00:00\.000Z$/);
+  });
+});
+
+describe("the alarm after a deploy and when lookups fail", () => {
+  const forget = (stub: ReturnType<typeof orgFor>) =>
+    runInDurableObject(stub, async (_o, state) => {
+      state.storage.kv.delete("next_cleanup_at");
+      await state.storage.deleteAlarm();
+    });
+  // A second object over the same storage, built as after a deploy; its constructor does the start-up work.
+  const restart = (stub: ReturnType<typeof orgFor>) =>
+    runInDurableObject(stub, async (_o, state) => {
+      new OrgDO(state, env);
+      await state.blockConcurrencyWhile(async () => {});
+    });
+
+  it("schedules a clean-up when a store already holds details but has none planned", async () => {
+    const s = await store("alarm_boot");
+    await s.put([send("old", dayOffset(-200), { point: { lat: 1, lng: 2 } })]);
+    await forget(s.stub);
+    await restart(s.stub);
+    expect(new Date((await s.alarm())!).toISOString()).toMatch(/T03:00:00\.000Z$/);
+    await runInDurableObject(s.stub, (_o, state) => state.storage.kv.put("next_cleanup_at", 0));
+    await s.wake();
+    expect((await s.row("old")).data).toBeNull();
+  });
+
+  it("sets no alarm on a restart while no delivery holds details", async () => {
+    const s = await store("alarm_boot_empty");
+    await s.put([send("old", dayOffset(-200), { point: { lat: 1, lng: 2 } })]);
+    await s.clean();
+    await forget(s.stub);
+    await restart(s.stub);
+    expect(await s.alarm()).toBeNull();
+  });
+
+  it("clears old details and keeps an alarm even when the lookups throw", async () => {
+    const s = await store("alarm_lookups_throw");
+    await s.put([send("old", dayOffset(-200), { point: { lat: 1, lng: 2 } })]);
+    await runInDurableObject(s.stub, async (o, state) => {
+      state.storage.kv.put("next_cleanup_at", 0);
+      await state.storage.deleteAlarm();
+      (o as unknown as { env: unknown }).env = new Proxy({}, { get: () => { throw new Error("secret lookup detail"); } });
+      await o.alarm();
+    });
+    expect((await s.row("old")).data).toBeNull();
+    const at = (await s.alarm())!;
+    expect(at).toBeGreaterThan(Date.now() + 50 * 60_000);
+    expect(at).toBeLessThanOrEqual(Date.now() + 61 * 60_000);
   });
 });
 

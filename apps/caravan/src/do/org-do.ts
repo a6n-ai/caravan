@@ -18,11 +18,14 @@ import { reserveLookup, runLookups } from "./lookups";
 import { migrate } from "./migrations";
 import * as schema from "./org-schema";
 import { locationOf } from "./delivery-location";
+import { EXISTS, FOREIGN, NOT_HERE, type StaffDelivery } from "./delivery-errors";
+import { isStaffMade } from "../shared/staff-made";
 
 const { driver, delivery, addressPoint, deliverySchemaVersion } = schema;
 
 const MAX_APP_KEYS = 100;
-const FOREIGN = "This delivery came from somewhere else";
+
+const addressText = (a: { line: string; city?: string | null }) => [a.line, a.city].filter(Boolean).join(", ");
 
 type FieldsInForce = { version: number; settings: FieldSettings; json: object };
 type WriteContext = { by: Actor; source: Source; version: number; settings: FieldSettings };
@@ -136,10 +139,51 @@ export class OrgDO extends DurableObject<Env> {
       const { version, settings } = this.currentFields();
       return items.map((item, i) => this.putDelivery(item, hashes[i], { by, source, version, settings }, () => newAddresses++));
     });
+    await this.afterWrite(newAddresses, results);
+    return results;
+  }
+
+  private async afterWrite(newAddresses: number, results: DeliveryResult[]): Promise<void> {
     // Now, even if an alarm is already set: that one may be hours away, waiting to retry something else.
     if (newAddresses) await this.ctx.storage.setAlarm(Date.now());
     if (results.some((r) => r.result === "saved")) await scheduleCleanup(this.ctx.storage, Date.now());
-    return results;
+  }
+
+  /** Staff add or edit one delivery they made by hand; the store sets the revision, so two saves in a row both land. */
+  async saveByStaff(organizationId: string, item: StaffDelivery, by: Actor, source: "hand", mode: "add" | "edit"): Promise<DeliveryResult> {
+    this.bind(organizationId);
+    // Revision fixed at 1: hand deliveries saved before this path were hashed at revision 1, and must still read as unchanged.
+    const hash = await sha256Hex(JSON.stringify(sortKeys({ ...item, revision: 1 })));
+    const { externalId } = item;
+    let newAddresses = 0;
+    const result = this.ctx.storage.transactionSync((): DeliveryResult => {
+      const held = this.db.select().from(delivery).where(eq(delivery.externalId, externalId)).get();
+      if (mode === "add" && held) return { externalId, result: "invalid", error: EXISTS };
+      if (mode === "edit" && (!held || held.removed)) return { externalId, result: "invalid", error: NOT_HERE };
+      if (held && held.source !== source) return { externalId, result: "invalid", error: FOREIGN };
+      if (held && !held.removed && held.inputHash === hash) return { externalId, result: "unchanged" };
+      const { version, settings } = this.currentFields();
+      return this.putDelivery({ ...item, revision: held ? held.revision + 1 : 1 }, hash, { by, source, version, settings }, () => newAddresses++);
+    });
+    await this.afterWrite(newAddresses, [result]);
+    return result;
+  }
+
+  async removeByStaff(organizationId: string, externalId: string, by: Actor): Promise<DeliveryResult> {
+    this.bind(organizationId);
+    return this.ctx.storage.transactionSync((): DeliveryResult => {
+      const held = this.db.select().from(delivery).where(eq(delivery.externalId, externalId)).get();
+      if (!held || held.removed) return { externalId, result: "invalid", error: NOT_HERE };
+      if (!isStaffMade(held.source)) return { externalId, result: "invalid", error: FOREIGN };
+      return this.removeDelivery({ externalId, revision: held.revision + 1 }, by, held.source as Source);
+    });
+  }
+
+  /** The delivery as stored, for the edit form; only one staff made and that is still live. */
+  async deliveryForEdit(organizationId: string, externalId: string): Promise<Delivery | null> {
+    this.bind(organizationId);
+    const held = this.db.select({ data: delivery.data, removed: delivery.removed, source: delivery.source }).from(delivery).where(eq(delivery.externalId, externalId)).get();
+    return held && !held.removed && held.data && isStaffMade(held.source) ? stored(held.data) : null;
   }
 
   /** The store's only alarm: lookups and the daily clean-up, then the earlier of what each wants next. */
@@ -266,7 +310,7 @@ export class OrgDO extends DurableObject<Env> {
       const repeat = revision === held.revision && !held.removed && held.inputHash !== null && held.inputHash === hash;
       return { externalId, result: repeat ? "unchanged" : "stale" };
     }
-    const checked = checkDelivery(input, settings);
+    const checked = checkDelivery(input, settings, isStaffMade(source) ? addressText(input.address) : undefined);
     if (!checked.ok) return { externalId, result: "invalid", error: checked.error };
     const stored = checked.delivery;
     const key = addressKey(stored.address);

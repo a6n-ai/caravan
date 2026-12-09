@@ -33,7 +33,7 @@ function ownValue(field: OwnField, v: unknown): { value: string | number | boole
 }
 
 /** Judges one delivery against an organization's fields. Pure: the caller records which version of the settings it used. */
-export function checkDelivery(input: SentDelivery, settings: FieldSettings): DeliveryCheck {
+export function checkDelivery(input: SentDelivery, settings: FieldSettings, fallbackName?: string): DeliveryCheck {
   const sent = input.fields;
   for (const key of Object.keys(sent)) {
     if (!settings.own.some((f) => f.key === key)) return { ok: false, error: `fields.${key}: not a field here` };
@@ -53,7 +53,7 @@ export function checkDelivery(input: SentDelivery, settings: FieldSettings): Del
       return { ok: false, error: `${key}: required` };
     }
   }
-  if (absent(out.name)) out.name = absent(out.orderRef) ? input.externalId : out.orderRef;
+  if (absent(out.name)) out.name = absent(out.orderRef) ? (fallbackName || input.externalId) : out.orderRef;
   out.serviceMinutes ??= settings.defaultServiceMinutes;
 
   for (const field of settings.own) {

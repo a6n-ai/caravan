@@ -24,9 +24,11 @@ export function InviteForm({ roles, done }: { roles: OrgRole[]; done: () => void
         </div>
       ) : null}
       <FormError error={error} />
-      <Button type="submit" disabled={pending}>
-        Send invite
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" disabled={pending}>
+          Send invite
+        </Button>
+      </div>
     </form>
   );
 }

@@ -22,9 +22,11 @@ export function FixAddress({ row, saved }: { row: DeliveryRow; saved: () => void
       </div>
       <p className="text-sm text-muted-foreground">This fixes every delivery to this address.</p>
       <FormError error={error} />
-      <Button type="submit" disabled={pending}>
-        Place the pin
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" disabled={pending}>
+          Place the pin
+        </Button>
+      </div>
     </form>
   );
 }

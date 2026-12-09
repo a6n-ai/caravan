@@ -95,9 +95,11 @@ function NewKey({ lock, created, done }: { lock: (locked: boolean) => void; crea
     <form method="post" onSubmit={onSubmit} className="grid gap-3">
       <Field label="Name" name="name" maxLength={32} placeholder="Online shop" required />
       <FormError error={error} />
-      <Button type="submit" disabled={pending}>
-        Create key
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" disabled={pending}>
+          Create key
+        </Button>
+      </div>
     </form>
   );
 }

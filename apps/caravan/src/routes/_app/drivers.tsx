@@ -113,9 +113,11 @@ function DriverForm({ driver, saved }: { driver: RosterRow; saved: () => void })
         Include in route planning
       </Label>
       <FormError error={error} />
-      <Button type="submit" disabled={pending}>
-        Save driver
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" disabled={pending}>
+          Save driver
+        </Button>
+      </div>
     </form>
   );
 }

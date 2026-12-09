@@ -91,9 +91,11 @@ function Entries({ form, date, saved }: { form: DeliveryForm; date: string; save
         ))}
       </div>
       <FormError error={error} />
-      <Button type="submit" disabled={pending}>
-        Add delivery
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" disabled={pending}>
+          Add delivery
+        </Button>
+      </div>
     </form>
   );
 }

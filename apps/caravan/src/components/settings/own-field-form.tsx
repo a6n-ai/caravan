@@ -112,7 +112,6 @@ export function OwnFieldForm({ initial, saved, apply, done }: { initial: OwnFiel
                     <Button
                       type="button"
                       variant="ghost"
-                      size="sm"
                       onClick={() => setChoices(isSaved(c.value) ? choices.map((o, j) => (j === i ? { ...o, retired: true } : o)) : choices.filter((_, j) => j !== i))}
                     >
                       {isSaved(c.value) ? "Retire" : "Remove"}
@@ -153,9 +152,11 @@ export function OwnFieldForm({ initial, saved, apply, done }: { initial: OwnFiel
         Drivers see this
       </Label>
       <FormError error={error} />
-      <Button type="submit" disabled={pending}>
-        {initial ? "Save field" : "Add field"}
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" disabled={pending}>
+          {initial ? "Save field" : "Add field"}
+        </Button>
+      </div>
     </form>
   );
 }

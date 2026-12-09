@@ -1,20 +1,23 @@
 import { CreateDialog } from "@foundry/console/create-dialog";
+import { FilterMenu } from "@foundry/console/filter-menu";
 import { PageHeader } from "@foundry/console/page-header";
 import { ResourceTable } from "@foundry/console/resource-table";
 import { runAction } from "@foundry/console/run-action";
+import { Toolbar } from "@foundry/console/toolbar";
 import { Button } from "@foundry/ui/button";
 import { toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
+import { DayPicker } from "../../components/day-picker";
 import { FixAddress } from "../../components/deliveries/fix-address";
 import { HandDeliveryForm } from "../../components/deliveries/hand-delivery-form";
-import { Field } from "../../components/field";
 import { errorText } from "../../components/lib/error-text";
 import { requirePage } from "../../components/lib/require-page";
 import { fixAddressFn, getDeliveries } from "../../console/deliveries.fns";
 import type { DeliveryRow } from "../../shared/console";
 import { allows } from "../../shared/permissions";
-import { todayIn } from "../../shared/time-zone";
+import { shiftDate, todayIn } from "../../shared/time-zone";
 
 const MAX_ROWS = 500;
 // The router keeps a refused date in the search next to the checked one, so every reader checks it again.
@@ -47,6 +50,8 @@ function Deliveries() {
   const router = useRouter();
   const canWrite = allows(shell.roles, "delivery", "write");
   const [placing, setPlacing] = useState<DeliveryRow | null>(null);
+  // No day in the search means today, so the address stays plain.
+  const goTo = (day: string | undefined) => void navigate({ search: (prev) => ({ ...prev, date: day }) });
   const matching = pin ? rows.filter((r) => r.pin === "not_found") : rows;
   return (
     <>
@@ -54,41 +59,47 @@ function Deliveries() {
         crumbs={[{ label: "Deliveries" }]}
         description={`${pin ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date}${shell.timeZone === null ? " (UTC)" : ""}`}
         actions={
-          <div className="flex flex-wrap items-end gap-3">
-            <Field
-              label="Day"
-              type="date"
-              value={date}
-              onChange={(e) => isDate(e.target.value) && void navigate({ search: (prev) => ({ ...prev, date: e.target.value }) })}
-            />
-            {canWrite ? (
-              <CreateDialog trigger="Add delivery" title="Add delivery">
-                {(done) => (
-                  <HandDeliveryForm
-                    date={date}
-                    saved={(day) => {
-                      toast.success("Delivery added");
-                      // On another day the new row is not on this page: go where it is.
-                      void (day === date ? router.invalidate() : navigate({ search: (prev) => ({ ...prev, date: day }) })).then(done);
-                    }}
-                  />
-                )}
-              </CreateDialog>
-            ) : null}
-          </div>
+          canWrite ? (
+            <CreateDialog trigger="Add delivery" title="Add delivery">
+              {(done) => (
+                <HandDeliveryForm
+                  date={date}
+                  saved={(day) => {
+                    toast.success("Delivery added");
+                    // On another day the new row is not on this page: go where it is.
+                    void (day === date ? router.invalidate() : navigate({ search: (prev) => ({ ...prev, date: day }) })).then(done);
+                  }}
+                />
+              )}
+            </CreateDialog>
+          ) : null
         }
       />
-      <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
-        <Button
-          variant={pin ? "default" : "outline"}
-          size="sm"
-          aria-pressed={pin}
-          onClick={() => void navigate({ search: (prev) => ({ ...prev, pin: pin ? undefined : "not_found" }) })}
-        >
-          Not found only
-        </Button>
+      <Toolbar
+        filters={
+          <>
+            <div role="group" aria-label="Day" className="flex items-center gap-2">
+              <Button variant="outline" size="icon" aria-label="Previous day" onClick={() => goTo(shiftDate(date, -1))}>
+                <ChevronLeftIcon />
+              </Button>
+              <DayPicker value={date} onChange={(iso) => isDate(iso) && goTo(iso)} />
+              <Button variant="outline" size="icon" aria-label="Next day" onClick={() => goTo(shiftDate(date, 1))}>
+                <ChevronRightIcon />
+              </Button>
+              <Button variant="outline" disabled={date === todayIn(shell.timeZone)} onClick={() => goTo(undefined)}>
+                Today
+              </Button>
+            </div>
+            <FilterMenu
+              facets={[{ key: "pin", label: "Pin", options: [{ value: "not_found", label: "Not found" }] }]}
+              value={search}
+              onChange={(next) => void navigate({ search: (prev) => ({ ...prev, pin: next.pin === "not_found" ? "not_found" : undefined }) })}
+            />
+          </>
+        }
+      >
         {matching.length > MAX_ROWS ? <p className="text-sm text-muted-foreground">Showing the first {MAX_ROWS}.</p> : null}
-      </div>
+      </Toolbar>
       <ResourceTable<DeliveryRow>
         label="Deliveries"
         rows={matching.slice(0, MAX_ROWS)}

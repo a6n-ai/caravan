@@ -74,6 +74,8 @@ describe("the organization time zone", () => {
 describe("clean-up by the zone", () => {
   it("counts the kept days from the local date, and keeps the extra day only with no zone", async () => {
     const now = Date.parse("2026-12-09T15:00:00Z");
+    // Frozen so an alarm cannot clean by the real date, which has passed this one.
+    vi.useFakeTimers({ toFake: ["Date"], now });
     const dates = ["d0910", "d0909"] as const;
     const deliveries = () => [send(dates[0], "2026-09-10"), send(dates[1], "2026-09-09")];
 
@@ -90,6 +92,7 @@ describe("clean-up by the zone", () => {
   });
 
   it("uses the local date late in the evening, when UTC is already tomorrow", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T03:30:00Z") });
     const s = await store("tz_cut_late");
     await s.put([send("a", "2026-09-08"), send("b", "2026-09-09"), send("c", "2026-09-10"), send("d", "2026-09-11")]);
     await s.save("America/Toronto");
@@ -109,6 +112,7 @@ describe("clean-up by the zone", () => {
 
   it("plans the next run by the zone", async () => {
     const now = Date.parse("2026-12-09T12:00:00Z");
+    vi.useFakeTimers({ toFake: ["Date"], now });
     const s = await store("tz_next");
     await s.put([send("a", "2026-12-09")]);
     await s.save("Asia/Dubai");

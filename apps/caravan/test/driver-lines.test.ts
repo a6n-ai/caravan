@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPendingDriver, MAX_NEW_DRIVERS, parseDriverLines, PENDING_PREFIX } from "../src/shared/driver";
+import { isPendingDriver, MAX_DRIVER_TEXT, MAX_NEW_DRIVERS, parseDriverLines, PENDING_PREFIX } from "../src/shared/driver";
 
 const drivers = (text: string) => {
   const r = parseDriverLines(text);
@@ -18,6 +18,12 @@ const problems = (text: string) => {
 };
 
 describe("parsing a list of new drivers", () => {
+  it("the text cap holds the longest list the parser accepts", () => {
+    const longest = Array.from({ length: MAX_NEW_DRIVERS }, (_, i) => `${"n".repeat(60)} , ${String(i).padStart(8, "c")} , ${"x".repeat(100)}`).join("\r\n");
+    expect(drivers(longest)).toHaveLength(MAX_NEW_DRIVERS);
+    expect(longest.length).toBeLessThanOrEqual(MAX_DRIVER_TEXT);
+  });
+
   it("takes a name alone", () => {
     expect(drivers("Ada")).toEqual([{ name: "Ada", code: null, note: null }]);
   });

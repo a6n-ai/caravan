@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { driverInput } from "../shared/driver";
+import { driverInput, MAX_DRIVER_TEXT } from "../shared/driver";
 import { run } from "./boundary";
 import * as ops from "./ops";
 
@@ -13,7 +13,7 @@ export const saveDriverFn = createServerFn({ method: "POST" })
   .handler(({ data }) => run(() => ops.saveProfile(env, getRequestHeaders(), data)));
 
 export const addDriversFn = createServerFn({ method: "POST" })
-  .validator(z.object({ text: z.string().max(5000) }))
+  .validator(z.object({ text: z.string().max(MAX_DRIVER_TEXT) }))
   .handler(({ data }) => run(() => ops.addDriversByStaff(env, getRequestHeaders(), data)));
 
 export const linkDriverFn = createServerFn({ method: "POST" })

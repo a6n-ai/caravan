@@ -27,6 +27,8 @@ export const isPendingDriver = (userId: string): boolean => userId.startsWith(PE
 export type NewDriver = { name: string; code: string | null; note: string | null; line?: number };
 
 export const MAX_NEW_DRIVERS = 50;
+// 50 lines of the longest name, code and note, with their commas and line ends, and room to spare.
+export const MAX_DRIVER_TEXT = 10_000;
 
 /** One driver per line: name, code, note. Problems name the line and never repeat what was typed. */
 export function parseDriverLines(text: string): { ok: true; drivers: NewDriver[] } | { ok: false; problems: string[] } {

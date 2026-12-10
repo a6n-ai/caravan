@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeliveryRow } from "../src/shared/console";
-import { boundsOf, pinsOf, type Pin } from "../src/shared/pins";
+import { boundsOf, pinLabel, pinsOf, type Pin } from "../src/shared/pins";
 
 const row = (externalId: string, over: Partial<DeliveryRow> = {}): DeliveryRow => ({
   externalId,
@@ -64,5 +64,13 @@ describe("boundsOf", () => {
       [-81, 43],
       [-79, 44],
     ]);
+  });
+});
+
+describe("pin labels", () => {
+  it("say the state in words and never carry a name", () => {
+    expect(pinLabel("found")).toBe("Pin on the map, found");
+    expect(pinLabel("doubtful")).toBe("Pin on the map, doubtful");
+    expect(pinLabel("staff")).toBe("Pin on the map, placed by staff");
   });
 });

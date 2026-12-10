@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { boundsOf, type Pin } from "../../shared/pins";
+import { boundsOf, pinLabel, type Pin } from "../../shared/pins";
 import { MAPLIBRE_WORKER } from "./maplibre-worker";
 
 const STATE_CLASS: Record<Pin["state"], string> = { found: "bg-success", doubtful: "bg-warning", staff: "bg-info" };
@@ -11,6 +11,7 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
   const markers = useRef(new Map<string, Marker>());
   const choose = useRef(onSelect);
   choose.current = onSelect;
+  const [failed, setFailed] = useState(false);
   const [lib, setLib] = useState<{ ml: typeof import("maplibre-gl"); map: MapLibreMap } | null>(null);
 
   // A new array each render must not rebuild the markers: only a changed pin set (another day, a moved pin) does.
@@ -21,12 +22,14 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
     let gone = false;
     let made: MapLibreMap | null = null;
     // Dynamic so the server render never loads MapLibre, which touches `window` on import.
-    void import("maplibre-gl").then((ml) => {
-      if (gone || !box.current) return;
-      ml.setWorkerUrl(MAPLIBRE_WORKER);
-      made = new ml.Map({ container: box.current, style: "/api/map/style" });
-      setLib({ ml, map: made });
-    });
+    void import("maplibre-gl")
+      .then((ml) => {
+        if (gone || !box.current) return;
+        ml.setWorkerUrl(MAPLIBRE_WORKER);
+        made = new ml.Map({ container: box.current, style: "/api/map/style" });
+        setLib({ ml, map: made });
+      })
+      .catch(() => !gone && setFailed(true));
     return () => {
       gone = true;
       made?.remove();
@@ -39,7 +42,7 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
     for (const p of current) {
       const el = document.createElement("button");
       el.type = "button";
-      el.setAttribute("aria-label", "Pin on the map");
+      el.setAttribute("aria-label", pinLabel(p.state));
       el.className = `size-4 cursor-pointer rounded-full border-2 border-background shadow outline-none focus-visible:ring-2 focus-visible:ring-ring data-[selected=true]:z-10 data-[selected=true]:size-6 ${STATE_CLASS[p.state]}`;
       el.addEventListener("click", () => choose.current(p.externalId));
       markers.current.set(p.externalId, new ml.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map));
@@ -53,8 +56,13 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
   }, [lib, current]);
 
   useEffect(() => {
-    for (const [id, m] of markers.current) m.getElement().dataset.selected = String(id === selected);
+    for (const [id, m] of markers.current) {
+      m.getElement().dataset.selected = String(id === selected);
+      m.getElement().setAttribute("aria-pressed", String(id === selected));
+    }
   }, [lib, current, selected]);
 
+  // A browser without WebGL cannot draw the map; the list is still the whole view.
+  if (failed) return <p className="p-4 text-sm text-muted-foreground">The map could not open in this browser. The list shows the same deliveries.</p>;
   return <div ref={box} className="size-full" />;
 }

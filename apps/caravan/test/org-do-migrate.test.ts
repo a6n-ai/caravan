@@ -15,7 +15,6 @@ describe("organization store migrations", () => {
         appliedAgain: applied.count - before,
       };
     });
-    expect(result.version).toBe(5);
     expect(result.version).toBe(ORG_MIGRATIONS.length);
     expect(result.tables).toContain("driver");
     expect(result.rerun).toBe(ORG_MIGRATIONS.length);

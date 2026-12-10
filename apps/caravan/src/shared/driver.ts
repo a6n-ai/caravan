@@ -23,7 +23,8 @@ export type Driver = DriverProfile & { name: string };
 export const PENDING_PREFIX = "pen_";
 export const isPendingDriver = (userId: string): boolean => userId.startsWith(PENDING_PREFIX);
 
-export type NewDriver = { name: string; code: string | null; note: string | null };
+/** `line` is the pasted line the driver came from, so a later refusal can name it. */
+export type NewDriver = { name: string; code: string | null; note: string | null; line?: number };
 
 export const MAX_NEW_DRIVERS = 50;
 
@@ -49,7 +50,7 @@ export function parseDriverLines(text: string): { ok: true; drivers: NewDriver[]
       if (seen.has(code.toLowerCase())) problems.push(`Line ${n}: that code is used twice in this list`);
       seen.add(code.toLowerCase());
     }
-    drivers.push({ name, code: code || null, note });
+    drivers.push({ name, code: code || null, note, line: n });
   }
   return problems.length ? { ok: false, problems } : { ok: true, drivers };
 }

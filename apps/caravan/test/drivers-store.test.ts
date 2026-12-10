@@ -46,6 +46,13 @@ describe("drivers without a login in the store", () => {
     expect(await s.sql("SELECT id FROM audit_log")).toHaveLength(1);
   });
 
+  it("names the pasted line in a code clash, not the position in the list", async () => {
+    const s = store("pen_line");
+    await added(s, { name: "Held", code: "A1" });
+    const result = await s.stub.addPendingDrivers(s.org, [{ name: "Ada", code: null, note: null, line: 1 }, { name: "Bo", code: "A1", note: null, line: 3 }], BY);
+    expect(result).toEqual({ ok: false, problems: ["Line 3: another driver already has that code"] });
+  });
+
   it("lets a code be reused once its holder is inactive", async () => {
     const s = store("pen_inactive");
     const [id] = await added(s, { name: "Old", code: "A1" });
@@ -84,6 +91,7 @@ describe("drivers without a login in the store", () => {
     await s.stub.saveDriver(s.org, "usr_ada", shift);
     expect(await s.stub.linkDriver(s.org, id, "usr_ada", BY)).toBe("already set up");
     expect(await s.stub.listDrivers(s.org)).toHaveLength(2);
+    expect(await s.sql("SELECT id FROM audit_log")).toHaveLength(1);
   });
 
   it("will not link a signed-in id or an unknown id", async () => {
@@ -91,5 +99,7 @@ describe("drivers without a login in the store", () => {
     await s.stub.saveDriver(s.org, "usr_a", shift);
     expect(await s.stub.linkDriver(s.org, "usr_a", "usr_b", BY)).toBe("not pending");
     expect(await s.stub.linkDriver(s.org, "pen_unknown", "usr_b", BY)).toBe("not pending");
+    expect(await s.stub.listDrivers(s.org)).toHaveLength(1);
+    expect(await s.sql("SELECT id FROM audit_log")).toHaveLength(0);
   });
 });

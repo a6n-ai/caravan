@@ -4,7 +4,12 @@ import { isPendingDriver, MAX_NEW_DRIVERS, parseDriverLines, PENDING_PREFIX } fr
 const drivers = (text: string) => {
   const r = parseDriverLines(text);
   if (!r.ok) throw new Error(r.problems.join("; "));
-  return r.drivers;
+  return r.drivers.map(({ line: _line, ...d }) => d);
+};
+const lines = (text: string) => {
+  const r = parseDriverLines(text);
+  if (!r.ok) throw new Error(r.problems.join("; "));
+  return r.drivers.map((d) => d.line);
 };
 const problems = (text: string) => {
   const r = parseDriverLines(text);
@@ -34,6 +39,10 @@ describe("parsing a list of new drivers", () => {
       { name: "Ada", code: "A1", note: null },
       { name: "Bo", code: null, note: null },
     ]);
+  });
+
+  it("remembers the pasted line each driver came from, blank lines counted", () => {
+    expect(lines("Ada\n\nBo, A1\r\n  \nCy")).toEqual([1, 3, 5]);
   });
 
   it("skips blank lines but counts them in line numbers", () => {

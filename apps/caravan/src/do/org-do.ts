@@ -101,7 +101,7 @@ export class OrgDO extends DurableObject<Env> {
     return this.ctx.storage.transactionSync(() => {
       const held = this.db.select({ code: driver.code }).from(driver).where(and(eq(driver.active, true), isNotNull(driver.code))).all();
       const taken = new Set(held.map((d) => d.code!.toLowerCase()));
-      const problems = drivers.flatMap((d, i) => (d.code && taken.has(d.code.toLowerCase()) ? [`Line ${i + 1}: another driver already has that code`] : []));
+      const problems = drivers.flatMap((d, i) => (d.code && taken.has(d.code.toLowerCase()) ? [`Line ${d.line ?? i + 1}: another driver already has that code`] : []));
       if (problems.length) return { ok: false as const, problems };
       const now = new Date();
       const ids = drivers.map((d) => {

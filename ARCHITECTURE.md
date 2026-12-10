@@ -12,10 +12,14 @@ One Worker serves the screens and the API.
 | Entrypoint `CaravanRpc` | The deliveries API for apps on the same Cloudflare account |
 | `packages/sdk` (`@caravan/sdk`) | The one definition of a delivery, and the client apps use |
 | AWS `geo-places` | Map point of an address, asked from the store's alarm |
+| R2 `MAPS` (optional) | Protomaps tiles, fonts and sprites for the map; not bound yet |
 
 The saved fields of an organization are kept as numbered versions in its store. `core/check-delivery.ts` judges a
 delivery against them and lists fields that are off or retired as `ignored`. `core/delivery-json-schema.ts` writes
 the JSON Schema served at `GET /api/v1/schema`, which leaves those fields out, so a schema validator refuses them.
+
+`/api/map/style`, `/api/map/tiles`, `/api/map/glyphs` and `/api/map/sprites` serve the map's style, tiles and assets on this
+Worker, readable without a session since they hold no customer data; with no `MAPS` binding (or an unreadable file) the style is an OpenStreetMap raster.
 
 The store has one alarm. It runs the daily clean-up first, then address lookups, and wakes at the earlier of the two
 next times it needs.

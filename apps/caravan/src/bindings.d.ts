@@ -18,5 +18,7 @@ declare namespace Cloudflare {
     AWS_ACCESS_KEY_ID?: string;
     AWS_SECRET_ACCESS_KEY?: string;
     MAILER: "memory" | "console" | "relay";
+    /** Protomaps tiles, fonts and sprites; unbound until the bucket exists, and the map falls back to OpenStreetMap. */
+    MAPS?: R2Bucket;
   }
 }

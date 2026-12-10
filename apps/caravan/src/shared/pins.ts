@@ -3,6 +3,9 @@ import type { DeliveryRow } from "./console";
 /** What a pin says to someone who cannot tell its colour; never the customer's name. */
 export const pinLabel = (state: Pin["state"]): string => `Pin on the map, ${state === "staff" ? "placed by staff" : state}`;
 
+/** Said where the map cannot open: no WebGL, or its code did not load. */
+export const MAP_UNAVAILABLE = "The map could not open in this browser. The list shows the same deliveries.";
+
 export type Pin = { externalId: string; lat: number; lng: number; state: "found" | "doubtful" | "staff" };
 
 /** A row is a pin when it has a point; staff-placed beats doubtful, so a pin staff moved never reads as unsure. */

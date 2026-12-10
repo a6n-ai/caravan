@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { boundsOf, pinLabel, type Pin } from "../../shared/pins";
+import { boundsOf, MAP_UNAVAILABLE, pinLabel, type Pin } from "../../shared/pins";
 import { MAPLIBRE_WORKER } from "./maplibre-worker";
 
 const STATE_CLASS: Record<Pin["state"], string> = { found: "bg-success", doubtful: "bg-warning", staff: "bg-info" };
@@ -63,6 +63,6 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
   }, [lib, current, selected]);
 
   // A browser without WebGL cannot draw the map; the list is still the whole view.
-  if (failed) return <p className="p-4 text-sm text-muted-foreground">The map could not open in this browser. The list shows the same deliveries.</p>;
+  if (failed) return <p className="p-4 text-sm text-muted-foreground">{MAP_UNAVAILABLE}</p>;
   return <div ref={box} className="size-full" />;
 }

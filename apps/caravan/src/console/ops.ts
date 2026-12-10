@@ -6,7 +6,7 @@ import { readDashboard } from "../services/dashboard";
 import { readStartPoint, readTimeZone, saveStartPoint, saveTimeZone } from "../services/org-settings";
 import { checkImport, importDeliveries } from "../services/import-deliveries";
 import { addByHand, editByHand, fixAddress, listStaffDeliveries, readDeliveryForm, readEditable, removeByHand } from "../services/staff-deliveries";
-import { driverRoster, saveDriver } from "../services/drivers";
+import { addDrivers, driverRoster, linkDriver, saveDriver } from "../services/drivers";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
 import type { FieldSettings } from "../shared/delivery-fields";
 import type { DriverInput } from "../shared/driver";
@@ -45,6 +45,16 @@ export const driversPage = async (env: Env, headers: Headers) =>
 export async function saveProfile(env: Env, headers: Headers, input: { userId: string; profile: DriverInput }) {
   const p = await requireActor(env, headers, { resource: "driver", action: "write", write: true });
   await saveDriver(env, p, input.userId, input.profile);
+}
+
+export async function addDriversByStaff(env: Env, headers: Headers, input: { text: string }) {
+  const p = await requireActor(env, headers, { resource: "driver", action: "write", write: true });
+  return addDrivers(env, p, input.text);
+}
+
+export async function linkDriverByStaff(env: Env, headers: Headers, input: { pendingId: string; userId: string }) {
+  const p = await requireActor(env, headers, { resource: "driver", action: "write", write: true });
+  await linkDriver(env, p, input.pendingId, input.userId);
 }
 
 export const apiKeysPage = async (env: Env, headers: Headers) =>

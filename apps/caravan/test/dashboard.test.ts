@@ -7,7 +7,7 @@ import { user } from "../src/db/security/schema";
 import { createApiKey, revokeApiKey } from "../src/services/api-keys";
 import { readDashboard } from "../src/services/dashboard";
 import { putDeliveries } from "../src/services/deliveries";
-import { saveDriver } from "../src/services/drivers";
+import { addDrivers, driverRoster, saveDriver } from "../src/services/drivers";
 import { saveFieldSettings } from "../src/services/field-settings";
 import { changeRole, inviteMember, removeMember } from "../src/services/members";
 import { activityText } from "../src/shared/activity";
@@ -39,6 +39,17 @@ describe("dashboard", () => {
     await changeRole(env, owner.p, owner.headers, two.memberId, "dispatcher");
     const page = await readDashboard(env, owner.p);
     expect(page.today).toMatchObject({ date: todayIn(null), deliveries: 2, driversOnShift: 1 });
+  });
+
+  it("counts drivers without a login on shift and ticks the driver step", async () => {
+    const { owner } = await org("dash-pending");
+    expect((await readDashboard(env, owner.p)).gettingStarted?.driver).toBe(false);
+    await addDrivers(env, owner.p, "Ada, A1\nBo, B2");
+    const [, bo] = (await driverRoster(env, owner.p)).drivers;
+    await saveDriver(env, owner.p, bo.userId, { ...shift("B2"), active: false });
+    const page = await readDashboard(env, owner.p);
+    expect(page.today.driversOnShift).toBe(1);
+    expect(page.gettingStarted?.driver).toBe(true);
   });
 
   it.each([

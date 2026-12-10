@@ -11,3 +11,11 @@ export const getDrivers = createServerFn({ method: "GET" }).handler(() => run(()
 export const saveDriverFn = createServerFn({ method: "POST" })
   .validator(z.object({ userId: z.string().min(1).max(64), profile: driverInput }))
   .handler(({ data }) => run(() => ops.saveProfile(env, getRequestHeaders(), data)));
+
+export const addDriversFn = createServerFn({ method: "POST" })
+  .validator(z.object({ text: z.string().max(5000) }))
+  .handler(({ data }) => run(() => ops.addDriversByStaff(env, getRequestHeaders(), data)));
+
+export const linkDriverFn = createServerFn({ method: "POST" })
+  .validator(z.object({ pendingId: z.string().min(1).max(64), userId: z.string().min(1).max(64) }))
+  .handler(({ data }) => run(() => ops.linkDriverByStaff(env, getRequestHeaders(), data)));

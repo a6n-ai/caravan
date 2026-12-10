@@ -21,7 +21,7 @@ export type MembersPage = {
   assignable: OrgRole[];
 };
 
-export type RosterRow = { userId: string; name: string; email: string; profile: DriverInput | null };
+export type RosterRow = { userId: string; name: string; email: string; profile: DriverInput | null; pending: boolean; note: string | null };
 
 export type DriversPage = { drivers: RosterRow[]; invites: { email: string }[] };
 

@@ -272,7 +272,7 @@ describe("who sees what", () => {
 
   it("shows an owner the Add driver button", async () => {
     const { owner } = await org("adddrv");
-    expect(await (await visit("/drivers", owner.headers)).text()).toContain("Add driver");
+    expect(await (await visit("/drivers", owner.headers)).text()).toContain(">Add driver<");
   });
 
   it("ignores a redirect that leaves the site", () => {

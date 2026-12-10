@@ -25,7 +25,7 @@ export function AddDriversForm({ done }: { done: () => void }) {
     <form method="post" onSubmit={onSubmit} className="grid gap-3">
       <div className="grid gap-1.5">
         <Label htmlFor={id}>One driver per line</Label>
-        <Textarea id={id} name="drivers" rows={8} className="min-h-44" maxLength={MAX_DRIVER_TEXT} aria-describedby={`${id}-help`} />
+        <Textarea id={id} name="drivers" className="min-h-44" maxLength={MAX_DRIVER_TEXT} aria-describedby={`${id}-help`} />
         <p id={`${id}-help`} className="text-xs text-muted-foreground">
           Write a name, then if you like a short code and a note, separated by commas. For example: Ada Stone, AS, Van 2. Names cannot hold a comma.
         </p>

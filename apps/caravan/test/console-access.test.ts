@@ -107,7 +107,8 @@ describe("who sees what", () => {
     expect(html).toContain('href="/drivers"');
     expect(html).not.toContain('href="/members"');
     expect(html).not.toContain('href="/api-keys"');
-    expect(html).not.toContain("Add driver");
+    expect(html).not.toContain(">Add driver<");
+    expect(html).toContain(">Add drivers without a login<");
     await expect(ops.membersPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
     await expect(ops.apiKeysPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);
     await expect(ops.fieldSettingsPage(env, dispatcher.headers)).rejects.toThrow(ForbiddenError);

@@ -9,12 +9,15 @@ import { toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { Field } from "../../components/field";
+import { AddDriversForm } from "../../components/drivers/add-drivers-form";
+import { LinkDriverForm } from "../../components/drivers/link-driver-form";
 import { InviteForm } from "../../components/invite-form";
 import { requirePage } from "../../components/lib/require-page";
 import { useSubmit } from "../../components/lib/use-submit";
 import { getDrivers, saveDriverFn } from "../../console/drivers.fns";
 import type { RosterRow } from "../../shared/console";
 import { driverInput } from "../../shared/driver";
+import { driverStatus } from "../../shared/driver-rows";
 import { allows } from "../../shared/permissions";
 
 export const Route = createFileRoute("/_app/drivers")({
@@ -25,14 +28,14 @@ export const Route = createFileRoute("/_app/drivers")({
 
 type Row = { key: string; email: string; name: string; driver: RosterRow | null };
 
-const status = ({ driver }: Row) => (!driver ? "Waiting to join" : !driver.profile ? "Not set up" : driver.profile.active ? "Active" : "Paused");
-
 function Drivers() {
   const { drivers, invites } = Route.useLoaderData();
   const { shell } = Route.useRouteContext();
   const router = useRouter();
   const [editing, setEditing] = useState<RosterRow | null>(null);
+  const [linking, setLinking] = useState<RosterRow | null>(null);
   const canAdd = allows(shell.roles, "invitation", "create");
+  const canWrite = allows(shell.roles, "driver", "write");
   const rows: Row[] = [
     ...drivers.map((d): Row => ({ key: d.userId, email: d.email, name: d.name, driver: d })),
     ...invites.map((i): Row => ({ key: `invite:${i.email}`, email: i.email, name: i.email, driver: null })),
@@ -43,10 +46,19 @@ function Drivers() {
         crumbs={[{ label: "Drivers" }]}
         description="Shifts and limits used when routes are planned."
         actions={
-          canAdd ? (
-            <CreateDialog trigger="Add driver" title="Add driver">
-              {(done) => <InviteForm roles={["driver"]} done={() => void router.invalidate().then(done)} />}
-            </CreateDialog>
+          canAdd || canWrite ? (
+            <div className="flex gap-2">
+              {canAdd ? (
+                <CreateDialog trigger="Add driver" title="Add driver">
+                  {(done) => <InviteForm roles={["driver"]} done={() => void router.invalidate().then(done)} />}
+                </CreateDialog>
+              ) : null}
+              {canWrite ? (
+                <CreateDialog trigger="Add drivers without a login" title="Add drivers without a login">
+                  {(done) => <AddDriversForm done={() => void router.invalidate().then(done)} />}
+                </CreateDialog>
+              ) : null}
+            </div>
           ) : undefined
         }
       />
@@ -54,17 +66,48 @@ function Drivers() {
         label="Drivers"
         rows={rows}
         rowKey={(r) => r.key}
-        rowLabel={(r) => r.email}
+        rowLabel={(r) => (r.driver?.pending ? r.name : r.email)}
         empty={canAdd ? "No drivers yet. Add one with Add driver." : "No drivers yet."}
         columns={[
-          { header: "Name", cell: (r) => r.name },
+          {
+            header: "Name",
+            cell: (r) => (
+              <>
+                {r.name}
+                {r.driver?.note ? <span className="block text-xs text-muted-foreground">{r.driver.note}</span> : null}
+              </>
+            ),
+          },
           { header: "Code", cell: (r) => r.driver?.profile?.code ?? "", secondary: true },
           { header: "Shift", cell: (r) => (r.driver?.profile ? `${r.driver.profile.shiftStart} to ${r.driver.profile.shiftEnd}` : ""), secondary: true },
           { header: "Most stops", cell: (r) => r.driver?.profile?.maxStops ?? "", numeric: true, secondary: true },
-          { header: "Status", cell: status },
+          { header: "Status", cell: (r) => driverStatus(r.driver) },
         ]}
-        menu={(r) => (r.driver ? [{ label: r.driver.profile ? "Edit" : "Set up", onSelect: () => setEditing(r.driver) }] : [])}
+        menu={(r) => {
+          const d = r.driver;
+          if (!d) return [];
+          return [
+            { label: d.profile ? "Edit" : "Set up", onSelect: () => setEditing(d) },
+            { label: "Link to a person", hidden: !(d.pending && canWrite), onSelect: () => setLinking(d) },
+          ];
+        }}
       />
+      <CreateDialog open={linking !== null} onOpenChange={(open) => !open && setLinking(null)} title={linking ? `Link ${linking.name}` : "Link to a person"}>
+        {(done) =>
+          linking ? (
+            <LinkDriverForm
+              driver={linking}
+              drivers={drivers}
+              done={() =>
+                void router.invalidate().then(() => {
+                  done();
+                  setLinking(null);
+                })
+              }
+            />
+          ) : null
+        }
+      </CreateDialog>
       <CreateDialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} title={editing?.name ?? "Driver"}>
         {(done) =>
           editing ? (

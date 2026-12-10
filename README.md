@@ -74,6 +74,9 @@ planner.
     delivery. An import never changes a delivery that came from an app.
 - **Drivers.** Shifts and limits used when routes are planned. "Add driver" invites a person as a driver (owners and
   admins); until they accept they show as "Waiting to join" (visible to those who may invite).
+  "Add drivers without a login" takes a list, one driver per line (name, then a short code and a note if you like),
+  for drivers who have no sign-in yet; they show as "No login yet", and "Link to a person" in the row menu joins one
+  to a signed-in driver later (owners, admins and dispatchers).
 - **Connected apps** (the API keys page). Each key shows when it last sent a delivery and how many different
   deliveries it sent in the last 30 days.
 

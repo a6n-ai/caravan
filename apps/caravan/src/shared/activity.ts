@@ -1,4 +1,4 @@
-export type AuditAction = "received" | "changed" | "removed" | "details_deleted" | "fields_changed" | "retention_changed" | "pin_fixed" | "time_zone_changed" | "start_point_changed";
+export type AuditAction = "received" | "changed" | "removed" | "details_deleted" | "fields_changed" | "retention_changed" | "pin_fixed" | "time_zone_changed" | "start_point_changed" | "driver_added" | "driver_linked";
 
 /** One audit line as the console shows it: never the delivery, never customer details. */
 export type AuditRow = { at: number; actorKind: "key" | "person" | "system"; actorId: string; action: AuditAction };
@@ -46,5 +46,9 @@ export function activityText({ actor, actorKind, action, count: n }: ActivityLin
       return `${actor} changed the time zone`;
     case "start_point_changed":
       return `${actor} changed the start point`;
+    case "driver_added":
+      return `${actor} added ${many(n, "driver", "drivers")}`;
+    case "driver_linked":
+      return `${actor} linked ${many(n, "driver", "drivers")} to a person`;
   }
 }

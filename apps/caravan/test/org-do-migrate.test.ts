@@ -15,6 +15,7 @@ describe("organization store migrations", () => {
         appliedAgain: applied.count - before,
       };
     });
+    expect(result.version).toBe(5);
     expect(result.version).toBe(ORG_MIGRATIONS.length);
     expect(result.tables).toContain("driver");
     expect(result.rerun).toBe(ORG_MIGRATIONS.length);
@@ -73,6 +74,21 @@ describe("organization store migrations", () => {
     await orgFor(env, "org_mine").listDrivers("org_mine");
     await runInDurableObject(orgFor(env, "org_mine"), async (instance) => {
       await expect(instance.listDrivers("org_theirs")).rejects.toThrow("another organization");
+    });
+  });
+
+  it("upgrades a v4 store: a driver row survives with no name or note", async () => {
+    await runInDurableObject(orgFor(env, "org_v4"), async (instance, state) => {
+      await state.storage.deleteAll();
+      for (const script of ORG_MIGRATIONS.slice(0, 4)) state.storage.sql.exec(script);
+      state.storage.kv.put("schema_version", 4);
+      state.storage.sql.exec("INSERT INTO driver VALUES ('usr_1', 'A1', '08:00', '16:00', 30, 1, 1, 1)");
+
+      expect(migrate(state.storage)).toBe(5);
+
+      expect(await instance.listDrivers("org_v4")).toEqual([
+        { userId: "usr_1", code: "A1", shiftStart: "08:00", shiftEnd: "16:00", maxStops: 30, active: true, name: null, note: null },
+      ]);
     });
   });
 });

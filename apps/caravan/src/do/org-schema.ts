@@ -5,6 +5,8 @@ import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 export const driver = sqliteTable("driver", {
   userId: text("user_id").primaryKey(),
   code: text("code"),
+  name: text("name"),
+  note: text("note"),
   shiftStart: text("shift_start").notNull(),
   shiftEnd: text("shift_end").notNull(),
   maxStops: integer("max_stops").notNull(),

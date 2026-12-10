@@ -1,14 +1,15 @@
 import type { Delivery, DeliveryRemoval, DeliveryResult, DeliveryView, SentDelivery } from "@caravan/sdk";
 import { DurableObject } from "cloudflare:workers";
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { addressKey } from "../core/address-key";
+import { newId } from "../shared/ids";
 import { checkDelivery } from "../core/check-delivery";
 import { deliveryJsonSchema } from "../core/delivery-json-schema";
 import type { Env } from "../env";
 import { DEFAULT_FIELD_SETTINGS, MAX_SETTINGS_BYTES, settingsProblem, type FieldSettings } from "../shared/delivery-fields";
 import type { AppActivity, AuditAction, AuditRow } from "../shared/activity";
-import type { DriverInput, DriverProfile } from "../shared/driver";
+import { isPendingDriver, type DriverInput, type NewDriver, type StoredDriver } from "../shared/driver";
 import { sha256Hex, sortKeys } from "../shared/hash";
 import type { StartPoint } from "../shared/start-point";
 import { validZone } from "../shared/time-zone";
@@ -68,15 +69,18 @@ export class OrgDO extends DurableObject<Env> {
     else if (bound !== organizationId) throw new Error("store belongs to another organization");
   }
 
-  async listDrivers(organizationId: string): Promise<DriverProfile[]> {
+  async listDrivers(organizationId: string): Promise<StoredDriver[]> {
     this.bind(organizationId);
-    const rows = this.db.select().from(driver).orderBy(driver.createdAt).all();
+    // The row id breaks ties: drivers added together share a millisecond.
+    const rows = this.db.select().from(driver).orderBy(driver.createdAt, sql`rowid`).all();
     return rows.map(({ createdAt: _created, updatedAt: _updated, ...profile }) => profile);
   }
 
   // A result, not a throw: an error crossing RPC keeps only its message.
-  async saveDriver(organizationId: string, userId: string, input: DriverInput): Promise<"saved" | "code taken"> {
+  async saveDriver(organizationId: string, userId: string, input: DriverInput): Promise<"saved" | "code taken" | "not here"> {
     this.bind(organizationId);
+    // A pending driver exists only through addPendingDrivers; saving must not conjure one.
+    if (isPendingDriver(userId) && !this.db.select({ id: driver.userId }).from(driver).where(eq(driver.userId, userId)).get()) return "not here";
     const now = new Date();
     try {
       this.db
@@ -89,6 +93,37 @@ export class OrgDO extends DurableObject<Env> {
       throw error;
     }
     return "saved";
+  }
+
+  // A result, not a throw: an error crossing RPC keeps only its message. All or nothing.
+  async addPendingDrivers(organizationId: string, drivers: NewDriver[], by: Actor): Promise<{ ok: true; ids: string[] } | { ok: false; problems: string[] }> {
+    this.bind(organizationId);
+    return this.ctx.storage.transactionSync(() => {
+      const held = this.db.select({ code: driver.code }).from(driver).where(and(eq(driver.active, true), isNotNull(driver.code))).all();
+      const taken = new Set(held.map((d) => d.code!.toLowerCase()));
+      const problems = drivers.flatMap((d, i) => (d.code && taken.has(d.code.toLowerCase()) ? [`Line ${i + 1}: another driver already has that code`] : []));
+      if (problems.length) return { ok: false as const, problems };
+      const now = new Date();
+      const ids = drivers.map((d) => {
+        const userId = newId("pen");
+        this.db.insert(driver).values({ userId, name: d.name, code: d.code, note: d.note, shiftStart: "09:00", shiftEnd: "17:00", maxStops: 60, active: true, createdAt: now, updatedAt: now }).run();
+        record(this.db, by, "driver_added");
+        return userId;
+      });
+      return { ok: true as const, ids };
+    });
+  }
+
+  async linkDriver(organizationId: string, pendingId: string, userId: string, by: Actor): Promise<"linked" | "not pending" | "already set up"> {
+    this.bind(organizationId);
+    return this.ctx.storage.transactionSync(() => {
+      const exists = (id: string) => this.db.select({ id: driver.userId }).from(driver).where(eq(driver.userId, id)).get() !== undefined;
+      if (!isPendingDriver(pendingId) || !exists(pendingId)) return "not pending";
+      if (exists(userId)) return "already set up";
+      this.db.update(driver).set({ userId, name: null, updatedAt: new Date() }).where(eq(driver.userId, pendingId)).run();
+      record(this.db, by, "driver_linked");
+      return "linked";
+    });
   }
 
   async deactivateDriver(organizationId: string, userId: string): Promise<void> {

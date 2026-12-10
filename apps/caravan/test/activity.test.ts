@@ -29,5 +29,9 @@ describe("activity in plain words", () => {
     expect(activityText(line("Ana", "person", "pin_fixed", 2))).toBe("Ana fixed 2 addresses");
     expect(activityText(line("Ana", "person", "time_zone_changed", 1))).toBe("Ana changed the time zone");
     expect(activityText(line("Ana", "person", "start_point_changed", 1))).toBe("Ana changed the start point");
+    expect(activityText(line("Ana", "person", "driver_added", 1))).toBe("Ana added 1 driver");
+    expect(activityText(line("Ana", "person", "driver_added", 3))).toBe("Ana added 3 drivers");
+    expect(activityText(line("Ana", "person", "driver_linked", 1))).toBe("Ana linked 1 driver to a person");
+    expect(activityText(line("Ana", "person", "driver_linked", 2))).toBe("Ana linked 2 drivers to a person");
   });
 });

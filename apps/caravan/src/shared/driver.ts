@@ -15,4 +15,41 @@ export const driverInput = z
 
 export type DriverInput = z.output<typeof driverInput>;
 export type DriverProfile = DriverInput & { userId: string };
+/** A driver as the store keeps one: a name and a note until a person is linked, then only the note. */
+export type StoredDriver = DriverProfile & { name: string | null; note: string | null };
 export type Driver = DriverProfile & { name: string };
+
+/** A driver added by name, before they have a login, is stored under an id with this prefix. */
+export const PENDING_PREFIX = "pen_";
+export const isPendingDriver = (userId: string): boolean => userId.startsWith(PENDING_PREFIX);
+
+export type NewDriver = { name: string; code: string | null; note: string | null };
+
+export const MAX_NEW_DRIVERS = 50;
+
+/** One driver per line: name, code, note. Problems name the line and never repeat what was typed. */
+export function parseDriverLines(text: string): { ok: true; drivers: NewDriver[] } | { ok: false; problems: string[] } {
+  const lines = text.split(/\r\n|\n|\r/).map((raw, i) => ({ n: i + 1, text: raw.trim() })).filter((l) => l.text !== "");
+  if (lines.length === 0) return { ok: false, problems: ["Add at least one driver"] };
+  if (lines.length > MAX_NEW_DRIVERS) return { ok: false, problems: [`Add at most ${MAX_NEW_DRIVERS} drivers at once`] };
+  const problems: string[] = [];
+  const drivers: NewDriver[] = [];
+  const seen = new Set<string>();
+  for (const { n, text: line } of lines) {
+    const first = line.indexOf(",");
+    const second = first < 0 ? -1 : line.indexOf(",", first + 1);
+    const name = (first < 0 ? line : line.slice(0, first)).trim();
+    const code = first < 0 ? "" : line.slice(first + 1, second < 0 ? undefined : second).trim();
+    const note = second < 0 ? null : line.slice(second + 1).trim() || null;
+    if (!name) problems.push(`Line ${n}: a name is required`);
+    else if (name.length > 60) problems.push(`Line ${n}: a name is at most 60 characters`);
+    if (code && code.length > 8) problems.push(`Line ${n}: a code is at most 8 characters`);
+    if (note && note.length > 100) problems.push(`Line ${n}: a note is at most 100 characters`);
+    if (code) {
+      if (seen.has(code.toLowerCase())) problems.push(`Line ${n}: that code is used twice in this list`);
+      seen.add(code.toLowerCase());
+    }
+    drivers.push({ name, code: code || null, note });
+  }
+  return problems.length ? { ok: false, problems } : { ok: true, drivers };
+}

@@ -31,7 +31,7 @@ export async function listDrivers(env: Env, p: Principal): Promise<Driver[]> {
     : [];
   const names = new Map(named.map((u) => [u.id, u.name]));
   // Active only while still a driver here, even if the store was never told.
-  return profiles.map((profile) => ({ ...profile, active: profile.active && drivers.has(profile.userId), name: names.get(profile.userId) ?? "" }));
+  return profiles.map(({ note: _note, ...profile }) => ({ ...profile, active: profile.active && drivers.has(profile.userId), name: names.get(profile.userId) ?? "" }));
 }
 
 /** Everyone who drives here now, set up or not, and the drivers still to accept. */

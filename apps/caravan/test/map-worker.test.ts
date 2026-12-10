@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { MAPLIBRE_WORKER } from "../src/map/worker";
+import { MAPLIBRE_WORKER } from "../src/components/map/maplibre-worker";
 
 const installed = import.meta.glob("../node_modules/maplibre-gl/{package.json,dist/maplibre-gl-worker.mjs}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const served = import.meta.glob("../public/vendor/maplibre-gl-worker-*.mjs", { query: "?raw", import: "default", eager: true }) as Record<string, string>;

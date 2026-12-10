@@ -29,6 +29,7 @@ export async function listStaffDeliveries(env: Env, p: Principal, date: unknown)
       address,
       pin: d.location.status,
       pinSource: d.location.source,
+      point: d.location.point,
       from: d.source === "csv" ? "file" : isStaffMade(d.source) ? "hand" : "app",
     };
   });

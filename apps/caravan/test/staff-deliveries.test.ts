@@ -49,8 +49,8 @@ describe("staff deliveries", () => {
     expect(rows.find((r) => r.externalId === unnamed.externalId)).toMatchObject({ name: "8 Bare Rd", from: "hand" });
     expect(rows).toEqual(
       expect.arrayContaining([
-        { externalId: "d1", name: "Zelda Quill", address: "77 Hidden Lane, Toronto", pin: "pending", pinSource: null, from: "app" },
-        { externalId, name: "Hand Person", address: "5 Walk St, Toronto", pin: "pending", pinSource: null, from: "hand" },
+        { externalId: "d1", name: "Zelda Quill", address: "77 Hidden Lane, Toronto", pin: "pending", pinSource: null, from: "app", point: null },
+        { externalId, name: "Hand Person", address: "5 Walk St, Toronto", pin: "pending", pinSource: null, from: "hand", point: null },
       ]),
     );
     await expect(listStaffDeliveries(env, s.owner.p, "tomorrow")).rejects.toThrow(ValidationError);
@@ -68,6 +68,18 @@ describe("staff deliveries", () => {
     ]);
     const audit = await s.sql("SELECT actor_kind, actor_id, external_id FROM audit_log WHERE action = 'pin_fixed'");
     expect(audit).toEqual([{ actor_kind: "person", actor_id: s.owner.p.userId, external_id: "d1" }]);
+  });
+
+  it("gives each row its point, or null while it has none, the same to a dispatcher as to an owner", async () => {
+    const s = await store("sd-point");
+    await s.put(sent(), sent({ externalId: "d2", address: { line: "9 Other Ave", city: "Toronto" } }), sent({ externalId: "d3", address: { line: "4 Sent St", city: "Toronto" }, point: { lat: 43.7, lng: -79.4 } }));
+    await fixAddress(env, s.owner.p, { externalId: "d1", lat: 43.65, lng: -79.38 });
+
+    const rows = await listStaffDeliveries(env, s.owner.p, DATE);
+    const points = Object.fromEntries(rows.map((r) => [r.externalId, r.point]));
+    expect(points).toEqual({ d1: { lat: 43.65, lng: -79.38 }, d2: null, d3: { lat: 43.7, lng: -79.4 } });
+    const dispatcher = await join(s.organizationId, "point@sd-disp.example", "dispatcher");
+    expect(await listStaffDeliveries(env, dispatcher.p, DATE)).toEqual(rows);
   });
 
   it("looks a not-found address up again and wakes the store", async () => {

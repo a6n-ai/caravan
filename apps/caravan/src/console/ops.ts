@@ -7,6 +7,7 @@ import { readStartPoint, readTimeZone, saveStartPoint, saveTimeZone } from "../s
 import { checkImport, importDeliveries } from "../services/import-deliveries";
 import { addByHand, editByHand, fixAddress, listStaffDeliveries, readDeliveryForm, readEditable, removeByHand } from "../services/staff-deliveries";
 import { addDrivers, driverRoster, linkDriver, saveDriver } from "../services/drivers";
+import { moveStop, placeOnRoute, planDay, publish, readPlanPage } from "../services/planning";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
 import type { FieldSettings } from "../shared/delivery-fields";
 import type { DriverInput } from "../shared/driver";
@@ -143,4 +144,27 @@ export async function checkImportOp(env: Env, headers: Headers, input: unknown) 
 export async function importOp(env: Env, headers: Headers, input: unknown) {
   const p = await requireActor(env, headers, { resource: "delivery", action: "write", write: true });
   return importDeliveries(env, p, input);
+}
+
+export const planPage = async (env: Env, headers: Headers, input: { date: string }) =>
+  readPlanPage(env, await requireActor(env, headers, { resource: "route", action: "read" }), input.date);
+
+export async function planOp(env: Env, headers: Headers, input: { date: string; driverIds: string[]; even: boolean }) {
+  const p = await requireActor(env, headers, { resource: "route", action: "write", write: true });
+  return planDay(env, p, input);
+}
+
+export async function moveStopOp(env: Env, headers: Headers, input: { date: string; externalId: string; toDriverId: string; position: number }) {
+  const p = await requireActor(env, headers, { resource: "route", action: "write", write: true });
+  await moveStop(env, p, input);
+}
+
+export async function publishOp(env: Env, headers: Headers, input: { date: string; anyway: boolean }) {
+  const p = await requireActor(env, headers, { resource: "route", action: "write", write: true });
+  await publish(env, p, input);
+}
+
+export async function placeOp(env: Env, headers: Headers, input: { date: string; externalId: string; toDriverId: string }) {
+  const p = await requireActor(env, headers, { resource: "route", action: "write", write: true });
+  await placeOnRoute(env, p, input);
 }

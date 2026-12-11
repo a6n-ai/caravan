@@ -20,6 +20,7 @@ import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDeliveriesRouteImport } from './routes/_app/deliveries'
 import { Route as AppDriversRouteImport } from './routes/_app/drivers'
 import { Route as AppMembersRouteImport } from './routes/_app/members'
+import { Route as AppPlanRouteImport } from './routes/_app/plan'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
@@ -86,6 +87,11 @@ const AppDriversRoute = AppDriversRouteImport.update({
 const AppMembersRoute = AppMembersRouteImport.update({
   id: '/members',
   path: '/members',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlanRoute = AppPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/deliveries': typeof AppDeliveriesRoute
   '/drivers': typeof AppDriversRoute
   '/members': typeof AppMembersRoute
+  '/plan': typeof AppPlanRoute
   '/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$id': typeof InviteIdRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/deliveries': typeof AppDeliveriesRoute
   '/drivers': typeof AppDriversRoute
   '/members': typeof AppMembersRoute
+  '/plan': typeof AppPlanRoute
   '/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$id': typeof InviteIdRoute
@@ -218,6 +226,7 @@ export interface FileRoutesById {
   '/_app/deliveries': typeof AppDeliveriesRoute
   '/_app/drivers': typeof AppDriversRoute
   '/_app/members': typeof AppMembersRoute
+  '/_app/plan': typeof AppPlanRoute
   '/_app/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$id': typeof InviteIdRoute
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/deliveries'
     | '/drivers'
     | '/members'
+    | '/plan'
     | '/settings'
     | '/api/health'
     | '/invite/$id'
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/deliveries'
     | '/drivers'
     | '/members'
+    | '/plan'
     | '/settings'
     | '/api/health'
     | '/invite/$id'
@@ -296,6 +307,7 @@ export interface FileRouteTypes {
     | '/_app/deliveries'
     | '/_app/drivers'
     | '/_app/members'
+    | '/_app/plan'
     | '/_app/settings'
     | '/api/health'
     | '/invite/$id'
@@ -410,6 +422,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMembersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/plan': {
+      id: '/_app/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof AppPlanRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -510,6 +529,7 @@ interface AppRouteChildren {
   AppDeliveriesRoute: typeof AppDeliveriesRoute
   AppDriversRoute: typeof AppDriversRoute
   AppMembersRoute: typeof AppMembersRoute
+  AppPlanRoute: typeof AppPlanRoute
   AppSettingsRoute: typeof AppSettingsRoute
 }
 
@@ -519,6 +539,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDeliveriesRoute: AppDeliveriesRoute,
   AppDriversRoute: AppDriversRoute,
   AppMembersRoute: AppMembersRoute,
+  AppPlanRoute: AppPlanRoute,
   AppSettingsRoute: AppSettingsRoute,
 }
 

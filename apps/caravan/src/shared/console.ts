@@ -2,6 +2,7 @@ import type { Delivery, DeliveryLocation } from "@caravan/sdk";
 import type { ActivityLine } from "./activity";
 import type { FieldSettings, OwnField } from "./delivery-fields";
 import type { DriverInput } from "./driver";
+import type { PlanChange } from "./plan-edit";
 import type { OrgRole } from "./roles";
 
 export type OrgRef = { id: string; name: string };
@@ -54,3 +55,39 @@ export type EditableDelivery = Omit<Pick<Delivery, "externalId" | "date" | "name
 
 /** What the add form needs: the fields in force, with retired fields and retired choices left out. */
 export type DeliveryForm = { builtIn: FieldSettings["builtIn"]; own: OwnField[]; defaultServiceMinutes: number };
+
+/** Minutes from midnight, as in the plan itself. */
+export type PlanDriver = { driverId: string; label: string; shiftStart: number; shiftEnd: number };
+/** `position` counts from 0, as a move asks for it. */
+export type PlanStopRow = {
+  externalId: string;
+  position: number;
+  arrival: number;
+  name: string;
+  address: string;
+  detailsRemoved: boolean;
+  lat: number | null;
+  lng: number | null;
+  change: PlanChange["kind"] | null;
+};
+export type PlanRouteRow = { driver: PlanDriver; stops: PlanStopRow[]; driveMinutes: number; finish: number | null; warning: string | null };
+type Named = { externalId: string; name: string; address: string };
+export type PlanPage = {
+  date: string;
+  configured: boolean;
+  startPoint: { lat: number; lng: number } | null;
+  drivers: PlanDriver[];
+  deliveries: number;
+  needsPin: Named[];
+  plan: {
+    status: "draft" | "published";
+    plannedAt: number;
+    publishedAt: number | null;
+    engine: string;
+    routes: PlanRouteRow[];
+    unassigned: (Named & { reason: string })[];
+    notOnRoute: Named[];
+    removed: PlanStopRow[];
+    publishGate: { ok: true } | { ok: false; reason: string; count: number };
+  } | null;
+};

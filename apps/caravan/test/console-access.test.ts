@@ -62,6 +62,11 @@ const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
   removeDeliveryOp: (h) => ops.removeDeliveryOp(env, h, { externalId: "hand_nothing" }),
   checkImportOp: (h) => ops.checkImportOp(env, h, { rows: [] }),
   importOp: (h) => ops.importOp(env, h, { rows: [] }),
+  planPage: (h) => ops.planPage(env, h, { date: todayIn(null) }),
+  planOp: (h) => ops.planOp(env, h, { date: todayIn(null), driverIds: ["usr_nothing"], even: false }),
+  moveStopOp: (h) => ops.moveStopOp(env, h, { date: todayIn(null), externalId: "d_nothing", toDriverId: "usr_nothing", position: 0 }),
+  publishOp: (h) => ops.publishOp(env, h, { date: todayIn(null), anyway: false }),
+  placeOp: (h) => ops.placeOp(env, h, { date: todayIn(null), externalId: "d_nothing", toDriverId: "usr_nothing" }),
 };
 
 describe("who sees what", () => {
@@ -88,6 +93,18 @@ describe("who sees what", () => {
     expect(await page.text()).toContain("Your route page is coming soon.");
   });
 
+  it("lists Plan for owner, admin and dispatcher, and lets each of them through every plan door", async () => {
+    for (const role of ["owner", "admin", "dispatcher"] as const) expect(pagesFor([role]).map((p) => p.to)).toContain("/plan");
+    expect(pagesFor(["driver"]).map((p) => p.to)).not.toContain("/plan");
+    const { organizationId, owner } = await org("planacc");
+    const who = [owner, await join(organizationId, "admin@planacc.example", "admin"), await join(organizationId, "plan@planacc.example", "dispatcher")];
+    for (const person of who) {
+      const page = await ops.planPage(env, person.headers, { date: todayIn(null) });
+      expect(page).toMatchObject({ plan: null, configured: false });
+      for (const run of [everyOp.planOp, everyOp.moveStopOp, everyOp.publishOp, everyOp.placeOp]) await expect(run(person.headers)).rejects.not.toThrow(ForbiddenError);
+    }
+  });
+
   it("lists Settings for owner and admin only", () => {
     for (const role of ["owner", "admin"] as const) expect(pagesFor([role]).map((p) => p.to)).toContain("/settings");
     for (const role of ["dispatcher", "driver"] as const) expect(pagesFor([role]).map((p) => p.to)).not.toContain("/settings");
@@ -96,7 +113,7 @@ describe("who sees what", () => {
   it("shows a dispatcher Drivers but not Members or API keys", async () => {
     const { organizationId } = await org("disp");
     const dispatcher = await join(organizationId, "plan@disp.example", "dispatcher");
-    expect(pagesFor(["dispatcher"]).map((p) => p.to)).toEqual(["/dashboard", "/deliveries", "/drivers"]);
+    expect(pagesFor(["dispatcher"]).map((p) => p.to)).toEqual(["/dashboard", "/deliveries", "/plan", "/drivers"]);
     expect(goesTo(await visit("/", dispatcher.headers))).toBe("/dashboard");
     expect(goesTo(await visit("/settings", dispatcher.headers))).toBe("/");
     expect(goesTo(await visit("/members", dispatcher.headers))).toBe("/");

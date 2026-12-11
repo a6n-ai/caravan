@@ -15,6 +15,10 @@ import type { Principal } from "./principal";
 
 export const byPerson = (p: Principal): Actor => ({ kind: "person", id: p.userId });
 
+// Left unnamed, a hand delivery is stored under its made-up id, which means nothing to staff.
+export const staffName = (d: { source: string; name: string; externalId: string; address: { line: string; city?: string | null } }) =>
+  isStaffMade(d.source) && d.name === d.externalId ? addressText(d.address) : d.name;
+
 export async function listStaffDeliveries(env: Env, p: Principal, date: unknown): Promise<DeliveryRow[]> {
   if (!allows(p.roles, "delivery", "read")) throw new ForbiddenError();
   const parsed = deliveryDateSchema.safeParse(date);
@@ -24,8 +28,7 @@ export async function listStaffDeliveries(env: Env, p: Principal, date: unknown)
     const address = addressText(d.address);
     return {
       externalId: d.externalId,
-      // Left unnamed, a hand delivery is stored under its made-up id, which means nothing to staff.
-      name: isStaffMade(d.source) && d.name === d.externalId ? address : d.name,
+      name: staffName(d),
       address,
       pin: d.location.status,
       pinSource: d.location.source,

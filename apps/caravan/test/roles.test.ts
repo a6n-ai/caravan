@@ -19,6 +19,8 @@ const TABLE: [Resource, string, boolean, boolean, boolean, boolean][] = [
   ["apikey", "manage", true, true, false, false],
   ["delivery", "read", true, true, true, false],
   ["delivery", "write", true, true, true, false],
+  ["route", "read", true, true, true, false],
+  ["route", "write", true, true, true, false],
   ["settings", "manage", true, true, false, false],
 ];
 

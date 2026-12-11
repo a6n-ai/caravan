@@ -19,12 +19,17 @@ async function driverIds(env: Env, organizationId: string) {
   return new Set(rows.filter((r) => parseRoles(r.role).includes("driver")).map((r) => r.userId));
 }
 
-type NotedDriver = Driver & { note: string | null };
+export type NotedDriver = Driver & { note: string | null };
 
 async function readDrivers(env: Env, p: Principal): Promise<NotedDriver[]> {
   if (!allows(p.roles, "driver", "read")) throw new ForbiddenError();
-  const profiles = await orgFor(env, p.organizationId).listDrivers(p.organizationId);
-  const drivers = await driverIds(env, p.organizationId);
+  return driversOf(env, p.organizationId);
+}
+
+/** For a caller that has already checked its own permission: planning needs the drivers without the right to manage them. */
+export async function driversOf(env: Env, organizationId: string): Promise<NotedDriver[]> {
+  const profiles = await orgFor(env, organizationId).listDrivers(organizationId);
+  const drivers = await driverIds(env, organizationId);
   const signedIn = profiles.filter((profile) => !isPendingDriver(profile.userId));
   const named = signedIn.length
     ? await securityDb(env)

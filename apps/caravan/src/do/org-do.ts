@@ -1,6 +1,6 @@
 import type { Delivery, DeliveryRemoval, DeliveryResult, DeliveryView, SentDelivery } from "@caravan/sdk";
 import { DurableObject } from "cloudflare:workers";
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { addressKey } from "../core/address-key";
 import { newId } from "../shared/ids";
@@ -520,11 +520,13 @@ export class OrgDO extends DurableObject<Env> {
     };
   }
 
-  /** Keeps the day's status and pins: only what is on the routes changes. */
-  async saveEdit(organizationId: string, date: string, plan: StoredPlan, by: Actor): Promise<"saved" | "no plan"> {
+  /** Keeps the day's status and pins, adding the pin of a stop placed since: only what is on the routes changes. */
+  async saveEdit(organizationId: string, date: string, plan: StoredPlan, by: Actor, addedPins: Record<string, string> = {}): Promise<"saved" | "no plan"> {
     this.bind(organizationId);
     return this.ctx.storage.transactionSync((): "saved" | "no plan" => {
-      if (!this.db.select({ date: routePlan.date }).from(routePlan).where(eq(routePlan.date, date)).get()) return "no plan";
+      const held = this.db.select({ pinKeys: routePlan.pinKeys }).from(routePlan).where(eq(routePlan.date, date)).get();
+      if (!held) return "no plan";
+      if (Object.keys(addedPins).length) this.db.update(routePlan).set({ pinKeys: { ...held.pinKeys, ...addedPins } }).where(eq(routePlan.date, date)).run();
       this.writeRoutes(date, plan);
       record(this.db, by, "route_edited");
       return "saved";
@@ -541,6 +543,17 @@ export class OrgDO extends DurableObject<Env> {
       record(this.db, by, "plan_published");
       return "published";
     });
+  }
+
+  /** Where a plan's deliveries stand now: removed, on another date, or held with their details erased. An id never seen has no row. */
+  async deliveryStates(organizationId: string, ids: string[]): Promise<{ externalId: string; date: string | null; removed: boolean }[]> {
+    this.bind(organizationId);
+    const found = [];
+    // A statement binds at most 100 values.
+    for (let i = 0; i < ids.length; i += 90) {
+      found.push(...this.db.select({ externalId: delivery.externalId, date: delivery.date, removed: delivery.removed }).from(delivery).where(inArray(delivery.externalId, ids.slice(i, i + 90))).all());
+    }
+    return found;
   }
 
   /** Only a published plan tells who drives what; a draft is still the planner's. */

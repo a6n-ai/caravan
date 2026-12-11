@@ -12,6 +12,7 @@ export const ORG_PERMISSIONS = {
   driver: { read: OAD, write: OAD },
   apikey: { manage: OA },
   delivery: { read: OAD, write: OAD },
+  route: { read: OAD, write: OAD },
   settings: { manage: OA },
 } as const satisfies Record<string, Record<string, readonly OrgRole[]>>;
 

@@ -1,7 +1,8 @@
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { boundsOf, MAP_UNAVAILABLE, pinLabel, type Pin } from "../../shared/pins";
+import { routeColour } from "../../shared/plan-view";
+import { boundsOf, MAP_UNAVAILABLE, pinLabel, stopPinLabel, type Pin } from "../../shared/pins";
 import { MAPLIBRE_WORKER } from "./maplibre-worker";
 
 const STATE_CLASS: Record<Pin["state"], string> = { found: "bg-success", doubtful: "bg-warning", staff: "bg-info" };
@@ -15,7 +16,7 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
   const [lib, setLib] = useState<{ ml: typeof import("maplibre-gl"); map: MapLibreMap } | null>(null);
 
   // A new array each render must not rebuild the markers: only a changed pin set (another day, a moved pin) does.
-  const key = pins.map((p) => `${p.externalId}:${p.lat}:${p.lng}:${p.state}`).join("|");
+  const key = pins.map((p) => `${p.externalId}:${p.lat}:${p.lng}:${p.state}:${p.routeIndex}:${p.label}`).join("|");
   const current = useMemo(() => pins, [key]);
   // Placing or fixing a pin changes `key` but must not yank the view back to the whole day; only another set of deliveries refits.
   const fitKey = pins.map((p) => p.externalId).join("|");
@@ -46,8 +47,13 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
     for (const p of current) {
       const el = document.createElement("button");
       el.type = "button";
-      el.setAttribute("aria-label", pinLabel(p.state));
-      el.className = `size-4 cursor-pointer rounded-full border-2 border-background shadow outline-none focus-visible:ring-2 focus-visible:ring-ring data-[selected=true]:z-10 data-[selected=true]:size-6 ${STATE_CLASS[p.state]}`;
+      const stop = p.routeIndex !== undefined && p.label !== undefined;
+      el.setAttribute("aria-label", stop ? stopPinLabel(p.label!, p.route) : pinLabel(p.state));
+      // A stop on the plan is a numbered disc in its route's colour; any other pin is a plain dot by state.
+      el.className = stop
+        ? `flex size-6 cursor-pointer items-center justify-center rounded-full border-2 border-background text-xs font-semibold shadow outline-none focus-visible:ring-2 focus-visible:ring-ring data-[selected=true]:z-10 data-[selected=true]:size-8 ${routeColour(p.routeIndex!)}`
+        : `size-4 cursor-pointer rounded-full border-2 border-background shadow outline-none focus-visible:ring-2 focus-visible:ring-ring data-[selected=true]:z-10 data-[selected=true]:size-6 ${STATE_CLASS[p.state]}`;
+      if (stop) el.textContent = p.label!;
       el.addEventListener("click", () => choose.current(p.externalId));
       markers.current.set(p.externalId, new ml.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map));
     }

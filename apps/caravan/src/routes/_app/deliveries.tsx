@@ -10,9 +10,8 @@ import { Button } from "@foundry/ui/button";
 import { toast } from "@foundry/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@foundry/ui/toggle-group";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { DayPicker } from "../../components/day-picker";
+import { DayNav } from "../../components/day-picker";
 import { FixAddress } from "../../components/deliveries/fix-address";
 import { PinCard } from "../../components/deliveries/pin-card";
 import { rowActions } from "../../components/deliveries/row-actions";
@@ -27,7 +26,7 @@ import { loaderDepsOf, mapLine, parseSearch, pinText, type DeliveriesSearch } fr
 import { allows } from "../../shared/permissions";
 import { pinsOf } from "../../shared/pins";
 import { isDate, shownDay } from "../../shared/shown-day";
-import { shiftDate, todayIn } from "../../shared/time-zone";
+import { todayIn } from "../../shared/time-zone";
 
 const MAX_ROWS = 500;
 
@@ -155,23 +154,13 @@ function Deliveries() {
         }
         filters={
           <>
-            <div role="group" aria-label="Day" className="flex items-center gap-2">
-              <Button variant="outline" size="icon" aria-label="Previous day" onClick={() => goTo(shiftDate(date, -1))}>
-                <ChevronLeftIcon />
-              </Button>
-              <DayPicker value={date} onChange={(iso) => isDate(iso) && goTo(iso)} />
-              <Button variant="outline" size="icon" aria-label="Next day" onClick={() => goTo(shiftDate(date, 1))}>
-                <ChevronRightIcon />
-              </Button>
-              <Button
-                variant="outline"
-                disabled={date === todayIn(shell.timeZone)}
-                // With no day in the search the address does not change, so the loader would not run again and the old day would stay: reload instead of navigating.
-                onClick={() => (isDate(search.date) ? goTo(undefined) : void router.invalidate())}
-              >
-                Today
-              </Button>
-            </div>
+            <DayNav
+              date={date}
+              isToday={date === todayIn(shell.timeZone)}
+              onChange={goTo}
+              // With no day in the search the address does not change, so the loader would not run again and the old day would stay: reload instead of navigating.
+              onToday={() => (isDate(search.date) ? goTo(undefined) : void router.invalidate())}
+            />
             {map ? null : (
               <FilterMenu
                 facets={[{ key: "pin", label: "Pin", options: [{ value: "not_found", label: "Not found" }] }]}

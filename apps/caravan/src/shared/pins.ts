@@ -6,7 +6,10 @@ export const pinLabel = (state: Pin["state"]): string => `Pin on the map, ${stat
 /** Said where the map cannot open: no WebGL, or its code did not load. */
 export const MAP_UNAVAILABLE = "The map could not open in this browser. The list shows the same deliveries.";
 
-export type Pin = { externalId: string; lat: number; lng: number; state: "found" | "doubtful" | "staff" };
+/** On the plan, a pin is a stop: its route's colour and its number in that route; `route` is the driver's label, for those who cannot see the colour. */
+export type Pin = { externalId: string; lat: number; lng: number; state: "found" | "doubtful" | "staff"; routeIndex?: number; label?: string; route?: string };
+
+export const stopPinLabel = (label: string, route: string | undefined): string => `Stop ${label}${route ? ` of route ${route}` : ""}`;
 
 /** A row is a pin when it has a point; staff-placed beats doubtful, so a pin staff moved never reads as unsure. */
 export function pinsOf(rows: DeliveryRow[]): { pins: Pin[]; withoutPin: number } {

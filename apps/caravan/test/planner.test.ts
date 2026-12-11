@@ -1,0 +1,160 @@
+import { env } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+import { httpPlanner, PlannerUnavailable, plannerFor } from "../src/core/planner";
+import { evenCap, MAX_PLAN_STOPS, UNPLACED, WINDOW_UNMET, type PlanInput, type PlanStop } from "../src/shared/plan";
+
+const stop = (i: number, window: PlanStop["window"] = null): PlanStop => ({ externalId: `s${i}`, lat: 43 + i / 100, lng: -79 - i / 100, serviceMinutes: 3, window });
+const input = (n: number, maxStops = 60): PlanInput => ({
+  start: { lat: 43, lng: -79 },
+  vehicles: [
+    { driverId: "d1", shiftStart: 540, shiftEnd: 1020, maxStops },
+    { driverId: "d2", shiftStart: 480, shiftEnd: 960, maxStops },
+  ],
+  stops: Array.from({ length: n }, (_, i) => stop(i, i === 1 ? { from: 600, to: 660 } : null)),
+});
+
+function fake(reply: unknown, status = 200) {
+  const calls: { url: string; body: any }[] = [];
+  const fetcher = (async (req: Request) => {
+    const text = req.method === "POST" ? await req.text() : "";
+    calls.push({ url: req.url, body: text ? JSON.parse(text) : null });
+    return typeof reply === "string" ? new Response(reply, { status }) : Response.json(reply, { status });
+  }) as unknown as typeof fetch;
+  return { fetcher, calls };
+}
+
+const answer = {
+  routes: [
+    {
+      vehicle: 1,
+      duration: 601,
+      distance: 12345,
+      steps: [
+        { type: "start", arrival: 28800, duration: 0 },
+        { type: "job", job: 2, arrival: 29400, duration: 600 },
+        { type: "job", job: 0, arrival: 30000, duration: 1201 },
+        { type: "job", job: 1, arrival: 30630, duration: 1500 },
+        { type: "end", arrival: 31000, duration: 1800 },
+      ],
+    },
+  ],
+  unassigned: [],
+};
+
+describe("httpPlanner.plan", () => {
+  it("sends vehicles with shift windows in seconds, max_tasks capped evenly, and jobs with service seconds", async () => {
+    const f = fake(answer);
+    await httpPlanner("http://p", f.fetcher).plan(input(10));
+    expect(f.calls[0].url).toBe("http://p/plan");
+    const b = f.calls[0].body;
+    expect(b.vehicles[0]).toMatchObject({ id: 0, start: [-79, 43], time_window: [32400, 61200] });
+    expect(b.vehicles[1].time_window).toEqual([28800, 57600]);
+    expect(b.vehicles.map((v: any) => v.max_tasks)).toEqual([evenCap(10, 2, 60), evenCap(10, 2, 60)]);
+    expect(evenCap(10, 2, 60)).toBe(6);
+    expect(b.jobs).toHaveLength(10);
+    expect(b.jobs[0]).toMatchObject({ id: 0, location: [-79, 43], service: 180 });
+    expect(b.jobs[0]).not.toHaveProperty("time_windows");
+    expect(b.jobs[1].time_windows).toEqual([[36000, 39600]]);
+    expect(JSON.stringify(b)).not.toContain("amount");
+  });
+
+  it("maps VROOM's answer back to external ids, arrival minutes and leg minutes", async () => {
+    const out = await httpPlanner("http://p", fake(answer).fetcher).plan(input(3));
+    expect(out.engine).toBeTruthy();
+    expect(out.routes).toHaveLength(2);
+    expect(out.routes[0]).toEqual({ driverId: "d1", stops: [], driveMinutes: 0, distanceMetres: 0 });
+    expect(out.routes[1]).toEqual({
+      driverId: "d2",
+      stops: [
+        { externalId: "s2", arrival: 490, legMinutes: 10 },
+        { externalId: "s0", arrival: 500, legMinutes: 11 },
+        { externalId: "s1", arrival: 511, legMinutes: 5 },
+      ],
+      driveMinutes: 11,
+      distanceMetres: 12345,
+    });
+  });
+
+  it("names every unassigned stop with the honest reason", async () => {
+    const f = fake({ routes: [], unassigned: [{ id: 1 }, { id: 0 }] });
+    const out = await httpPlanner("http://p", f.fetcher).plan(input(2));
+    expect(out.unassigned).toEqual([
+      { externalId: "s1", reason: WINDOW_UNMET },
+      { externalId: "s0", reason: UNPLACED },
+    ]);
+  });
+
+  it("refuses more than MAX_PLAN_STOPS before calling the engine", async () => {
+    const f = fake(answer);
+    const err = await httpPlanner("http://p", f.fetcher).plan(input(MAX_PLAN_STOPS + 1)).catch((e) => e);
+    expect(err).not.toBeInstanceOf(PlannerUnavailable);
+    expect(err.message).toBe("Plan at most 400 deliveries at once");
+    expect(f.calls).toHaveLength(0);
+  });
+
+  it("is unavailable on a network error, a non-200, a body that is not VROOM's shape, or a timeout, and never leaks the body", async () => {
+    const secret = "engine-secret-text";
+    const hang = ((req: Request) => new Promise((_, rej) => req.signal.addEventListener("abort", () => rej(new Error(secret))))) as unknown as typeof fetch;
+    const cases: [string, typeof fetch, number?][] = [
+      ["network", (async () => { throw new Error(secret); }) as unknown as typeof fetch],
+      ["500", fake(secret, 500).fetcher],
+      ["shape", fake({ routes: "nope", note: secret }).fetcher],
+      ["not json", fake(secret).fetcher],
+      ["timeout", hang, 20],
+    ];
+    for (const [name, fetcher, timeout] of cases) {
+      const err = await httpPlanner("http://p", fetcher, timeout).plan(input(3)).catch((e) => e);
+      expect(err, name).toBeInstanceOf(PlannerUnavailable);
+      expect(err.message, name).toBe("The planner is not available, try again");
+    }
+  });
+});
+
+describe("httpPlanner.legs", () => {
+  const osrm = (...secs: number[]) => ({ routes: [{ legs: secs.map((duration) => ({ duration })) }] });
+
+  it("asks OSRM for the ordered points and returns minutes", async () => {
+    const f = fake(osrm(61, 0, 600));
+    const out = await httpPlanner("http://p", f.fetcher).legs({ lat: 43, lng: -79 }, [
+      { lat: 43.1, lng: -79.1 },
+      { lat: 43.1, lng: -79.1 },
+      { lat: 43.2, lng: -79.2 },
+    ]);
+    expect(out).toEqual([2, 0, 10]);
+    const url = new URL(f.calls[0].url);
+    expect(url.pathname).toBe("/route/v1/driving/-79,43;-79.1,43.1;-79.1,43.1;-79.2,43.2");
+    expect(url.search).toBe("?overview=false");
+  });
+
+  it("gives one leg for one stop and no call for none", async () => {
+    const f = fake(osrm(30));
+    const p = httpPlanner("http://p", f.fetcher);
+    expect(await p.legs({ lat: 1, lng: 1 }, [{ lat: 1, lng: 1 }])).toEqual([1]);
+    expect(await p.legs({ lat: 1, lng: 1 }, [])).toEqual([]);
+    expect(f.calls).toHaveLength(1);
+  });
+
+  it("is unavailable when OSRM answers wrongly", async () => {
+    const p = httpPlanner("http://p", fake({ code: "NoRoute" }).fetcher);
+    await expect(p.legs({ lat: 1, lng: 1 }, [{ lat: 2, lng: 2 }])).rejects.toBeInstanceOf(PlannerUnavailable);
+  });
+});
+
+describe("evenCap", () => {
+  it.each([
+    [10, 2, 60, 6],
+    [10, 2, 3, 3],
+    [0, 3, 60, 60],
+    [5, 0, 60, 60],
+    [1, 4, 60, 1],
+  ])("(%i stops, %i vehicles, max %i) -> %i", (s, v, m, want) => {
+    expect(evenCap(s, v, m)).toBe(want);
+  });
+});
+
+describe("plannerFor", () => {
+  it("is null without PLANNER_URL and an http planner with it", () => {
+    expect(plannerFor({ ...env, PLANNER_URL: undefined })).toBeNull();
+    expect(plannerFor({ ...env, PLANNER_URL: "http://p" })).not.toBeNull();
+  });
+});

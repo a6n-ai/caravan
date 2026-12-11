@@ -8,3 +8,17 @@ export function isValidTile(z: string, x: string, y: string): boolean {
   const limit = 2 ** zoom;
   return Number(x) < limit && Number(y) < limit;
 }
+
+export type Box = { west: number; south: number; east: number; north: number };
+
+/** The longitude/latitude rectangle a tile covers (Web Mercator). */
+export function tileBox(z: number, x: number, y: number): Box {
+  const n = 2 ** z;
+  const lat = (row: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * row) / n))) * 180) / Math.PI;
+  return { west: (x / n) * 360 - 180, east: ((x + 1) / n) * 360 - 180, north: lat(y), south: lat(y + 1) };
+}
+
+/** Whether a file's bounds (pmtiles header) touch the tile; edges count, so a tile on a seam is tried in both files. */
+export function overlaps(box: Box, bounds: { minLon: number; minLat: number; maxLon: number; maxLat: number }): boolean {
+  return box.west <= bounds.maxLon && box.east >= bounds.minLon && box.south <= bounds.maxLat && box.north >= bounds.minLat;
+}

@@ -21,6 +21,8 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
   const fitKey = pins.map((p) => p.externalId).join("|");
 
   useEffect(() => {
+    // Effects never run on the server; this lets the bundler leave MapLibre out of the Worker build.
+    if (import.meta.env.SSR) return;
     let gone = false;
     let made: MapLibreMap | null = null;
     // Dynamic so the server render never loads MapLibre, which touches `window` on import.
@@ -67,7 +69,7 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
     }
   }, [lib, current, selected]);
 
-  // A browser without WebGL cannot draw the map; the list is still the whole view.
-  if (failed) return <p className="p-4 text-sm text-muted-foreground">{MAP_UNAVAILABLE}</p>;
+  // Thrown so the boundary around the map shows the message and the retry, the same as for a chunk that did not load.
+  if (failed) throw new Error(MAP_UNAVAILABLE);
   return <div ref={box} className="size-full" />;
 }

@@ -2,9 +2,12 @@ import { env, SELF } from "cloudflare:test";
 import { afterEach, describe, expect, it } from "vitest";
 import { ORIGIN } from "./console-helpers";
 
-// A PMTiles v3 file holding one 4-byte tile at 0/0/0, uncompressed, so no tile data is needed beyond these bytes.
-function tinyTileset(): Uint8Array {
-  const dir = Uint8Array.of(1, 0, 1, 4, 1); // one entry: tile id 0, run 1, length 4, offset 0
+type Bounds = { west: number; south: number; east: number; north: number };
+const WORLD: Bounds = { west: -180, south: -85, east: 180, north: 85 };
+
+// A PMTiles v3 file holding one 4-byte tile, uncompressed (default: 0/0/0, tile id 0; 1/0/0 is id 1 and 1/1/0 is id 4).
+function tinyTileset(bounds: Bounds = WORLD, tileId = 0, payload = [1, 2, 3, 4], maxZoom = 1): Uint8Array {
+  const dir = Uint8Array.of(1, tileId, 1, 4, 1); // one entry: the tile id, run 1, length 4, offset 0
   const file = new Uint8Array(127 + dir.length + 4);
   const view = new DataView(file.buffer);
   file.set(new TextEncoder().encode("PMTiles"));
@@ -22,16 +25,24 @@ function tinyTileset(): Uint8Array {
   file[98] = 1; // tile compression: none
   file[99] = 1; // tile type: mvt
   file[100] = 0; // min zoom
-  file[101] = 0; // max zoom
+  file[101] = maxZoom;
+  [bounds.west, bounds.south, bounds.east, bounds.north].forEach((deg, i) => view.setInt32(102 + i * 4, Math.round(deg * 1e7), true));
   file.set(dir, 127);
-  file.set([1, 2, 3, 4], 127 + dir.length);
+  file.set(payload, 127 + dir.length);
   return file;
 }
 
-type FakeBucket = { get(key: string, options?: { range?: { offset: number; length: number } }): Promise<unknown> };
+type FakeBucket = {
+  get(key: string, options?: { range?: { offset: number; length: number } }): Promise<unknown>;
+  list(options?: { delimiter?: string }): Promise<{ objects: { key: string }[] }>;
+};
 
 function bucketOf(files: Record<string, Uint8Array>): FakeBucket {
   return {
+    // Like R2 with a "/" delimiter: only the objects at the top of the bucket.
+    async list() {
+      return { objects: Object.keys(files).filter((k) => !k.includes("/")).map((key) => ({ key })) };
+    },
     async get(key, options) {
       const file = files[key];
       if (!file) return null;
@@ -48,7 +59,6 @@ afterEach(() => setBucket(undefined));
 
 const get = (path: string, init?: RequestInit) => SELF.fetch(`${ORIGIN}/api/map/${path}`, init);
 
-// The header of the file is cached per isolate once read, so this file goes: no file, then a broken one, then a good one.
 describe("style", () => {
   it("is the OpenStreetMap raster style, with its credit, when there is no MAPS binding", async () => {
     const res = await get("style");
@@ -62,11 +72,10 @@ describe("style", () => {
   });
 
   it("is the same fallback when the bucket throws", async () => {
-    setBucket({
-      get: async () => {
-        throw new Error("R2 down");
-      },
-    });
+    const down = async () => {
+      throw new Error("R2 down");
+    };
+    setBucket({ get: down, list: down });
     const res = await get("style");
     expect(res.status).toBe(200);
     expect(Object.keys(((await res.json()) as { sources: object }).sources)).toEqual(["osm"]);
@@ -110,6 +119,44 @@ describe("tiles", () => {
   it.each([["23/0/0"], ["-1/0/0"], ["abc/0/0"], ["3/-1/0"], ["3/99999999/0"], ["3/8/0"]])("refuses %s with 400", async (path) => {
     setBucket(bucketOf({ "ontario-south.pmtiles": tinyTileset() }));
     expect((await get(`tiles/${path}`)).status).toBe(400);
+  });
+});
+
+describe("regions", () => {
+  const west: Bounds = { west: -180, south: -85, east: 0, north: 85 };
+  const east: Bounds = { west: 0, south: -85, east: 180, north: 85 };
+  const both = () => ({ "a-west.pmtiles": tinyTileset(west, 1, [1, 1, 1, 1]), "b-east.pmtiles": tinyTileset(east, 4, [2, 2, 2, 2]) });
+
+  it("serves each tile from the region file that holds it", async () => {
+    setBucket(bucketOf(both()));
+    expect(new Uint8Array(await (await get("tiles/1/0/0")).arrayBuffer())).toEqual(Uint8Array.of(1, 1, 1, 1));
+    expect(new Uint8Array(await (await get("tiles/1/1/0")).arrayBuffer())).toEqual(Uint8Array.of(2, 2, 2, 2));
+    expect((await get("tiles/1/0/1")).status).toBe(404);
+  });
+
+  it("answers 404 for a tile outside every file's bounds, even if the file happens to hold that tile id", async () => {
+    setBucket(bucketOf({ "a-west.pmtiles": tinyTileset({ ...west, east: -1 }, 4, [9, 9, 9, 9]) }));
+    expect((await get("tiles/1/1/0")).status).toBe(404);
+  });
+
+  it("uses a file added to the bucket later", async () => {
+    const files: Record<string, Uint8Array> = {};
+    setBucket(bucketOf(files));
+    expect(Object.keys(((await (await get("style")).json()) as { sources: object }).sources)).toEqual(["osm"]);
+    files["a-west.pmtiles"] = tinyTileset(west, 1, [1, 1, 1, 1]);
+    expect(Object.keys(((await (await get("style")).json()) as { sources: object }).sources)).toEqual(["protomaps"]);
+  });
+
+  it("ignores objects that are not region files at the top of the bucket", async () => {
+    setBucket(bucketOf({ "fonts/x.pmtiles": tinyTileset(), "notes.txt": Uint8Array.of(1) }));
+    expect(Object.keys(((await (await get("style")).json()) as { sources: object }).sources)).toEqual(["osm"]);
+  });
+
+  it("keeps serving the other regions when one file is unreadable, and says error, not empty, for a tile only it could hold", async () => {
+    setBucket(bucketOf({ "a-broken.pmtiles": new TextEncoder().encode("not a pmtiles file at all, long enough to read a header from.........................................................................................................................."), "b-east.pmtiles": tinyTileset(east, 4, [2, 2, 2, 2]) }));
+    expect((await get("style")).headers.get("cache-control")).toContain("max-age=300");
+    expect(new Uint8Array(await (await get("tiles/1/1/0")).arrayBuffer())).toEqual(Uint8Array.of(2, 2, 2, 2));
+    expect((await get("tiles/1/0/1")).status).toBe(502);
   });
 });
 

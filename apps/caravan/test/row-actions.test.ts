@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { rowActions } from "../src/components/deliveries/row-actions";
 import type { DeliveryRow } from "../src/shared/console";
 
-const row = (over: Partial<DeliveryRow> = {}): DeliveryRow => ({ externalId: "a", name: "A", address: "1 Main St", pin: "found", pinSource: "lookup", from: "file", point: null, ...over });
+const row = (over: Partial<DeliveryRow> = {}): DeliveryRow => ({ externalId: "a", name: "A", address: "1 Main St", pin: "found", pinSource: "lookup", from: "file", point: null, driver: null, ...over });
 const handlers = { edit: () => {}, remove: () => {}, place: () => {}, lookAgain: () => {} };
 const shown = (r: DeliveryRow, canWrite = true) => rowActions(r, canWrite, handlers).filter((a) => !a.hidden).map((a) => a.label);
 

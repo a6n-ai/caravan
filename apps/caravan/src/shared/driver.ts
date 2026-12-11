@@ -19,6 +19,12 @@ export type DriverProfile = DriverInput & { userId: string };
 export type StoredDriver = DriverProfile & { name: string | null; note: string | null };
 export type Driver = DriverProfile & { name: string };
 
+/** How a driver reads on a plan or a delivery: the code, else the name. */
+export const driverLabel = (d: { code: string | null; name: string }) => d.code || d.name || "Driver";
+
+/** The same, saying so when the driver is gone from the roster or no longer active. */
+export const plannedLabel = (d: { active: boolean; code: string | null; name: string } | undefined) => (d?.active ? driverLabel(d) : "Driver no longer active");
+
 /** A driver added by name, before they have a login, is stored under an id with this prefix. */
 export const PENDING_PREFIX = "pen_";
 export const isPendingDriver = (userId: string): boolean => userId.startsWith(PENDING_PREFIX);

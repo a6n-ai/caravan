@@ -29,6 +29,7 @@ import { Route as ApiDevWalkRouteImport } from './routes/api/dev/walk'
 import { Route as ApiMapStyleRouteImport } from './routes/api/map/style'
 import { Route as ApiV1DeliveriesRouteImport } from './routes/api/v1/deliveries'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
+import { Route as ApiV1RoutesRouteImport } from './routes/api/v1/routes'
 import { Route as ApiV1SchemaRouteImport } from './routes/api/v1/schema'
 import { Route as ApiMapSpritesFileRouteImport } from './routes/api/map/sprites/$file'
 import { Route as ApiV1DeliveriesRemoveRouteImport } from './routes/api/v1/deliveries.remove'
@@ -134,6 +135,11 @@ const ApiV1MeRoute = ApiV1MeRouteImport.update({
   path: '/api/v1/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1RoutesRoute = ApiV1RoutesRouteImport.update({
+  id: '/api/v1/routes',
+  path: '/api/v1/routes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1SchemaRoute = ApiV1SchemaRouteImport.update({
   id: '/api/v1/schema',
   path: '/api/v1/schema',
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/api/map/style': typeof ApiMapStyleRoute
   '/api/v1/deliveries': typeof ApiV1DeliveriesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByTo {
   '/api/map/style': typeof ApiMapStyleRoute
   '/api/v1/deliveries': typeof ApiV1DeliveriesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/api/map/style': typeof ApiMapStyleRoute
   '/api/v1/deliveries': typeof ApiV1DeliveriesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
@@ -263,6 +272,7 @@ export interface FileRouteTypes {
     | '/api/map/style'
     | '/api/v1/deliveries'
     | '/api/v1/me'
+    | '/api/v1/routes'
     | '/api/v1/schema'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
@@ -289,6 +299,7 @@ export interface FileRouteTypes {
     | '/api/map/style'
     | '/api/v1/deliveries'
     | '/api/v1/me'
+    | '/api/v1/routes'
     | '/api/v1/schema'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/api/map/style'
     | '/api/v1/deliveries'
     | '/api/v1/me'
+    | '/api/v1/routes'
     | '/api/v1/schema'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
@@ -337,6 +349,7 @@ export interface RootRouteChildren {
   ApiMapStyleRoute: typeof ApiMapStyleRoute
   ApiV1DeliveriesRoute: typeof ApiV1DeliveriesRouteWithChildren
   ApiV1MeRoute: typeof ApiV1MeRoute
+  ApiV1RoutesRoute: typeof ApiV1RoutesRoute
   ApiV1SchemaRoute: typeof ApiV1SchemaRoute
   ApiMapSpritesFileRoute: typeof ApiMapSpritesFileRoute
   ApiMapGlyphsFontstackRangeRoute: typeof ApiMapGlyphsFontstackRangeRoute
@@ -485,6 +498,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1MeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/routes': {
+      id: '/api/v1/routes'
+      path: '/api/v1/routes'
+      fullPath: '/api/v1/routes'
+      preLoaderRoute: typeof ApiV1RoutesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/schema': {
       id: '/api/v1/schema'
       path: '/api/v1/schema'
@@ -571,6 +591,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMapStyleRoute: ApiMapStyleRoute,
   ApiV1DeliveriesRoute: ApiV1DeliveriesRouteWithChildren,
   ApiV1MeRoute: ApiV1MeRoute,
+  ApiV1RoutesRoute: ApiV1RoutesRoute,
   ApiV1SchemaRoute: ApiV1SchemaRoute,
   ApiMapSpritesFileRoute: ApiMapSpritesFileRoute,
   ApiMapGlyphsFontstackRangeRoute: ApiMapGlyphsFontstackRangeRoute,

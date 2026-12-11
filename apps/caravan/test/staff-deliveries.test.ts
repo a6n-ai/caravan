@@ -4,7 +4,11 @@ import { env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as ops from "../src/console/ops";
 import { orgFor } from "../src/do/client";
+import type { Planner } from "../src/core/planner";
 import { readDashboard } from "../src/services/dashboard";
+import { saveDriver } from "../src/services/drivers";
+import { saveStartPoint } from "../src/services/org-settings";
+import { planDay, publish } from "../src/services/planning";
 import { addByHand, editByHand, fixAddress, listStaffDeliveries, readDeliveryForm, readEditable, removeByHand } from "../src/services/staff-deliveries";
 import { activityText } from "../src/shared/activity";
 import { DEFAULT_FIELD_SETTINGS, EXTERNAL_ID_MAX, type OwnField } from "../src/shared/delivery-fields";
@@ -49,11 +53,42 @@ describe("staff deliveries", () => {
     expect(rows.find((r) => r.externalId === unnamed.externalId)).toMatchObject({ name: "8 Bare Rd", from: "hand" });
     expect(rows).toEqual(
       expect.arrayContaining([
-        { externalId: "d1", name: "Zelda Quill", address: "77 Hidden Lane, Toronto", pin: "pending", pinSource: null, from: "app", point: null },
-        { externalId, name: "Hand Person", address: "5 Walk St, Toronto", pin: "pending", pinSource: null, from: "hand", point: null },
+        { externalId: "d1", name: "Zelda Quill", address: "77 Hidden Lane, Toronto", pin: "pending", pinSource: null, from: "app", point: null, driver: null },
+        { externalId, name: "Hand Person", address: "5 Walk St, Toronto", pin: "pending", pinSource: null, from: "hand", point: null, driver: null },
       ]),
     );
     await expect(listStaffDeliveries(env, s.owner.p, "tomorrow")).rejects.toThrow(ValidationError);
+  });
+
+  it("names the driver of a published plan, the same to a dispatcher as to an owner, and no one before that", async () => {
+    const s = await store("sd-driver");
+    const driver = await join(s.organizationId, "rider@sd-driver.example", "driver");
+    const nameless = await join(s.organizationId, "plain@sd-driver.example", "driver");
+    await saveDriver(env, s.owner.p, driver.p.userId, { code: "D7", shiftStart: "09:00", shiftEnd: "17:00", maxStops: 10, active: true });
+    await saveDriver(env, s.owner.p, nameless.p.userId, { code: null, shiftStart: "09:00", shiftEnd: "17:00", maxStops: 10, active: true });
+    await saveStartPoint(env, s.owner.p, { name: "Depot", address: { line: "1 Depot Rd" }, point: { lat: 43.5, lng: -79.5 } });
+    await s.put(sent({ point: { lat: 43.6, lng: -79.4 } }), sent({ externalId: "d2", address: { line: "9 Other Ave" }, point: { lat: 43.7, lng: -79.4 } }), sent({ externalId: "d3", address: { line: "3 Third Ave" } }));
+    // The first driver takes the first stop, the other the second; the third has no pin and is left off.
+    const planner: Planner = {
+      async plan(input) {
+        const placed = input.stops.map((st, i) => ({ externalId: st.externalId, arrival: 600 + i, legMinutes: 1 }));
+        return {
+          routes: input.vehicles.map((v, i) => ({ driverId: v.driverId, stops: placed.filter((_, j) => j === i), driveMinutes: 1, distanceMetres: 1 })),
+          unassigned: [],
+          engine: "fake",
+        };
+      },
+      legs: async (_start, stops) => stops.map(() => 1),
+    };
+    await planDay(env, s.owner.p, { date: DATE, driverIds: [driver.p.userId, nameless.p.userId], even: false }, planner);
+    const dispatcher = await join(s.organizationId, "plan@sd-driver.example", "dispatcher");
+
+    const draft = await listStaffDeliveries(env, s.owner.p, DATE);
+    expect(draft.map((r) => r.driver)).toEqual([null, null, null]);
+    await publish(env, s.owner.p, { date: DATE, anyway: true });
+    const rows = await listStaffDeliveries(env, s.owner.p, DATE);
+    expect(Object.fromEntries(rows.map((r) => [r.externalId, r.driver]))).toEqual({ d1: "D7", d2: nameless.email, d3: null });
+    expect(await listStaffDeliveries(env, dispatcher.p, DATE)).toEqual(rows);
   });
 
   it("places a staff pin for every delivery at that building", async () => {

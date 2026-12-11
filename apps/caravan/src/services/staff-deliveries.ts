@@ -9,8 +9,10 @@ import type { Env } from "../env";
 import type { DeliveryForm, DeliveryRow, EditableDelivery } from "../shared/console";
 import { addressText, isFallbackName } from "../shared/address-text";
 import { BUILT_IN, EXTERNAL_ID_MAX, ignoredLabels, plainError, type FieldSettings } from "../shared/delivery-fields";
+import { plannedLabel } from "../shared/driver";
 import { isStaffMade } from "../shared/staff-made";
 import { allows } from "../shared/permissions";
+import { driversOf } from "./drivers";
 import type { Principal } from "./principal";
 
 export const byPerson = (p: Principal): Actor => ({ kind: "person", id: p.userId });
@@ -23,7 +25,9 @@ export async function listStaffDeliveries(env: Env, p: Principal, date: unknown)
   if (!allows(p.roles, "delivery", "read")) throw new ForbiddenError();
   const parsed = deliveryDateSchema.safeParse(date);
   if (!parsed.success) throw new ValidationError("Give the date as YYYY-MM-DD");
-  const rows = await orgFor(env, p.organizationId).deliveriesForStaff(p.organizationId, parsed.data);
+  const org = orgFor(env, p.organizationId);
+  const [rows, planned] = await Promise.all([org.deliveriesForStaff(p.organizationId, parsed.data), org.plannedDriversByStop(p.organizationId, parsed.data)]);
+  const roster = Object.keys(planned).length ? new Map((await driversOf(env, p.organizationId)).map((d) => [d.userId, d])) : null;
   return rows.map((d) => {
     const address = addressText(d.address);
     return {
@@ -34,6 +38,7 @@ export async function listStaffDeliveries(env: Env, p: Principal, date: unknown)
       pinSource: d.location.source,
       point: d.location.point,
       from: d.source === "csv" ? "file" : isStaffMade(d.source) ? "hand" : "app",
+      driver: Object.hasOwn(planned, d.externalId) ? plannedLabel(roster?.get(planned[d.externalId]!)) : null,
     };
   });
 }

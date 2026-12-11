@@ -42,7 +42,7 @@ describe("mapLine", () => {
 });
 
 describe("pinText", () => {
-  const row = (over: Partial<DeliveryRow>): DeliveryRow => ({ externalId: "a", name: "A", address: "1 Main St", pin: "found", pinSource: "lookup", from: "app", point: null, ...over });
+  const row = (over: Partial<DeliveryRow>): DeliveryRow => ({ externalId: "a", name: "A", address: "1 Main St", pin: "found", pinSource: "lookup", from: "app", point: null, driver: null, ...over });
   it("reads as the table's pin column always has", () => {
     expect(pinText(row({}))).toBe("Found");
     expect(pinText(row({ pinSource: "staff" }))).toBe("Placed by staff");

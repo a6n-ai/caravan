@@ -5,6 +5,7 @@ import { orgFor } from "../do/client";
 import type { Env } from "../env";
 import { addressText } from "../shared/address-text";
 import type { PlanDriver, PlanPage, PlanStopRow } from "../shared/console";
+import { driverLabel, plannedLabel } from "../shared/driver";
 import { allows } from "../shared/permissions";
 import { evenCap, MAX_PLAN_STOPS, UNPLACED, type PlanInput } from "../shared/plan";
 import { applyMove, planChanges, publishGate, shiftWarning, withLegs, type DayDelivery, type Move, type StoredPlan, type StoredRoute } from "../shared/plan-edit";
@@ -18,7 +19,6 @@ const NO_PLAN = "There is no plan for that day";
 const NOT_ACTIVE = "Choose only drivers who are active here";
 const UNAVAILABLE = "Planning is not available yet";
 const NO_START = "Set the start point in Settings first";
-const GONE = "Driver no longer active";
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 const pinKey = (p: Point) => `${p.lat},${p.lng}`;
@@ -45,8 +45,6 @@ async function unavailable<T>(call: () => Promise<T>): Promise<T> {
     throw error;
   }
 }
-
-const driverLabel = (d: { code: string | null; name: string }) => d.code || d.name || "Driver";
 
 async function activeDrivers(env: Env, organizationId: string) {
   return new Map((await driversOf(env, organizationId)).filter((d) => d.active).map((d) => [d.userId, d]));
@@ -239,7 +237,7 @@ export async function readPlanPage(env: Env, p: Principal, dateInput: unknown): 
     const d = byId.get(r.driverId);
     const last = r.stops.at(-1);
     return {
-      driver: { driverId: r.driverId, label: d?.active ? driverLabel(d) : GONE, shiftStart: r.shiftStart, shiftEnd: r.shiftEnd },
+      driver: { driverId: r.driverId, label: plannedLabel(d), shiftStart: r.shiftStart, shiftEnd: r.shiftEnd },
       stops: r.stops.map((s, i) => stopRow(s.externalId, i, s.arrival)),
       driveMinutes: r.driveMinutes,
       finish: last ? last.arrival + (service[last.externalId] ?? 0) : null,

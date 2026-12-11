@@ -72,6 +72,12 @@ day, the clean-up day and the times the console shows. An organization without a
 clean-up, because UTC can be a day ahead of where it works. The start point (name, address and pin) is stored per
 organization in its store for the route planner.
 
+The Plan page asks an external routing service, named by the optional `PLANNER_URL`, through `core/planner.ts`:
+`POST ${PLANNER_URL}/plan` with a VROOM body, and `GET ${PLANNER_URL}/route/v1/driving/{lng,lat;...}?overview=false`
+for OSRM drive times. A plan is a draft until published; `GET /api/v1/routes` (and `listRoutes` on the SDK and
+`CaravanRpc`) answers only for a published plan and carries ids, positions, times and the driver, so a draft never
+leaves the store, and the Deliveries screen reads each stop's driver the same way (`plannedDriversByStop`).
+
 A driver added by name has no login: the store keeps it under a `pen_` id with its name and note, and the Drivers
 screen lists it as "No login yet" until "Link to a person" moves it onto a signed-in driver's id.
 

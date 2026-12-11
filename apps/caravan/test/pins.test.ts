@@ -9,6 +9,7 @@ const row = (externalId: string, over: Partial<DeliveryRow> = {}): DeliveryRow =
   pin: "found",
   pinSource: "lookup",
   from: "app",
+  driver: null,
   point: { lat: 43.65, lng: -79.38 },
   ...over,
 });

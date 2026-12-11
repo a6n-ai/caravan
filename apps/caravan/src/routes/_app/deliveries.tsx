@@ -208,6 +208,7 @@ function Deliveries() {
             },
             { header: "Address", cell: (r) => <span className="break-words">{r.address}</span>, secondary: true },
             { header: "Pin", cell: pinText },
+            ...(rows.some((r) => r.driver) ? [{ header: "Driver", cell: (r: DeliveryRow) => r.driver ?? "" }] : []),
             { header: "From", cell: (r) => (r.from === "app" ? "An app" : r.from === "file" ? "By file" : "By hand"), secondary: true },
           ]}
           menu={actionsOf}

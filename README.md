@@ -4,8 +4,8 @@ Delivery planning for client organizations. One Cloudflare Worker (`apps/caravan
 
 Built so far: invite-only sign-in, roles (owner, admin, dispatcher, driver), members, driver profiles,
 organization API keys, an API and SDK for deliveries with address lookup, Settings for what a delivery holds and
-how long customer details are kept, and a console with a dashboard, a deliveries screen and connected apps. Route
-planning, the driver's route page and proof of delivery are not built yet.
+how long customer details are kept, and a console with a dashboard, a deliveries screen, a Plan page and connected apps.
+The driver's route page and proof of delivery are not built yet.
 
 ## Run it locally
 
@@ -74,6 +74,11 @@ planner.
     replaces what is stored, even a change made by hand, but only a row the file has changed: the same file again
     leaves a hand edit and a removal alone. Without one, a corrected row imported again is a new
     delivery. An import never changes a delivery that came from an app.
+- **Plan.** Pick a day, choose drivers and plan it: a draft route for each driver, which dispatchers can change
+  and then publish. It needs the optional `PLANNER_URL` variable (the address of the routing service); without it
+  the page says planning is not available. Once a day is published, Deliveries shows a Driver column for it. Caravan
+  sends `POST ${PLANNER_URL}/plan` with a VROOM request body and, for drive times after an edit,
+  `GET ${PLANNER_URL}/route/v1/driving/{lng,lat;...}?overview=false` as OSRM expects.
 - **Drivers.** Shifts and limits used when routes are planned. "Add driver" invites a person as a driver (owners and
   admins); until they accept they show as "Waiting to join" (visible to those who may invite).
   "Add drivers without a login" takes a list, one driver per line (name, then a short code and a note if you like),
@@ -92,6 +97,7 @@ Send `Authorization: Bearer ck_...`. Create keys on the Connected apps page ("Co
 | `PUT /api/v1/deliveries` `{ deliveries }` | Creates or changes up to 500 deliveries |
 | `POST /api/v1/deliveries/remove` `{ deliveries: [{ externalId, revision }] }` | Removes deliveries |
 | `GET /api/v1/deliveries?date=YYYY-MM-DD` | That day's deliveries, each with its map point or why it has none |
+| `GET /api/v1/routes?date=YYYY-MM-DD` | Answers `{ date, published, routes }`: for a published plan, each driver (`driverId`, `driver` as the code, else the name) with their stops in order (`externalId`, `position` from 0, `arrival` as `HH:MM`). A draft or no plan answers `published: false` and no routes. No names, addresses or phones |
 | `GET /api/v1/schema` | Answers `{ version, schema }`: the JSON Schema (draft 2020-12) of a delivery for this organization |
 
 Apps use `@caravan/sdk`, which also works over a service binding to the `CaravanRpc` entrypoint:
@@ -99,7 +105,7 @@ Apps use `@caravan/sdk`, which also works over a service binding to the `Caravan
 ```ts
 const caravan = createCaravanClient({ apiKey, binding: env.CARAVAN }); // or { apiKey, url }
 const result = await caravan.putDeliveries([{ externalId, date, revision, address: { line }, fields: { gate: "B" } }]);
-// also: removeDeliveries(removals), listDeliveries(date), getSchema()
+// also: removeDeliveries(removals), listDeliveries(date), listRoutes(date), getSchema()
 ```
 
 - `externalId` is your id for the delivery. `revision` is your change number: raise it on every change.

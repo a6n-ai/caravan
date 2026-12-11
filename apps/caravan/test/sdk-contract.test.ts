@@ -47,9 +47,16 @@ describe.each(Object.keys(transports))("the SDK over %s", (name) => {
     expect(res).toMatchObject({ ok: true, data: { version: 0, schema: { type: "object" } } });
   });
 
+  it("reads a day's routes in one shape over both ways in, and none for a day with no plan", async () => {
+    const client = transports[name](await keyFor(`sdk-routes-${name}`));
+    expect(await client.listRoutes(DATE)).toEqual({ ok: true, data: { date: DATE, published: false, routes: [] } });
+    expect(await client.listRoutes("tomorrow")).toMatchObject({ ok: false, status: 400 });
+  });
+
   it("returns a refused key rather than throwing", async () => {
     expect(await transports[name]("ck_wrong").putDeliveries([delivery("a")])).toEqual({ ok: false, status: 401, error: "A valid API key is required" });
     expect(await transports[name]("ck_wrong").getSchema()).toEqual({ ok: false, status: 401, error: "A valid API key is required" });
+    expect(await transports[name]("ck_wrong").listRoutes(DATE)).toEqual({ ok: false, status: 401, error: "A valid API key is required" });
   });
 });
 
@@ -66,8 +73,14 @@ describe("the SDK when Caravan cannot be reached", () => {
     expect(await http(async () => Response.json({ version: "1", schema: {} })).getSchema()).toMatchObject({ ok: false, status: 200 });
     expect(await http(async () => Response.json({ version: 1, schema: null })).getSchema()).toMatchObject({ ok: false, status: 200 });
     expect(await http(async () => Response.json({ version: 2, schema: { type: "object" } })).getSchema()).toEqual({ ok: true, data: { version: 2, schema: { type: "object" } } });
+    expect(await http(() => Promise.reject(new Error("offline"))).listRoutes(DATE)).toMatchObject({ ok: false, status: 0 });
+    expect(await http(async () => new Response("<html>blocked</html>")).listRoutes(DATE)).toMatchObject({ ok: false, status: 200 });
+    expect(await http(async () => Response.json({ date: DATE, published: "yes", routes: [] })).listRoutes(DATE)).toMatchObject({ ok: false, status: 200 });
+    expect(await http(async () => Response.json({ date: DATE, published: false, routes: {} })).listRoutes(DATE)).toMatchObject({ ok: false, status: 200 });
+    expect(await http(async () => Response.json({ date: DATE, published: true, routes: [] })).listRoutes(DATE)).toEqual({ ok: true, data: { date: DATE, published: true, routes: [] } });
     const fail = () => Promise.reject(new Error("x"));
-    const down: CaravanBinding = { putDeliveries: fail, removeDeliveries: fail, listDeliveries: fail, getSchema: fail };
+    const down: CaravanBinding = { putDeliveries: fail, removeDeliveries: fail, listDeliveries: fail, getSchema: fail, listRoutes: fail };
+    expect(await createCaravanClient({ apiKey: "ck_x", binding: down }).listRoutes(DATE)).toMatchObject({ ok: false, status: 0 });
     expect(await createCaravanClient({ apiKey: "ck_x", binding: down }).getSchema()).toMatchObject({ ok: false, status: 0 });
     expect(await createCaravanClient({ apiKey: "ck_x", binding: down }).removeDeliveries([{ externalId: "a", revision: 1 }])).toMatchObject({ ok: false, status: 0 });
   });

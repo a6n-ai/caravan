@@ -48,6 +48,8 @@ export type DeliveryRow = {
   pinSource: DeliveryLocation["source"];
   point: DeliveryLocation["point"];
   from: "app" | "hand" | "file";
+  /** Who drives it, once its day is published. */
+  driver: string | null;
 };
 
 /** A hand delivery as the edit form shows it: no pin, no opt-out flag, no revision. */

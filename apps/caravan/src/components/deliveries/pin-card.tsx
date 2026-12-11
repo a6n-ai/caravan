@@ -12,6 +12,7 @@ export function PinCard({ row, actions }: { row: DeliveryRow; actions: RowAction
         <p className="font-medium break-words">{row.name}</p>
         <p className="text-sm break-words text-muted-foreground">{row.address}</p>
         <p className="text-sm text-muted-foreground">Pin: {pinText(row)}</p>
+        {row.driver ? <p className="text-sm text-muted-foreground">Driver: {row.driver}</p> : null}
       </div>
       {shown.length ? (
         <div className="flex flex-wrap gap-2">

@@ -123,15 +123,15 @@ repository secrets `CLOUDFLARE_API_TOKEN` (allowed to edit Workers and Container
 the first run) and `CLOUDFLARE_ACCOUNT_ID`, which the Caravan deploy already uses. Running it is **your yes**: it
 creates the Worker, the Durable Object class and the container application. Pause or undo as below.
 
-A plain `wrangler deploy` there rebuilds every layer each run (the extract download, the clip and the OSRM data take
+A plain `wrangler deploy` rebuilds every layer each run (the extract download, the clip and the OSRM data take
 about six minutes of build plus the 1 GB download). To keep the data layer, build with Buildx and a GitHub cache
 (`docker/build-push-action` with `cache-from: type=gha`, `cache-to: type=gha,mode=max`, `load: true`, tag
 `caravan-planner:ci`), push with `wrangler containers push caravan-planner:ci`, and deploy the digest-pinned reference
 (Route B above). The cache only stays valid if the data stages do not change: `OSM_URL` points at `...-latest.osm.pbf`,
 which changes daily, so pin a dated Geofabrik file in the build arguments when caching.
 
-To pause: set the repository variable `PLANNER_DEPLOY` to `0` (stops deploys) and `CARAVAN_DEPLOY` to `0` if Caravan
-must stop too. The container needs no pause of its own: it sleeps 10 minutes after the last request and then costs
+The workflow runs only when started by hand, so it needs no pause switch; to stop Caravan's own deploys set the
+repository variable `CARAVAN_DEPLOY` to `0`. The container needs no pause of its own: it sleeps 10 minutes after the last request and then costs
 nothing. To stop a running one at once, delete the application (below); the next `wrangler deploy` recreates it.
 
 ## Delete everything (needs your yes; this is the undo for steps 2 and 3)

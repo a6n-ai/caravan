@@ -23,12 +23,12 @@ describe("plannerFor", () => {
     expect(global).not.toHaveBeenCalled();
   });
 
-  it("prefers the binding over PLANNER_URL", async () => {
-    const global = vi.spyOn(globalThis, "fetch");
+  it("lets PLANNER_URL win over the binding, so local Docker is reachable where the binding has no Worker behind it", async () => {
+    const global = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(osrm));
     const b = binding();
     await plannerFor(envWith({ PLANNER: b.fetcher, PLANNER_URL: "http://local.test" }))!.legs(point, [point]);
-    expect(b.urls).toHaveLength(1);
-    expect(global).not.toHaveBeenCalled();
+    expect(b.urls).toHaveLength(0);
+    expect(new URL((global.mock.calls[0]![0] as Request).url).host).toBe("local.test");
   });
 
   it("is null with neither", () => {

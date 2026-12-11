@@ -52,8 +52,9 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
     const timer = setTimeout(() => controller.abort(), limit);
     const what = path.split("?")[0].split("/")[1];
     let status = 0;
+    let res: Response | undefined;
     try {
-      const res = await fetcher(
+      res = await fetcher(
         new Request(`${base}${path}`, {
           method: body === undefined ? "GET" : "POST",
           headers: body === undefined ? undefined : { "content-type": "application/json" },
@@ -70,6 +71,7 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
       clearTimeout(timer);
     }
     console.error(`planner call failed: ${what} status ${status}`);
+    await res?.body?.cancel().catch(() => {});
     // 408 and 429 pass with a retry, so they are "not available", not a request to fix.
     throw status >= 400 && status < 500 && status !== 408 && status !== 429 ? new PlannerRejected() : new PlannerUnavailable();
   }
@@ -134,6 +136,7 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
 }
 
 export function plannerFor(env: Env): Planner | null {
-  if (env.PLANNER) return httpPlanner("http://planner", env.PLANNER.fetch.bind(env.PLANNER), COLD_START_MS);
-  return env.PLANNER_URL ? httpPlanner(env.PLANNER_URL) : null;
+  // The URL is only ever set on a developer machine, where the binding exists too but has no planner Worker behind it.
+  if (env.PLANNER_URL) return httpPlanner(env.PLANNER_URL);
+  return env.PLANNER ? httpPlanner("http://planner", env.PLANNER.fetch.bind(env.PLANNER), COLD_START_MS) : null;
 }

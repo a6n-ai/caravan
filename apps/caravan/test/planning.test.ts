@@ -268,7 +268,7 @@ describe("planning a day", () => {
     disjoint(page);
   });
 
-  it("reports the planner as configured only with its address set", async () => {
+  it("reports the planner as configured only with its address or binding set", async () => {
     const s = await setup("pl-config");
     expect((await readPlanPage(bare, s.owner.p, DATE)).configured).toBe(false);
     expect((await readPlanPage(env, s.owner.p, DATE)).configured).toBe(true);

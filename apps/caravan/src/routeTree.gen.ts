@@ -25,10 +25,14 @@ import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevWalkRouteImport } from './routes/api/dev/walk'
+import { Route as ApiMapStyleRouteImport } from './routes/api/map/style'
 import { Route as ApiV1DeliveriesRouteImport } from './routes/api/v1/deliveries'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
 import { Route as ApiV1SchemaRouteImport } from './routes/api/v1/schema'
+import { Route as ApiMapSpritesFileRouteImport } from './routes/api/map/sprites/$file'
 import { Route as ApiV1DeliveriesRemoveRouteImport } from './routes/api/v1/deliveries.remove'
+import { Route as ApiMapGlyphsFontstackRangeRouteImport } from './routes/api/map/glyphs/$fontstack/$range'
+import { Route as ApiMapTilesZXYRouteImport } from './routes/api/map/tiles/$z/$x/$y'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -109,6 +113,11 @@ const ApiDevWalkRoute = ApiDevWalkRouteImport.update({
   path: '/api/dev/walk',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMapStyleRoute = ApiMapStyleRouteImport.update({
+  id: '/api/map/style',
+  path: '/api/map/style',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1DeliveriesRoute = ApiV1DeliveriesRouteImport.update({
   id: '/api/v1/deliveries',
   path: '/api/v1/deliveries',
@@ -124,10 +133,26 @@ const ApiV1SchemaRoute = ApiV1SchemaRouteImport.update({
   path: '/api/v1/schema',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMapSpritesFileRoute = ApiMapSpritesFileRouteImport.update({
+  id: '/api/map/sprites/$file',
+  path: '/api/map/sprites/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1DeliveriesRemoveRoute = ApiV1DeliveriesRemoveRouteImport.update({
   id: '/remove',
   path: '/remove',
   getParentRoute: () => ApiV1DeliveriesRoute,
+} as any)
+const ApiMapGlyphsFontstackRangeRoute =
+  ApiMapGlyphsFontstackRangeRouteImport.update({
+    id: '/api/map/glyphs/$fontstack/$range',
+    path: '/api/map/glyphs/$fontstack/$range',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiMapTilesZXYRoute = ApiMapTilesZXYRouteImport.update({
+  id: '/api/map/tiles/$z/$x/$y',
+  path: '/api/map/tiles/$z/$x/$y',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -146,10 +171,14 @@ export interface FileRoutesByFullPath {
   '/invite/$id': typeof InviteIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
+  '/api/map/style': typeof ApiMapStyleRoute
   '/api/v1/deliveries': typeof ApiV1DeliveriesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
+  '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
+  '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
+  '/api/map/tiles/$z/$x/$y': typeof ApiMapTilesZXYRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -167,10 +196,14 @@ export interface FileRoutesByTo {
   '/invite/$id': typeof InviteIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
+  '/api/map/style': typeof ApiMapStyleRoute
   '/api/v1/deliveries': typeof ApiV1DeliveriesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
+  '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
+  '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
+  '/api/map/tiles/$z/$x/$y': typeof ApiMapTilesZXYRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -190,10 +223,14 @@ export interface FileRoutesById {
   '/invite/$id': typeof InviteIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
+  '/api/map/style': typeof ApiMapStyleRoute
   '/api/v1/deliveries': typeof ApiV1DeliveriesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
+  '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
+  '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
+  '/api/map/tiles/$z/$x/$y': typeof ApiMapTilesZXYRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -213,10 +250,14 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/api/auth/$'
     | '/api/dev/walk'
+    | '/api/map/style'
     | '/api/v1/deliveries'
     | '/api/v1/me'
     | '/api/v1/schema'
+    | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
+    | '/api/map/glyphs/$fontstack/$range'
+    | '/api/map/tiles/$z/$x/$y'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -234,10 +275,14 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/api/auth/$'
     | '/api/dev/walk'
+    | '/api/map/style'
     | '/api/v1/deliveries'
     | '/api/v1/me'
     | '/api/v1/schema'
+    | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
+    | '/api/map/glyphs/$fontstack/$range'
+    | '/api/map/tiles/$z/$x/$y'
   id:
     | '__root__'
     | '/'
@@ -256,10 +301,14 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/api/auth/$'
     | '/api/dev/walk'
+    | '/api/map/style'
     | '/api/v1/deliveries'
     | '/api/v1/me'
     | '/api/v1/schema'
+    | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
+    | '/api/map/glyphs/$fontstack/$range'
+    | '/api/map/tiles/$z/$x/$y'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -273,9 +322,13 @@ export interface RootRouteChildren {
   InviteIdRoute: typeof InviteIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiDevWalkRoute: typeof ApiDevWalkRoute
+  ApiMapStyleRoute: typeof ApiMapStyleRoute
   ApiV1DeliveriesRoute: typeof ApiV1DeliveriesRouteWithChildren
   ApiV1MeRoute: typeof ApiV1MeRoute
   ApiV1SchemaRoute: typeof ApiV1SchemaRoute
+  ApiMapSpritesFileRoute: typeof ApiMapSpritesFileRoute
+  ApiMapGlyphsFontstackRangeRoute: typeof ApiMapGlyphsFontstackRangeRoute
+  ApiMapTilesZXYRoute: typeof ApiMapTilesZXYRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -392,6 +445,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDevWalkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/map/style': {
+      id: '/api/map/style'
+      path: '/api/map/style'
+      fullPath: '/api/map/style'
+      preLoaderRoute: typeof ApiMapStyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/deliveries': {
       id: '/api/v1/deliveries'
       path: '/api/v1/deliveries'
@@ -413,12 +473,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SchemaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/map/sprites/$file': {
+      id: '/api/map/sprites/$file'
+      path: '/api/map/sprites/$file'
+      fullPath: '/api/map/sprites/$file'
+      preLoaderRoute: typeof ApiMapSpritesFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/deliveries/remove': {
       id: '/api/v1/deliveries/remove'
       path: '/remove'
       fullPath: '/api/v1/deliveries/remove'
       preLoaderRoute: typeof ApiV1DeliveriesRemoveRouteImport
       parentRoute: typeof ApiV1DeliveriesRoute
+    }
+    '/api/map/glyphs/$fontstack/$range': {
+      id: '/api/map/glyphs/$fontstack/$range'
+      path: '/api/map/glyphs/$fontstack/$range'
+      fullPath: '/api/map/glyphs/$fontstack/$range'
+      preLoaderRoute: typeof ApiMapGlyphsFontstackRangeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/map/tiles/$z/$x/$y': {
+      id: '/api/map/tiles/$z/$x/$y'
+      path: '/api/map/tiles/$z/$x/$y'
+      fullPath: '/api/map/tiles/$z/$x/$y'
+      preLoaderRoute: typeof ApiMapTilesZXYRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -466,9 +547,13 @@ const rootRouteChildren: RootRouteChildren = {
   InviteIdRoute: InviteIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiDevWalkRoute: ApiDevWalkRoute,
+  ApiMapStyleRoute: ApiMapStyleRoute,
   ApiV1DeliveriesRoute: ApiV1DeliveriesRouteWithChildren,
   ApiV1MeRoute: ApiV1MeRoute,
   ApiV1SchemaRoute: ApiV1SchemaRoute,
+  ApiMapSpritesFileRoute: ApiMapSpritesFileRoute,
+  ApiMapGlyphsFontstackRangeRoute: ApiMapGlyphsFontstackRangeRoute,
+  ApiMapTilesZXYRoute: ApiMapTilesZXYRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

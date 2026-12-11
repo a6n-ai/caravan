@@ -29,6 +29,8 @@ pnpm exec wrangler workflows trigger caravan-ops --local --port 3100 \
 Then use "Forgot your password" with that address. Local mail stays on your machine:
 `http://localhost:3100/api/dev/walk`.
 
+The Worker also serves the map's style, tiles, fonts and sprites under `/api/map/*` from an optional R2 binding `MAPS`; until that binding exists the map falls back to OpenStreetMap.
+
 ## Check
 
 ```sh

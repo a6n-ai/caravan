@@ -45,6 +45,7 @@ export type DeliveryRow = {
   address: string;
   pin: DeliveryLocation["status"];
   pinSource: DeliveryLocation["source"];
+  point: DeliveryLocation["point"];
   from: "app" | "hand" | "file";
 };
 

@@ -16,6 +16,16 @@ export class PlannerUnavailable extends Error {
   }
 }
 
+/** The engine refused the request itself (a 4xx), so trying again will not help. */
+export class PlannerRejected extends Error {
+  constructor() {
+    super("The planner could not plan this day, check the deliveries and try again");
+  }
+}
+
+/** A cold container can take a while to start; the Worker's own request limit is the real ceiling. */
+export const COLD_START_MS = 120_000;
+
 const vroomSchema = z.object({
   routes: z.array(
     z.object({
@@ -40,6 +50,8 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
   async function call<T>(path: string, schema: z.ZodType<T>, limit: number, body?: unknown): Promise<T> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), limit);
+    const what = path.split("?")[0].split("/")[1];
+    let status = 0;
     try {
       const res = await fetcher(
         new Request(`${base}${path}`, {
@@ -49,14 +61,16 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
           signal: controller.signal,
         }),
       );
-      if (res.status !== 200) throw new Error(`status ${res.status}`);
-      return schema.parse(await res.json());
+      status = res.status;
+      if (status === 200) return schema.parse(await res.json());
     } catch (error) {
-      console.error(`planner call failed: ${path.split("?")[0].split("/")[1]} ${(error as Error).name}`);
+      console.error(`planner call failed: ${what} ${(error as Error).name}`);
       throw new PlannerUnavailable();
     } finally {
       clearTimeout(timer);
     }
+    console.error(`planner call failed: ${what} status ${status}`);
+    throw status >= 400 && status < 500 ? new PlannerRejected() : new PlannerUnavailable();
   }
 
   return {
@@ -79,7 +93,6 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
           service: s.serviceMinutes * 60,
           ...(s.window ? { time_windows: [[s.window.from * 60, s.window.to * 60]] } : {}),
         })),
-        options: {},
       };
       const out = await call("/plan", vroomSchema, timeoutMs ?? 60_000, body);
 
@@ -119,4 +132,7 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
   };
 }
 
-export const plannerFor = (env: Env): Planner | null => (env.PLANNER_URL ? httpPlanner(env.PLANNER_URL) : null);
+export function plannerFor(env: Env): Planner | null {
+  if (env.PLANNER) return httpPlanner("http://planner", env.PLANNER.fetch.bind(env.PLANNER), COLD_START_MS);
+  return env.PLANNER_URL ? httpPlanner(env.PLANNER_URL) : null;
+}

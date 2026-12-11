@@ -75,7 +75,8 @@ planner.
     leaves a hand edit and a removal alone. Without one, a corrected row imported again is a new
     delivery. An import never changes a delivery that came from an app.
 - **Plan.** Pick a day, choose drivers and plan it: a draft route for each driver, which dispatchers can change
-  and then publish. It needs the optional `PLANNER_URL` variable (the address of the routing service); without it
+  and then publish. It reaches the routing service through the `PLANNER` service binding, or the optional `PLANNER_URL` variable (its
+  address, for a local Docker engine); without either it
   the page says planning is not available. Once a day is published, Deliveries shows a Driver column for it. Caravan
   sends `POST ${PLANNER_URL}/plan` with a VROOM request body and, for drive times after an edit,
   `GET ${PLANNER_URL}/route/v1/driving/{lng,lat;...}?overview=false` as OSRM expects.

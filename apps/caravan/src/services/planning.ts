@@ -1,6 +1,6 @@
 import { deliveryDateSchema, type DeliveryView } from "@caravan/sdk";
 import { AppError, ForbiddenError, ValidationError } from "@foundry/commons/errors";
-import { PlannerUnavailable, plannerFor, type Planner, type Point } from "../core/planner";
+import { PlannerRejected, PlannerUnavailable, plannerFor, type Planner, type Point } from "../core/planner";
 import { orgFor } from "../do/client";
 import type { Env } from "../env";
 import { addressText } from "../shared/address-text";
@@ -42,6 +42,7 @@ async function unavailable<T>(call: () => Promise<T>): Promise<T> {
     return await call();
   } catch (error) {
     if (error instanceof PlannerUnavailable) throw new AppError(error.message, 503);
+    if (error instanceof PlannerRejected) throw new ValidationError(error.message);
     throw error;
   }
 }

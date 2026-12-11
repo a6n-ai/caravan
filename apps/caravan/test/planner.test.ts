@@ -1,6 +1,5 @@
-import { env } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
-import { httpPlanner, PlannerUnavailable, plannerFor } from "../src/core/planner";
+import { describe, expect, it, vi } from "vitest";
+import { httpPlanner, PlannerRejected, PlannerUnavailable } from "../src/core/planner";
 import { evenCap, MAX_PLAN_STOPS, UNPLACED, WINDOW_UNMET, type PlanInput, type PlanStop } from "../src/shared/plan";
 
 const stop = (i: number, window: PlanStop["window"] = null): PlanStop => ({ externalId: `s${i}`, lat: 43 + i / 100, lng: -79 - i / 100, serviceMinutes: 3, window });
@@ -163,6 +162,55 @@ describe("httpPlanner.legs", () => {
   });
 });
 
+describe("httpPlanner failure classes", () => {
+  const SENTENCE = "The planner could not plan this day, check the deliveries and try again";
+  const stops = [{ lat: 2, lng: 2 }];
+
+  it("treats any 4xx as a request the dispatcher can fix, for plan and legs, and logs the status only", async () => {
+    const secret = "engine-secret-address";
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const p = httpPlanner("http://p", fake(secret, 400).fetcher);
+      for (const call of [() => p.plan(input(3)), () => p.legs({ lat: 1, lng: 1 }, stops)]) {
+        const err = await call().catch((e) => e);
+        expect(err).toBeInstanceOf(PlannerRejected);
+        expect(err).not.toBeInstanceOf(PlannerUnavailable);
+        expect(err.message).toBe(SENTENCE);
+      }
+      const logged = log.mock.calls.flat().join(" ");
+      expect(logged).toContain("400");
+      expect(logged).not.toContain(secret);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("keeps 5xx, a network error, a timeout and a malformed 200 as unavailable, for plan and legs", async () => {
+    const hang = ((req: Request) => new Promise((_, rej) => req.signal.addEventListener("abort", () => rej(new Error("aborted"))))) as unknown as typeof fetch;
+    const cases: [string, typeof fetch, number?][] = [
+      ["500", fake("x", 500).fetcher],
+      ["503", fake("x", 503).fetcher],
+      ["network", (async () => { throw new Error("down"); }) as unknown as typeof fetch],
+      ["timeout", hang, 20],
+      ["malformed 200", fake({ routes: "nope" }).fetcher],
+    ];
+    for (const [name, fetcher, timeout] of cases) {
+      const p = httpPlanner("http://p", fetcher, timeout);
+      for (const call of [() => p.plan(input(3)), () => p.legs({ lat: 1, lng: 1 }, stops)]) {
+        const err = await call().catch((e) => e);
+        expect(err, name).toBeInstanceOf(PlannerUnavailable);
+        expect(err, name).not.toBeInstanceOf(PlannerRejected);
+      }
+    }
+  });
+
+  it("sends no options key to /plan", async () => {
+    const f = fake(answer);
+    await httpPlanner("http://p", f.fetcher).plan(input(3));
+    expect(f.calls[0].body).not.toHaveProperty("options");
+  });
+});
+
 describe("evenCap", () => {
   it.each([
     [10, 2, 60, 6],
@@ -172,12 +220,5 @@ describe("evenCap", () => {
     [1, 4, 60, 1],
   ])("(%i stops, %i vehicles, max %i) -> %i", (s, v, m, want) => {
     expect(evenCap(s, v, m)).toBe(want);
-  });
-});
-
-describe("plannerFor", () => {
-  it("is null without PLANNER_URL and an http planner with it", () => {
-    expect(plannerFor({ ...env, PLANNER_URL: undefined })).toBeNull();
-    expect(plannerFor({ ...env, PLANNER_URL: "http://p" })).not.toBeNull();
   });
 });

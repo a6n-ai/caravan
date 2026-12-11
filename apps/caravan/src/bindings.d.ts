@@ -20,6 +20,8 @@ declare namespace Cloudflare {
     MAILER: "memory" | "console" | "relay";
     /** Protomaps tiles, fonts and sprites; unbound until the bucket exists, and the map falls back to OpenStreetMap. */
     MAPS?: R2Bucket;
+    /** The caravan-planner Worker; unset where it is not deployed. */
+    PLANNER?: Fetcher;
     /** The routing service (VROOM and OSRM); unset until it is deployed, and planning says so. */
     PLANNER_URL?: string;
   }

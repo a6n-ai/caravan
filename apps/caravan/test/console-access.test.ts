@@ -100,7 +100,7 @@ describe("who sees what", () => {
     const who = [owner, await join(organizationId, "admin@planacc.example", "admin"), await join(organizationId, "plan@planacc.example", "dispatcher")];
     for (const person of who) {
       const page = await ops.planPage(env, person.headers, { date: todayIn(null) });
-      expect(page).toMatchObject({ plan: null, configured: false });
+      expect(page).toMatchObject({ plan: null, configured: true });
       for (const run of [everyOp.planOp, everyOp.moveStopOp, everyOp.publishOp, everyOp.placeOp]) await expect(run(person.headers)).rejects.not.toThrow(ForbiddenError);
     }
   });

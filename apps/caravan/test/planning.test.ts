@@ -2,7 +2,7 @@ import { deliverySchema, type DeliveryInput } from "@caravan/sdk";
 import { AppError, ForbiddenError } from "@foundry/commons/errors";
 import { env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { PlannerUnavailable, type Planner } from "../src/core/planner";
+import { PlannerRejected, PlannerUnavailable, type Planner } from "../src/core/planner";
 import { orgFor } from "../src/do/client";
 import { moveStop, placeOnRoute, planDay, publish, readPlanPage } from "../src/services/planning";
 import { saveDriver } from "../src/services/drivers";
@@ -14,6 +14,8 @@ import { applyMigrations } from "./migrate";
 
 beforeAll(applyMigrations);
 
+// The test runtime binds a stand-in PLANNER; these tests mean a deployment without one.
+const bare = { ...env, PLANNER: undefined } as typeof env;
 const DATE = "2036-05-06";
 const KEY = { kind: "key", id: "key_1" } as const;
 const AT = (n: number) => ({ lat: 43.6 + n / 100, lng: -79.4 });
@@ -116,7 +118,7 @@ describe("planning a day", () => {
     const { planner } = fakePlanner();
     expect(await planDay(env, s.owner.p, input(s.drivers), planner)).toEqual({ routes: 2, stops: 3, unassigned: 0 });
 
-    const page = await readPlanPage(env, s.owner.p, DATE);
+    const page = await readPlanPage(bare, s.owner.p, DATE);
     expect(page).toMatchObject({ date: DATE, configured: false, deliveries: 3, needsPin: [], startPoint: { lat: 43.5, lng: -79.5 } });
     expect(page.drivers.map((d) => d.label)).toEqual(["D0", "D1"]);
     expect(page.plan).toMatchObject({ status: "draft", engine: "fake", publishedAt: null, unassigned: [], notOnRoute: [], removed: [], publishGate: { ok: true } });
@@ -186,7 +188,7 @@ describe("planning a day", () => {
       expect(await s.stub.readPlan(s.organizationId, DATE)).toBeNull();
     };
     await s.put(sent("a"));
-    await refused(() => planDay(env, s.owner.p, input(s.drivers)), "Planning is not available yet");
+    await refused(() => planDay(bare, s.owner.p, input(s.drivers)), "Planning is not available yet");
     await refused(() => planDay(env, s.owner.p, input([]), planner), "Choose at least one driver");
     await refused(() => planDay(env, s.owner.p, input(["usr_nobody"]), planner), "Choose only drivers who are active here");
     await refused(() => planDay(env, s.owner.p, { ...input(s.drivers), date: "tomorrow" }, planner), "Give the date as YYYY-MM-DD");
@@ -235,6 +237,17 @@ describe("planning a day", () => {
     expect(await s.stub.readPlan(s.organizationId, DATE)).toEqual(before);
   });
 
+  it("passes a refused request on as a sentence and keeps an earlier draft", async () => {
+    const s = await setup("pl-rejected");
+    await s.put(sent("a"), sent("b"));
+    await planDay(env, s.owner.p, input(s.drivers), fakePlanner().planner);
+    const before = await s.stub.readPlan(s.organizationId, DATE);
+    const refusing = fakePlanner({ plan: async () => { throw new PlannerRejected(); } });
+    const error = await message(planDay(env, s.owner.p, input([s.drivers[0]!]), refusing.planner));
+    expect(error).toMatchObject({ message: new PlannerRejected().message, name: "ValidationError" });
+    expect(await s.stub.readPlan(s.organizationId, DATE)).toEqual(before);
+  });
+
   it("refuses a driver who is deactivated, and replaces a published plan with a draft", async () => {
     const s = await setup("pl-active");
     await s.put(sent("a"), sent("b"));
@@ -257,8 +270,9 @@ describe("planning a day", () => {
 
   it("reports the planner as configured only with its address set", async () => {
     const s = await setup("pl-config");
-    expect((await readPlanPage(env, s.owner.p, DATE)).configured).toBe(false);
-    expect((await readPlanPage({ ...env, PLANNER_URL: "http://planner.test" }, s.owner.p, DATE)).configured).toBe(true);
+    expect((await readPlanPage(bare, s.owner.p, DATE)).configured).toBe(false);
+    expect((await readPlanPage(env, s.owner.p, DATE)).configured).toBe(true);
+    expect((await readPlanPage({ ...bare, PLANNER_URL: "http://planner.test" }, s.owner.p, DATE)).configured).toBe(true);
   });
 });
 
@@ -294,6 +308,19 @@ describe("editing a plan", () => {
     const f = fakePlanner({ legs: async () => { throw new PlannerUnavailable(); } });
     const error = await message(moveStop(env, s.owner.p, { date: DATE, externalId: "a", toDriverId: s.drivers[1]!, position: 0 }, f.planner));
     expect(error).toMatchObject({ message: "The planner is not available, try again", status: 503 });
+    expect(await s.stub.readPlan(s.organizationId, DATE)).toEqual(before);
+  });
+
+  it("passes a refused request on as a sentence when moving or placing, and stores nothing", async () => {
+    const s = await planned("pl-move-rejected");
+    await s.put(sent("late", { point: AT(9) }));
+    const before = await s.stub.readPlan(s.organizationId, DATE);
+    const refusing = fakePlanner({ legs: async () => { throw new PlannerRejected(); } });
+    const sentence = new PlannerRejected().message;
+    const moved = await message(moveStop(env, s.owner.p, { date: DATE, externalId: "a", toDriverId: s.drivers[1]!, position: 0 }, refusing.planner));
+    expect(moved).toMatchObject({ message: sentence, name: "ValidationError" });
+    const placed = await message(placeOnRoute(env, s.owner.p, { date: DATE, externalId: "late", toDriverId: s.drivers[1]! }, refusing.planner));
+    expect(placed).toMatchObject({ message: sentence, name: "ValidationError" });
     expect(await s.stub.readPlan(s.organizationId, DATE)).toEqual(before);
   });
 

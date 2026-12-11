@@ -14,7 +14,10 @@ export default defineConfig({
       miniflare: {
         d1Databases: ["SECURITY_DB"],
         // The real target is the Relay Worker, which the test runtime does not run; tests pass their own fake.
-        serviceBindings: { RELAY: () => new Response("no Relay in tests", { status: 503 }) },
+        serviceBindings: {
+          RELAY: () => new Response("no Relay in tests", { status: 503 }),
+          PLANNER: () => new Response("no planner in tests", { status: 503 }),
+        },
         bindings: {
           TEST_SECURITY_MIGRATIONS: securityMigrations,
           MAILER: "memory",

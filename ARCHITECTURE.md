@@ -72,7 +72,8 @@ day, the clean-up day and the times the console shows. An organization without a
 clean-up, because UTC can be a day ahead of where it works. The start point (name, address and pin) is stored per
 organization in its store for the route planner.
 
-The Plan page asks an external routing service, named by the optional `PLANNER_URL`, through `core/planner.ts`:
+The Plan page asks an external routing service through `core/planner.ts`: the `PLANNER` service binding first, else the
+address in the optional `PLANNER_URL` (for a local Docker engine):
 `POST ${PLANNER_URL}/plan` with a VROOM body, and `GET ${PLANNER_URL}/route/v1/driving/{lng,lat;...}?overview=false`
 for OSRM drive times. A plan is a draft until published; `GET /api/v1/routes` (and `listRoutes` on the SDK and
 `CaravanRpc`) answers only for a published plan and carries ids, positions, times and the driver, so a draft never

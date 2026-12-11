@@ -97,7 +97,7 @@ Send `Authorization: Bearer ck_...`. Create keys on the Connected apps page ("Co
 | `PUT /api/v1/deliveries` `{ deliveries }` | Creates or changes up to 500 deliveries |
 | `POST /api/v1/deliveries/remove` `{ deliveries: [{ externalId, revision }] }` | Removes deliveries |
 | `GET /api/v1/deliveries?date=YYYY-MM-DD` | That day's deliveries, each with its map point or why it has none |
-| `GET /api/v1/routes?date=YYYY-MM-DD` | Answers `{ date, published, routes }`: for a published plan, each driver (`driverId`, `driver` as the code, else the name) with their stops in order (`externalId`, `position` from 0, `arrival` as `HH:MM`). A draft or no plan answers `published: false` and no routes. No names, addresses or phones |
+| `GET /api/v1/routes?date=YYYY-MM-DD` | Answers `{ date, published, routes }`: for a published plan, each driver (`driverId`, `driver` as the code, else the name) with their stops in order (`externalId`, `position` from 0, `arrival` as `HH:MM`). `arrival` is minutes from midnight of `date`: a route that runs past midnight reads `24:00` or later (for example `25:10`). Stops still on a route after their delivery was removed or moved away keep their position, so positions can have gaps. A draft or no plan answers `published: false` and no routes. No customer names, addresses or phones; `driver` is the driver's code, else their account name |
 | `GET /api/v1/schema` | Answers `{ version, schema }`: the JSON Schema (draft 2020-12) of a delivery for this organization |
 
 Apps use `@caravan/sdk`, which also works over a service binding to the `CaravanRpc` entrypoint:

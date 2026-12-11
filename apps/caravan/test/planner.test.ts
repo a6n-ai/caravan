@@ -31,9 +31,9 @@ const answer = {
       distance: 12345,
       steps: [
         { type: "start", arrival: 28800, duration: 0 },
-        { type: "job", job: 2, arrival: 29400, duration: 600 },
-        { type: "job", job: 0, arrival: 30000, duration: 1201 },
-        { type: "job", job: 1, arrival: 30630, duration: 1500 },
+        { type: "job", id: 2, arrival: 29400, duration: 600 },
+        { type: "job", id: 0, arrival: 30000, duration: 1201 },
+        { type: "job", id: 1, arrival: 30630, duration: 1500 },
         { type: "end", arrival: 31000, duration: 1800 },
       ],
     },
@@ -86,7 +86,7 @@ describe("httpPlanner.plan", () => {
   });
 
   it("lists a stop the engine neither routed nor reported, so the counts always add up", async () => {
-    const f = fake({ routes: [{ vehicle: 0, duration: 60, steps: [{ type: "start", arrival: 0, duration: 0 }, { type: "job", job: 0, arrival: 100, duration: 60 }, { type: "job", job: 9, arrival: 200, duration: 90 }] }], unassigned: [] });
+    const f = fake({ routes: [{ vehicle: 0, duration: 60, steps: [{ type: "start", arrival: 0, duration: 0 }, { type: "job", id: 0, arrival: 100, duration: 60 }, { type: "job", id: 9, arrival: 200, duration: 90 }] }], unassigned: [] });
     const out = await httpPlanner("http://p", f.fetcher).plan(input(3));
     const routed = out.routes.flatMap((r) => r.stops.map((s) => s.externalId));
     expect(routed).toEqual(["s0"]);

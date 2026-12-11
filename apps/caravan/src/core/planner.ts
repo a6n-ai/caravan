@@ -22,7 +22,7 @@ const vroomSchema = z.object({
       vehicle: z.number().int(),
       duration: z.number(),
       distance: z.number().optional(),
-      steps: z.array(z.object({ type: z.string(), job: z.number().int().optional(), arrival: z.number(), duration: z.number() })),
+      steps: z.array(z.object({ type: z.string(), id: z.number().int().optional(), job: z.number().int().optional(), arrival: z.number(), duration: z.number() })),
     }),
   ),
   unassigned: z.array(z.object({ id: z.number().int() })).default([]),
@@ -91,7 +91,9 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
         const placed = r.steps.flatMap((s) => {
           const leg = s.duration - before;
           before = s.duration;
-          const stop = s.type === "job" && s.job !== undefined ? stops[s.job] : undefined;
+          // VROOM 1.7 renamed a step's `job` to `id`; `job` is read for older builds.
+          const at = s.id ?? s.job;
+          const stop = s.type === "job" && at !== undefined ? stops[at] : undefined;
           return stop ? [{ externalId: stop.externalId, arrival: Math.round(s.arrival / 60), legMinutes: minutesUp(leg) }] : [];
         });
         return { driverId: v.driverId, stops: placed, driveMinutes: minutesUp(r.duration), distanceMetres: r.distance ?? 0 };

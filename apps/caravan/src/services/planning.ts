@@ -175,8 +175,9 @@ export async function publish(env: Env, p: Principal, input: { date: string; any
   const needsPin = (await org.deliveriesForStaff(p.organizationId, date)).filter((d) => !d.location.point).length;
   const gate = publishGate(held.plan, needsPin);
   if (!gate.ok && !input.anyway) throw new ValidationError(gate.reason);
-  const done = await org.publishPlan(p.organizationId, date, byPerson(p));
+  const done = await org.publishPlan(p.organizationId, date, byPerson(p), { plan: held.plan, plannedAt: held.plannedAt });
   if (done === "no plan") throw new ValidationError(NO_PLAN);
+  if (done === "changed") throw new ValidationError("The plan changed while you were working, reload and try again");
   if (done === "already published") throw new ValidationError("That day is already published");
 }
 

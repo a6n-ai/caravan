@@ -80,7 +80,7 @@ describe("a day's route plan in the store", () => {
     const s = store("plan_edit");
     expect(await s.stub.saveEdit(s.org, DATE, plan([]), BY, { plan: plan([]), plannedAt: 0 })).toBe("no plan");
     await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1", "s2"])]), pins, BY);
-    await s.stub.publishPlan(s.org, DATE, BY);
+    await s.stub.publishPlan(s.org, DATE, BY, await expectedOf(s));
     const edited = plan([route("d_a", ["s2"])], [{ externalId: "s1", reason: "moved out" }], "published");
     expect(await s.stub.saveEdit(s.org, DATE, edited, BY, await expectedOf(s))).toBe("saved");
     const read = await s.stub.readPlan(s.org, DATE);
@@ -91,10 +91,10 @@ describe("a day's route plan in the store", () => {
 
   it("publishes once", async () => {
     const s = store("plan_publish");
-    expect(await s.stub.publishPlan(s.org, DATE, BY)).toBe("no plan");
+    expect(await s.stub.publishPlan(s.org, DATE, BY, { plan: plan([]), plannedAt: 0 })).toBe("no plan");
     await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1"])]), pins, BY);
-    expect(await s.stub.publishPlan(s.org, DATE, BY)).toBe("published");
-    expect(await s.stub.publishPlan(s.org, DATE, BY)).toBe("already published");
+    expect(await s.stub.publishPlan(s.org, DATE, BY, await expectedOf(s))).toBe("published");
+    expect(await s.stub.publishPlan(s.org, DATE, BY, await expectedOf(s))).toBe("already published");
     const read = await s.stub.readPlan(s.org, DATE);
     expect(read!.plan.status).toBe("published");
     expect(read!.publishedAt).toBeGreaterThan(0);
@@ -103,7 +103,7 @@ describe("a day's route plan in the store", () => {
   it("a new save of a published day is a draft again", async () => {
     const s = store("plan_redraft");
     await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1"])]), pins, BY);
-    await s.stub.publishPlan(s.org, DATE, BY);
+    await s.stub.publishPlan(s.org, DATE, BY, await expectedOf(s));
     await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1"])]), pins, BY);
     const read = await s.stub.readPlan(s.org, DATE);
     expect(read!.plan.status).toBe("draft");
@@ -114,7 +114,7 @@ describe("a day's route plan in the store", () => {
     const s = store("plan_by_stop");
     await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1"]), route("d_b", ["s2"])]), pins, BY);
     expect(await s.stub.plannedDriversByStop(s.org, DATE)).toEqual({});
-    await s.stub.publishPlan(s.org, DATE, BY);
+    await s.stub.publishPlan(s.org, DATE, BY, await expectedOf(s));
     expect(await s.stub.plannedDriversByStop(s.org, DATE)).toEqual({ s1: "d_a", s2: "d_b" });
     expect(await s.stub.plannedDriversByStop(s.org, "2036-03-05")).toEqual({});
   });
@@ -123,8 +123,8 @@ describe("a day's route plan in the store", () => {
     const s = store("plan_audit");
     await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1"])]), pins, BY);
     await s.stub.saveEdit(s.org, DATE, plan([route("d_a", ["s1"])]), BY, await expectedOf(s));
-    await s.stub.publishPlan(s.org, DATE, BY);
-    expect(await s.stub.publishPlan(s.org, DATE, BY)).toBe("already published");
+    await s.stub.publishPlan(s.org, DATE, BY, await expectedOf(s));
+    expect(await s.stub.publishPlan(s.org, DATE, BY, await expectedOf(s))).toBe("already published");
     expect(await s.stub.saveEdit(s.org, "2036-04-01", plan([]), BY, { plan: plan([]), plannedAt: 0 })).toBe("no plan");
     const audit = await s.sql<{ action: string; actor_kind: string; actor_id: string; external_id: string | null }>("SELECT action, actor_kind, actor_id, external_id FROM audit_log ORDER BY id");
     expect(audit).toEqual([
@@ -164,5 +164,15 @@ describe("a day's route plan in the store", () => {
     expect(await s.stub.saveEdit(s.org, DATE, plan([route("d_a", ["s2"])]), BY, stale)).toBe("changed");
     expect((await s.stub.readPlan(s.org, DATE))!.plan.routes.map((r) => r.driverId)).toEqual(["d_b"]);
     expect(await s.sql("SELECT 1 FROM audit_log WHERE action = 'route_edited'")).toHaveLength(0);
+  });
+
+  it("refuses to publish a plan other than the one looked at, and publishes nothing", async () => {
+    const s = store("plan_publish_changed");
+    await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1"])]), pins, BY);
+    const seen = await expectedOf(s);
+    await s.stub.savePlan(s.org, DATE, plan([route("d_b", ["s1"])]), pins, BY);
+    expect(await s.stub.publishPlan(s.org, DATE, BY, seen)).toBe("changed");
+    expect((await s.stub.readPlan(s.org, DATE))!.plan.status).toBe("draft");
+    expect(await s.sql("SELECT 1 FROM audit_log WHERE action = 'plan_published'")).toHaveLength(0);
   });
 });

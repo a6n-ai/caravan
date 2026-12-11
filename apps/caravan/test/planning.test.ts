@@ -72,6 +72,21 @@ const disjoint = (page: Awaited<ReturnType<typeof readPlanPage>>) => {
 };
 const message = async (promise: Promise<unknown>) => (await promise.then(() => null, (e: Error) => e));
 
+describe("publishing while someone else plans", () => {
+  it("refuses to publish a plan the dispatcher has not seen", async () => {
+    const s = await setup("pl-pub-race");
+    await s.put(sent("a", { point: AT(1) }), sent("b", { point: AT(2) }));
+    await planDay(env, s.owner.p, input(s.drivers), fakePlanner().planner);
+    const seen = await s.stub.readPlan(s.organizationId, DATE);
+    // Another dispatcher plans again between the read and the write: only the store answer decides.
+    await planDay(env, s.owner.p, input([s.drivers[0]!]), fakePlanner().planner);
+    const now = await s.stub.readPlan(s.organizationId, DATE);
+    expect(await s.stub.publishPlan(s.organizationId, DATE, { kind: "person", id: s.owner.p.userId }, { plan: seen!.plan, plannedAt: seen!.plannedAt })).toBe("changed");
+    expect((await readPlanPage(env, s.owner.p, DATE)).plan!.status).toBe("draft");
+    expect(now!.plan.status).toBe("draft");
+  });
+});
+
 describe("editing while someone else plans", () => {
   it("refuses a slow move when the day was planned again meanwhile, and keeps the new plan", async () => {
     const s = await setup("pl-race");

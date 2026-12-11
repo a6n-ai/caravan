@@ -544,12 +544,14 @@ export class OrgDO extends DurableObject<Env> {
     });
   }
 
-  async publishPlan(organizationId: string, date: string, by: Actor): Promise<"published" | "no plan" | "already published"> {
+  /** `expected` is the plan the dispatcher looked at: a day planned or edited since is not published, so nobody publishes routes they have not seen. */
+  async publishPlan(organizationId: string, date: string, by: Actor, expected: { plan: StoredPlan; plannedAt: number }): Promise<"published" | "no plan" | "already published" | "changed"> {
     this.bind(organizationId);
-    return this.ctx.storage.transactionSync((): "published" | "no plan" | "already published" => {
-      const held = this.db.select({ status: routePlan.status }).from(routePlan).where(eq(routePlan.date, date)).get();
-      if (!held) return "no plan";
-      if (held.status === "published") return "already published";
+    return this.ctx.storage.transactionSync((): "published" | "no plan" | "already published" | "changed" => {
+      const now = this.loadPlan(date);
+      if (!now) return "no plan";
+      if (now.plan.status === "published") return "already published";
+      if (now.plannedAt !== expected.plannedAt || JSON.stringify(now.plan) !== JSON.stringify(expected.plan)) return "changed";
       this.db.update(routePlan).set({ status: "published", publishedAt: Date.now() }).where(eq(routePlan.date, date)).run();
       record(this.db, by, "plan_published");
       return "published";

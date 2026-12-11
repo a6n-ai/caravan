@@ -33,5 +33,8 @@ describe("activity in plain words", () => {
     expect(activityText(line("Ana", "person", "driver_added", 3))).toBe("Ana added 3 drivers");
     expect(activityText(line("Ana", "person", "driver_linked", 1))).toBe("Ana linked 1 driver to a person");
     expect(activityText(line("Ana", "person", "driver_linked", 2))).toBe("Ana linked 2 drivers to a person");
+    expect(activityText(line("Ana", "person", "plan_created", 1))).toBe("Ana planned a day's routes");
+    expect(activityText(line("Ana", "person", "plan_published", 1))).toBe("Ana published a day's routes");
+    expect(activityText(line("Ana", "person", "route_edited", 1))).toBe("Ana changed a day's routes");
   });
 });

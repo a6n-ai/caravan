@@ -17,6 +17,8 @@ describe("organization store migrations", () => {
     });
     expect(result.version).toBe(ORG_MIGRATIONS.length);
     expect(result.tables).toContain("driver");
+    expect(result.tables).toEqual(expect.arrayContaining(["route_plan", "route", "route_stop", "route_unassigned"]));
+    expect(result.version).toBe(6);
     expect(result.rerun).toBe(ORG_MIGRATIONS.length);
     expect(result.appliedAgain).toBe(0);
   });
@@ -83,11 +85,28 @@ describe("organization store migrations", () => {
       state.storage.kv.put("schema_version", 4);
       state.storage.sql.exec("INSERT INTO driver VALUES ('usr_1', 'A1', '08:00', '16:00', 30, 1, 1, 1)");
 
-      expect(migrate(state.storage)).toBe(5);
+      expect(migrate(state.storage)).toBe(ORG_MIGRATIONS.length);
 
       expect(await instance.listDrivers("org_v4")).toEqual([
         { userId: "usr_1", code: "A1", shiftStart: "08:00", shiftEnd: "16:00", maxStops: 30, active: true, name: null, note: null },
       ]);
+    });
+  });
+
+  it("upgrades a v5 store without losing drivers or deliveries", async () => {
+    await runInDurableObject(orgFor(env, "org_v5"), async (instance, state) => {
+      await state.storage.deleteAll();
+      for (const script of ORG_MIGRATIONS.slice(0, 5)) state.storage.sql.exec(script);
+      state.storage.kv.put("schema_version", 5);
+      state.storage.sql.exec("INSERT INTO driver VALUES ('usr_1', 'A1', '08:00', '16:00', 30, 1, 1, 1, 'Ana', NULL)");
+      state.storage.sql.exec("INSERT INTO delivery (external_id, date, revision, removed, updated_at) VALUES ('d1', '2036-01-01', 1, 1, 0)");
+
+      expect(migrate(state.storage)).toBe(6);
+
+      expect(await instance.listDrivers("org_v5")).toHaveLength(1);
+      expect(state.storage.sql.exec("SELECT external_id FROM delivery").toArray()).toHaveLength(1);
+      expect(state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name = 'route_stop'").toArray()).toHaveLength(1);
+      expect(await instance.readPlan("org_v5", "2036-01-01")).toBeNull();
     });
   });
 });

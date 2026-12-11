@@ -12,6 +12,7 @@ import type { AppActivity, AuditAction, AuditRow } from "../shared/activity";
 import { isPendingDriver, type DriverInput, type NewDriver, type StoredDriver } from "../shared/driver";
 import { sha256Hex, sortKeys } from "../shared/hash";
 import type { StartPoint } from "../shared/start-point";
+import type { StoredPlan } from "../shared/plan-edit";
 import { validZone } from "../shared/time-zone";
 import { APP_DELIVERIES_SQL, APP_LAST_SQL, record, type Actor, type Source } from "./audit";
 import { cleanupDue, countExpired, RETENTION_PROBLEM, retentionDays, runCleanup, scheduleCleanup, validRetention, zoneOf } from "./cleanup";
@@ -23,7 +24,7 @@ import { EXISTS, FOREIGN, NOT_HERE, type StaffDelivery } from "./delivery-errors
 import { isStaffMade } from "../shared/staff-made";
 import { addressText } from "../shared/address-text";
 
-const { driver, delivery, addressPoint, deliverySchemaVersion } = schema;
+const { driver, delivery, addressPoint, deliverySchemaVersion, routePlan, route, routeStop, routeUnassigned } = schema;
 
 const MAX_APP_KEYS = 100;
 
@@ -465,6 +466,91 @@ export class OrgDO extends DurableObject<Env> {
   async deliveriesForStaff(organizationId: string, date: string): Promise<(DeliveryView & { source: Source })[]> {
     this.bind(organizationId);
     return this.deliveryRows(date).map(({ data, point, source }) => ({ ...stored(data!), location: locationOf(data!, point), source: source as Source }));
+  }
+
+  private writeRoutes(date: string, plan: StoredPlan): void {
+    for (const table of [route, routeStop, routeUnassigned]) this.db.delete(table).where(eq(table.planDate, date)).run();
+    plan.routes.forEach((r, position) => {
+      this.db.insert(route).values({ planDate: date, driverId: r.driverId, position, shiftStart: r.shiftStart, shiftEnd: r.shiftEnd, driveMinutes: r.driveMinutes, distanceMetres: r.distanceMetres }).run();
+      r.stops.forEach((s, i) => {
+        this.db.insert(routeStop).values({ planDate: date, externalId: s.externalId, driverId: r.driverId, position: i, arrival: s.arrival, legMinutes: s.legMinutes }).run();
+      });
+    });
+    for (const u of plan.unassigned) this.db.insert(routeUnassigned).values({ planDate: date, externalId: u.externalId, reason: u.reason }).run();
+  }
+
+  /** Replaces the day's plan with a fresh draft; a failure midway rolls back and leaves the old one. */
+  async savePlan(organizationId: string, date: string, plan: StoredPlan, pinKeys: Record<string, string>, by: Actor): Promise<void> {
+    this.bind(organizationId);
+    this.ctx.storage.transactionSync(() => {
+      const row = { status: "draft" as const, engine: plan.engine, plannedAt: Date.now(), publishedAt: null, pinKeys };
+      this.db.insert(routePlan).values({ date, ...row }).onConflictDoUpdate({ target: routePlan.date, set: row }).run();
+      this.writeRoutes(date, plan);
+      record(this.db, by, "plan_created");
+    });
+  }
+
+  async readPlan(organizationId: string, date: string): Promise<{ plan: StoredPlan; pinKeys: Record<string, string>; plannedAt: number; publishedAt: number | null } | null> {
+    this.bind(organizationId);
+    const head = this.db.select().from(routePlan).where(eq(routePlan.date, date)).get();
+    if (!head) return null;
+    const stops = this.db.select().from(routeStop).where(eq(routeStop.planDate, date)).orderBy(routeStop.position).all();
+    const routes = this.db.select().from(route).where(eq(route.planDate, date)).orderBy(route.position).all();
+    const unassigned = this.db.select().from(routeUnassigned).where(eq(routeUnassigned.planDate, date)).orderBy(sql`rowid`).all();
+    return {
+      plan: {
+        date,
+        status: head.status,
+        engine: head.engine,
+        routes: routes.map((r) => ({
+          driverId: r.driverId,
+          shiftStart: r.shiftStart,
+          shiftEnd: r.shiftEnd,
+          driveMinutes: r.driveMinutes,
+          distanceMetres: r.distanceMetres,
+          stops: stops.filter((s) => s.driverId === r.driverId).map((s) => ({ externalId: s.externalId, arrival: s.arrival, legMinutes: s.legMinutes })),
+        })),
+        unassigned: unassigned.map((u) => ({ externalId: u.externalId, reason: u.reason })),
+      },
+      pinKeys: head.pinKeys,
+      plannedAt: head.plannedAt,
+      publishedAt: head.publishedAt,
+    };
+  }
+
+  /** Keeps the day's status and pins: only what is on the routes changes. */
+  async saveEdit(organizationId: string, date: string, plan: StoredPlan, by: Actor): Promise<"saved" | "no plan"> {
+    this.bind(organizationId);
+    return this.ctx.storage.transactionSync((): "saved" | "no plan" => {
+      if (!this.db.select({ date: routePlan.date }).from(routePlan).where(eq(routePlan.date, date)).get()) return "no plan";
+      this.writeRoutes(date, plan);
+      record(this.db, by, "route_edited");
+      return "saved";
+    });
+  }
+
+  async publishPlan(organizationId: string, date: string, by: Actor): Promise<"published" | "no plan" | "already published"> {
+    this.bind(organizationId);
+    return this.ctx.storage.transactionSync((): "published" | "no plan" | "already published" => {
+      const held = this.db.select({ status: routePlan.status }).from(routePlan).where(eq(routePlan.date, date)).get();
+      if (!held) return "no plan";
+      if (held.status === "published") return "already published";
+      this.db.update(routePlan).set({ status: "published", publishedAt: Date.now() }).where(eq(routePlan.date, date)).run();
+      record(this.db, by, "plan_published");
+      return "published";
+    });
+  }
+
+  /** Only a published plan tells who drives what; a draft is still the planner's. */
+  async plannedDriversByStop(organizationId: string, date: string): Promise<Record<string, string>> {
+    this.bind(organizationId);
+    const rows = this.db
+      .select({ externalId: routeStop.externalId, driverId: routeStop.driverId })
+      .from(routeStop)
+      .innerJoin(routePlan, eq(routePlan.date, routeStop.planDate))
+      .where(and(eq(routeStop.planDate, date), eq(routePlan.status, "published")))
+      .all();
+    return Object.fromEntries(rows.map((r) => [r.externalId, r.driverId]));
   }
 
   /** A pin set by staff for the building, or a fresh lookup of one that could not be found. */

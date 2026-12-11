@@ -1,5 +1,5 @@
 import type { Delivery, DeliveryLocation } from "@caravan/sdk";
-import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // Must match migrations.ts.
 export const driver = sqliteTable("driver", {
@@ -57,3 +57,50 @@ export const addressPoint = sqliteTable("address_point", {
   nextTryAt: integer("next_try_at").notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+export const routePlan = sqliteTable("route_plan", {
+  date: text("date").primaryKey(),
+  status: text("status").$type<"draft" | "published">().notNull(),
+  engine: text("engine").notNull(),
+  plannedAt: integer("planned_at").notNull(),
+  publishedAt: integer("published_at"),
+  pinKeys: text("pin_keys", { mode: "json" }).$type<Record<string, string>>().notNull(),
+});
+
+export const route = sqliteTable(
+  "route",
+  {
+    planDate: text("plan_date").notNull(),
+    driverId: text("driver_id").notNull(),
+    position: integer("position").notNull(),
+    shiftStart: integer("shift_start").notNull(),
+    shiftEnd: integer("shift_end").notNull(),
+    driveMinutes: integer("drive_minutes").notNull(),
+    distanceMetres: integer("distance_metres").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.planDate, t.driverId] })],
+);
+
+// One route per stop per day: the key refuses a stop on two routes.
+export const routeStop = sqliteTable(
+  "route_stop",
+  {
+    planDate: text("plan_date").notNull(),
+    externalId: text("external_id").notNull(),
+    driverId: text("driver_id").notNull(),
+    position: integer("position").notNull(),
+    arrival: integer("arrival").notNull(),
+    legMinutes: integer("leg_minutes").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.planDate, t.externalId] })],
+);
+
+export const routeUnassigned = sqliteTable(
+  "route_unassigned",
+  {
+    planDate: text("plan_date").notNull(),
+    externalId: text("external_id").notNull(),
+    reason: text("reason").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.planDate, t.externalId] })],
+);

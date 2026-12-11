@@ -70,6 +70,41 @@ CREATE INDEX audit_actor ON audit_log (actor_kind, actor_id, at);
 ALTER TABLE driver ADD COLUMN name TEXT;
 ALTER TABLE driver ADD COLUMN note TEXT;
 `,
+  `
+CREATE TABLE route_plan (
+  date TEXT PRIMARY KEY,
+  status TEXT NOT NULL,
+  engine TEXT NOT NULL,
+  planned_at INTEGER NOT NULL,
+  published_at INTEGER,
+  pin_keys TEXT NOT NULL
+);
+CREATE TABLE route (
+  plan_date TEXT NOT NULL,
+  driver_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  shift_start INTEGER NOT NULL,
+  shift_end INTEGER NOT NULL,
+  drive_minutes INTEGER NOT NULL,
+  distance_metres INTEGER NOT NULL,
+  PRIMARY KEY (plan_date, driver_id)
+);
+CREATE TABLE route_stop (
+  plan_date TEXT NOT NULL,
+  external_id TEXT NOT NULL,
+  driver_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  arrival INTEGER NOT NULL,
+  leg_minutes INTEGER NOT NULL,
+  PRIMARY KEY (plan_date, external_id)
+);
+CREATE TABLE route_unassigned (
+  plan_date TEXT NOT NULL,
+  external_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  PRIMARY KEY (plan_date, external_id)
+);
+`,
 ];
 
 /** How many scripts this isolate has run; tests read it. */

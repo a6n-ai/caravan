@@ -1,10 +1,15 @@
 import { spawn } from "node:child_process";
 import { createServer, request } from "node:http";
 
-const OSRM = { host: "127.0.0.1", port: 5000 };
-const VROOM = { host: "127.0.0.1", port: 3000 };
+const OSRM = { host: "127.0.0.1", port: Number(process.env.OSRM_PORT ?? 5000) };
+const VROOM = { host: "127.0.0.1", port: Number(process.env.VROOM_PORT ?? 3000) };
 const MAX_BODY = 5 * 1024 * 1024;
 const UPSTREAM_MS = 120_000;
+// The same limits as vroom-config.yml (maxlocations, maxvehicles), enforced here before any probe is made.
+const MAX_LOCATIONS = 1000;
+const MAX_VEHICLES = 50;
+const PROBE_LIMIT = 16;
+const PROBE_MS = 2000;
 // OSRM snaps any point to the nearest road in its data, however far: a pin in another country would
 // route as if it stood at the map's edge. Anything further than this from a road is outside the map.
 const SNAP_METRES = Number(process.env.SNAP_METRES ?? 1000);
@@ -39,9 +44,9 @@ const alive = (target, path) =>
     up.end();
   });
 
-function call(target, method, path, headers, body) {
+function call(target, method, path, headers, body, timeout = UPSTREAM_MS) {
   return new Promise((resolve) => {
-    const up = request({ ...target, method, path, headers, timeout: UPSTREAM_MS }, (r) => {
+    const up = request({ ...target, method, path, headers, timeout }, (r) => {
       const parts = [];
       r.on("data", (c) => parts.push(c)).on("end", () => resolve({ status: r.statusCode ?? 502, text: Buffer.concat(parts).toString() }));
     });
@@ -51,14 +56,33 @@ function call(target, method, path, headers, body) {
   });
 }
 
+// At most PROBE_LIMIT probes in flight across all requests; a finished probe hands its slot to the next waiter.
+let probing = 0;
+const waiting = [];
+const acquire = () => (probing < PROBE_LIMIT ? (probing++, Promise.resolve()) : new Promise((r) => waiting.push(r)));
+const release = () => {
+  const next = waiting.shift();
+  if (next) next();
+  else probing--;
+};
+
+// A probe that gets no answer within PROBE_MS (or none at all) counts as on the road: a slow OSRM must not
+// make a stop vanish from the plan. If OSRM is really down, VROOM's own call to it fails the request.
 async function onRoad([lng, lat]) {
-  const { text } = await call(OSRM, "GET", `/nearest/v1/driving/${lng},${lat}`);
+  await acquire();
   try {
+    const { status, text } = await call(OSRM, "GET", `/nearest/v1/driving/${lng},${lat}`, undefined, undefined, PROBE_MS);
+    if (status === 502 && !text) return true;
     return JSON.parse(text).waypoints?.[0]?.distance <= SNAP_METRES;
   } catch {
     return false;
+  } finally {
+    release();
   }
 }
+
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const listOf = (v) => (v === undefined ? [] : Array.isArray(v) && v.every(isObject) ? v : null);
 
 const isPoint = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
 
@@ -77,15 +101,19 @@ async function plan(text, res) {
   try {
     body = JSON.parse(text);
   } catch {
-    body = undefined; // VROOM answers the 400 for a body it cannot read
+    body = undefined;
   }
   const headers = (b) => ({ "content-type": "application/json", "content-length": Buffer.byteLength(b) });
-  if (body === null || typeof body !== "object") return forward(VROOM, "POST", "/", headers(text), text, res);
+  const vehicles = isObject(body) ? listOf(body.vehicles) : null;
+  const shipmentList = isObject(body) ? listOf(body.shipments) : null;
+  const jobs = isObject(body) ? listOf(body.jobs) : null;
+  if (!vehicles || !shipmentList || !jobs) return sendJson(res, 400, { code: 2, error: "Invalid request" });
+  const locations = vehicles.reduce((n, v) => n + (v.start === undefined ? 0 : 1) + (v.end === undefined ? 0 : 1), 0) + jobs.length + shipmentList.length * 2;
+  if (vehicles.length > MAX_VEHICLES || locations > MAX_LOCATIONS) return sendJson(res, 400, { code: 2, error: "Too many locations" });
 
-  const shipments = (body.shipments ?? []).flatMap((s) => [s.pickup?.location, s.delivery?.location]);
-  const fixed = [...(body.vehicles ?? []).flatMap((v) => [v.start, v.end]), ...shipments].filter(isPoint);
-  const jobs = Array.isArray(body.jobs) ? body.jobs : [];
-  const [fixedOk, jobOk] = await Promise.all([Promise.all(fixed.map(onRoad)), Promise.all(jobs.map((j) => (isPoint(j?.location) ? onRoad(j.location) : true)))]);
+  const shipments = shipmentList.flatMap((s) => [s.pickup?.location, s.delivery?.location]);
+  const fixed = [...vehicles.flatMap((v) => [v.start, v.end]), ...shipments].filter(isPoint);
+  const [fixedOk, jobOk] = await Promise.all([Promise.all(fixed.map(onRoad)), Promise.all(jobs.map((j) => (isPoint(j.location) ? onRoad(j.location) : true)))]);
   if (!fixedOk.every(Boolean)) return sendJson(res, 400, { code: 2, error: OUTSIDE });
 
   const removed = jobs.filter((_, i) => !jobOk[i]).map((j) => ({ id: j.id }));
@@ -107,10 +135,29 @@ async function plan(text, res) {
   sendJson(res, 200, parsed);
 }
 
-// Never a coordinate in the log: the points of a route request and every unknown path are dropped.
-const logged = (path) => (path.startsWith("/route/") ? `${path.split("/").slice(0, 4).join("/")}/-` : ["/plan", "/health"].includes(path) ? path : "(other)");
+const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f]/g, "");
+const SEGMENT = /^[\w.]+$/;
 
-createServer(async (req, res) => {
+// Never a coordinate in the log: only validated segments of a route path are kept (version and profile, then `-`),
+// every unknown path is dropped, and control characters cannot forge a line.
+function logged(path) {
+  if (path.startsWith("/route/")) {
+    const [, , version = "", profile = ""] = path.split("/");
+    return SEGMENT.test(version) && SEGMENT.test(profile) ? `/route/${version}/${profile}/-` : "/route/-";
+  }
+  return clean(["/plan", "/health"].includes(path) ? path : "(other)");
+}
+
+// The exit is the platform's cue to restart the container; only the error's name is logged, as its message
+// can quote the request.
+const die = (err) => {
+  console.error("fatal", clean(err?.name ?? "Error"));
+  process.exit(1);
+};
+process.on("unhandledRejection", die);
+process.on("uncaughtException", die);
+
+async function handle(req, res) {
   const [rawPath, query = ""] = (req.url ?? "/").split("?");
   let path;
   try {
@@ -118,7 +165,7 @@ createServer(async (req, res) => {
   } catch {
     path = "";
   }
-  res.on("finish", () => console.log(req.method, logged(path), res.statusCode));
+  res.on("finish", () => console.log(clean(req.method), logged(path), res.statusCode));
 
   if (!path) return send(res, 400, "bad path");
   if (req.method === "GET" && path === "/health") {
@@ -145,7 +192,7 @@ createServer(async (req, res) => {
   // decoding and without a `.json` suffix) is forwarded, so what was checked is what OSRM receives.
   const [, route, version, profile, last, ...extra] = path.split("/");
   const coords = (last ?? "").replace(/\.(json|flatbuffers)$/, "");
-  if (route !== "route" || extra.length > 0 || !/^[\w.]+$/.test(`${version}${profile}`) || !/^-?[\d.]+,-?[\d.]+(;-?[\d.]+,-?[\d.]+)*$/.test(coords)) return send(res, 400, "bad route request");
+  if (route !== "route" || extra.length > 0 || !SEGMENT.test(version ?? "") || !SEGMENT.test(profile ?? "") || !/^-?[\d.]+,-?[\d.]+(;-?[\d.]+,-?[\d.]+)*$/.test(coords)) return send(res, 400, "bad route request");
   const radiuses = `radiuses=${Array(coords.split(";").length).fill(SNAP_METRES).join(";")}`;
   const key = (p) => {
     try {
@@ -156,4 +203,17 @@ createServer(async (req, res) => {
   };
   const rest = query.split("&").filter((p) => p && key(p) !== "radiuses");
   forward(OSRM, "GET", `/route/${version}/${profile}/${coords}?${[...rest, radiuses].join("&")}`, {}, undefined, res);
-}).listen(8080);
+}
+
+createServer(async (req, res) => {
+  try {
+    await handle(req, res);
+  } catch {
+    try {
+      if (res.headersSent) res.destroy();
+      else sendJson(res, 500, { error: "internal" });
+    } catch {
+      res.destroy();
+    }
+  }
+}).listen(Number(process.env.PORT ?? 8080));

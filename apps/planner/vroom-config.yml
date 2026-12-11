@@ -7,7 +7,7 @@ cliArgs:
   logdir: '/..'
   logsize: '100M'
   maxlocations: 1000
-  maxvehicles: 200
+  maxvehicles: 50
   override: false # callers cannot change threads, exploration or geometry
   path: ''
   port: 3000

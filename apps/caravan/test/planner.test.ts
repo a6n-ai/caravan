@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { httpPlanner, PlannerRejected, PlannerUnavailable } from "../src/core/planner";
+import allFarAnswer from "../../planner/fixtures/plan-all-far-answer.json";
+import allFarRequest from "../../planner/fixtures/plan-all-far-request.json";
+import planAnswer from "../../planner/fixtures/plan-answer.json";
+import farAnswer from "../../planner/fixtures/plan-far-answer.json";
+import farRequest from "../../planner/fixtures/plan-far-request.json";
+import farVehicleAnswer from "../../planner/fixtures/plan-far-vehicle-answer.json";
+import farVehicleRequest from "../../planner/fixtures/plan-far-vehicle-request.json";
+import planRequest from "../../planner/fixtures/plan-request.json";
+import routeAnswer from "../../planner/fixtures/route-answer.json";
 import { evenCap, MAX_PLAN_STOPS, UNPLACED, WINDOW_UNMET, type PlanInput, type PlanStop } from "../src/shared/plan";
 
 const stop = (i: number, window: PlanStop["window"] = null): PlanStop => ({ externalId: `s${i}`, lat: 43 + i / 100, lng: -79 - i / 100, serviceMinutes: 3, window });
@@ -220,6 +229,81 @@ describe("httpPlanner failure classes", () => {
     const f = fake(answer);
     await httpPlanner("http://p", f.fetcher).plan(input(3));
     expect(f.calls[0].body).not.toHaveProperty("options");
+  });
+});
+
+// The answers in apps/planner/fixtures were recorded from the real image (OSRM + VROOM); the requests are what the adapter sends.
+describe("httpPlanner against recorded real engine answers", () => {
+  const day = (moved: Record<number, { lat: number; lng: number }> = {}): PlanInput => {
+    const stops: PlanStop[] = [
+      { externalId: "s0", lat: 43.6629, lng: -79.3957, serviceMinutes: 5, window: null },
+      { externalId: "s1", lat: 43.65, lng: -79.42, serviceMinutes: 5, window: null },
+      { externalId: "s2", lat: 43.67, lng: -79.35, serviceMinutes: 5, window: { from: 600, to: 720 } },
+    ];
+    return {
+      start: { lat: 43.6532, lng: -79.3832 },
+      vehicles: [{ driverId: "d1", shiftStart: 540, shiftEnd: 1020, maxStops: 60 }],
+      stops: stops.map((s, i) => ({ ...s, ...moved[i] })),
+    };
+  };
+  const far = { lat: 0, lng: 0 };
+
+  it("maps a real route: ids to external ids, whole-minute arrivals, rounded-up legs, distance in metres", async () => {
+    const f = fake(planAnswer);
+    const out = await httpPlanner("http://p", f.fetcher).plan(day());
+    expect(f.calls[0].body).toEqual(planRequest);
+    expect(out.unassigned).toEqual([]);
+    expect(out.routes).toEqual([
+      {
+        driverId: "d1",
+        stops: [
+          { externalId: "s1", arrival: 568, legMinutes: 8 },
+          { externalId: "s0", arrival: 582, legMinutes: 9 },
+          { externalId: "s2", arrival: 600, legMinutes: 14 },
+        ],
+        driveMinutes: 30,
+        distanceMetres: 12981,
+      },
+    ]);
+  });
+
+  it("a far stop the engine took out comes back unassigned while the others stay planned", async () => {
+    const f = fake(farAnswer);
+    const out = await httpPlanner("http://p", f.fetcher).plan(day({ 1: far }));
+    expect(f.calls[0].body).toEqual(farRequest);
+    expect(out.routes[0].stops.map((s) => s.externalId)).toEqual(["s0", "s2"]);
+    expect(out.routes[0].distanceMetres).toBe(8352);
+    expect(out.unassigned).toEqual([{ externalId: "s1", reason: UNPLACED }]);
+  });
+
+  it("lists every stop when all of them were outside the map, and the driver keeps an empty route", async () => {
+    const f = fake(allFarAnswer);
+    const out = await httpPlanner("http://p", f.fetcher).plan(day({ 0: far, 1: far, 2: far }));
+    expect(f.calls[0].body).toEqual(allFarRequest);
+    expect(out.routes).toEqual([{ driverId: "d1", stops: [], driveMinutes: 0, distanceMetres: 0 }]);
+    expect(out.unassigned).toEqual([
+      { externalId: "s0", reason: UNPLACED },
+      { externalId: "s1", reason: UNPLACED },
+      { externalId: "s2", reason: WINDOW_UNMET },
+    ]);
+  });
+
+  it("rejects a day whose starting point is outside the map (the engine's 400), without leaking its text", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const f = fake(farVehicleAnswer, 400);
+      const err = await httpPlanner("http://p", f.fetcher).plan({ ...day(), start: far }).catch((e) => e);
+      expect(f.calls[0].body).toEqual(farVehicleRequest);
+      expect(err).toBeInstanceOf(PlannerRejected);
+      expect(log.mock.calls.flat().join(" ")).not.toContain("outside the map");
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("reads a real OSRM route answer as drive minutes", async () => {
+    const f = fake(routeAnswer);
+    expect(await httpPlanner("http://p", f.fetcher).legs({ lat: 43.6532, lng: -79.3832 }, [{ lat: 43.6629, lng: -79.3957 }])).toEqual([7]);
   });
 });
 

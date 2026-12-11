@@ -92,6 +92,16 @@ curl localhost:8080/health
 Container start to `/health` 200: 0.75 s and 1.76 s in the two runs here (OSRM loads the data from the
 warm page cache; expect longer on a cold disk or a small CPU share).
 
+## Live check
+
+```sh
+docker run --rm -d -p 8080:8080 --name caravan-planner caravan-planner:local
+(cd apps/caravan && PLANNER_URL=http://localhost:8080 npx vitest run test/planner-live.test.ts --maxWorkers=2)
+docker stop caravan-planner
+```
+
+The test plans `scripts/synthetic-day.ts` (150 stops: 8.3 s on the 2 CPU VM without a CPU limit), an even split, five drive times, a far stop (unassigned while the other 19 are planned) and a far starting point (rejected). Without `PLANNER_URL` it skips itself; `apps/caravan/test/planner.test.ts` runs the recorded `fixtures/` answers through the adapter with no engine.
+
 ## Plan times
 
 The synthetic day of `apps/caravan/scripts/synthetic-day.ts` (stops over the Greater Toronto Area, 4 drivers 09:00 to 17:00, `maxStops` 60, 5 minute services, ten with a window), `POST /plan` through the front, image `linux/arm64`, 2 CPU Docker VM:

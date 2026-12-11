@@ -6,7 +6,8 @@ const securityMigrations = await readD1Migrations("./drizzle/security");
 
 export default defineConfig({
   // The first request in each file cold-starts the Worker bundle, so 5s is too tight.
-  test: { testTimeout: 20_000 },
+  // PLANNER_URL reaches the worker tests only for test/planner-live.test.ts, which skips itself without it.
+  test: { testTimeout: 20_000, env: { PLANNER_URL: process.env.PLANNER_URL ?? "" } },
   plugins: [
     tanstackStart(),
     cloudflareTest({

@@ -115,14 +115,13 @@ adapter's wait. Write the figures in `apps/planner/README.md`.
 
 ## 6. CI, and how to pause
 
-Until the first real day passes, deploy by hand (steps 1 and 2). When it is worth automating, add a workflow
-`.github/workflows/planner-deploy.yml` (not written, not tested) with the same shape as `deploy.yml`:
-
-- trigger: push to `main` with `paths: ["apps/planner/**", "pnpm-lock.yaml"]`, plus `workflow_dispatch`;
-- gate: `if: vars.PLANNER_DEPLOY == '1'` (unset or `0` pauses it);
-- `runs-on: ubuntu-latest` (amd64), steps: checkout, pnpm, node, `pnpm install --frozen-lockfile`,
-  `pnpm --filter caravan-planner exec wrangler deploy` with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`;
-- pin each action by commit like the other workflows.
+`.github/workflows/planner-deploy.yml` is a manual workflow (Actions tab, "Run workflow"; no push trigger, so merging it
+runs nothing). It is the way to do steps 1 and 2 without this Mac, on a GitHub amd64 runner: it typechecks and tests the
+package, builds the image, starts it and checks `/health` and one route answer, prints the container's memory, and only
+then runs `wrangler deploy` (which builds the same image again and pushes it). It was not run yet. It needs the
+repository secrets `CLOUDFLARE_API_TOKEN` (allowed to edit Workers and Containers: check the token's permissions before
+the first run) and `CLOUDFLARE_ACCOUNT_ID`, which the Caravan deploy already uses. Running it is **your yes**: it
+creates the Worker, the Durable Object class and the container application. Pause or undo as below.
 
 A plain `wrangler deploy` there rebuilds every layer each run (the extract download, the clip and the OSRM data take
 about six minutes of build plus the 1 GB download). To keep the data layer, build with Buildx and a GitHub cache

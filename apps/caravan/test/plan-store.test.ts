@@ -1,6 +1,7 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { orgFor } from "../src/do/client";
+import { runCleanup } from "../src/do/cleanup";
 import type { StoredPlan } from "../src/shared/plan-edit";
 
 const BY = { kind: "person", id: "usr_boss" } as const;
@@ -136,5 +137,18 @@ describe("a day's route plan in the store", () => {
       await expect(instance.readPlan("org_theirs", DATE)).rejects.toThrow("another organization");
       await expect(instance.savePlan("org_theirs", DATE, plan([]), {}, BY)).rejects.toThrow("another organization");
     });
+  });
+
+  it("clean-up deletes plans past the kept days with their stops, keeps newer ones, and a plan alone keeps clean-up scheduled", async () => {
+    const s = store("plan_cleanup");
+    const old = "2020-01-01";
+    await s.stub.savePlan(s.org, old, { ...plan([route("d_a", ["o1"])], [{ externalId: "o2", reason: "x" }]), date: old }, { o1: "43,-79" }, BY);
+    await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1"])]), pins, BY);
+    const count = async (table: string) => (await s.sql<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`))[0].n;
+    await runInDurableObject(s.stub, (_o, state) => runCleanup(state.storage, Date.parse("2026-12-11T12:00:00Z")));
+    expect([await count("route_plan"), await count("route"), await count("route_stop"), await count("route_unassigned")]).toEqual([1, 1, 1, 0]);
+    expect(await s.stub.readPlan(s.org, old)).toBeNull();
+    expect(await s.stub.readPlan(s.org, DATE)).not.toBeNull();
+    expect(await runInDurableObject(s.stub, (_o, state) => state.storage.kv.get("next_cleanup_at"))).toBeGreaterThan(0);
   });
 });

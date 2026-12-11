@@ -488,6 +488,8 @@ export class OrgDO extends DurableObject<Env> {
       this.writeRoutes(date, plan);
       record(this.db, by, "plan_created");
     });
+    // A plan keeps pin coordinates, so a clean-up must be due even when no delivery holds details.
+    await scheduleCleanup(this.ctx.storage, Date.now());
   }
 
   async readPlan(organizationId: string, date: string): Promise<{ plan: StoredPlan; pinKeys: Record<string, string>; plannedAt: number; publishedAt: number | null } | null> {

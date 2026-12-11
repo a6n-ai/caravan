@@ -5,7 +5,7 @@ import { nextLocalHour, shiftDate, todayIn } from "../shared/time-zone";
 import { record, type Actor } from "./audit";
 import * as schema from "./org-schema";
 
-const { delivery, addressPoint } = schema;
+const { delivery, addressPoint, routePlan, route, routeStop, routeUnassigned } = schema;
 
 export const DEFAULT_RETENTION_DAYS = 90;
 export const RETENTION_PROBLEM = `Choose a whole number of days from ${MIN_RETENTION_DAYS} to ${MAX_RETENTION_DAYS}.`;
@@ -38,8 +38,9 @@ export function countExpired(storage: DurableObjectStorage, now: number, days: n
 }
 
 /**
- * Clears the details of deliveries past the kept days, and the looked-up points nobody uses any more.
- * Then schedules the next run, or none while no delivery holds details.
+ * Clears the details of deliveries past the kept days, the looked-up points nobody uses any more, and the route plans of
+ * those days (a plan keeps pin coordinates and stop ids, which are customer details in all but name).
+ * Then schedules the next run, or none while no delivery holds details and no plan is kept.
  */
 export function runCleanup(storage: DurableObjectStorage, now: number): void {
   const db = drizzle(storage, { schema });
@@ -50,13 +51,19 @@ export function runCleanup(storage: DurableObjectStorage, now: number): void {
       db.update(delivery).set({ data: null, addressKey: null, orderRef: null, inputHash: null }).where(expired).run();
       for (const { externalId, revision } of cleared) record(db, CLEANER, "details_deleted", externalId, revision);
     }
+    const old = cutoff(now, retentionDays(storage), zoneOf(storage));
+    db.delete(routeStop).where(lt(routeStop.planDate, old)).run();
+    db.delete(routeUnassigned).where(lt(routeUnassigned.planDate, old)).run();
+    db.delete(route).where(lt(route.planDate, old)).run();
+    db.delete(routePlan).where(lt(routePlan.date, old)).run();
     const used = db.select({ key: delivery.addressKey }).from(delivery).where(and(isNotNull(delivery.data), isNotNull(delivery.addressKey)));
     db.delete(addressPoint)
       .where(and(or(isNull(addressPoint.source), ne(addressPoint.source, "staff")), notInArray(addressPoint.key, used)))
       .run();
   });
   const holding = db.select({ id: delivery.externalId }).from(delivery).where(isNotNull(delivery.data)).limit(1).get();
-  if (holding) storage.kv.put("next_cleanup_at", nextCleanupTime(now, zoneOf(storage)));
+  const planned = db.select({ date: routePlan.date }).from(routePlan).limit(1).get();
+  if (holding || planned) storage.kv.put("next_cleanup_at", nextCleanupTime(now, zoneOf(storage)));
   else storage.kv.delete("next_cleanup_at");
 }
 

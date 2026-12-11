@@ -17,6 +17,8 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
   // A new array each render must not rebuild the markers: only a changed pin set (another day, a moved pin) does.
   const key = pins.map((p) => `${p.externalId}:${p.lat}:${p.lng}:${p.state}`).join("|");
   const current = useMemo(() => pins, [key]);
+  // Placing or fixing a pin changes `key` but must not yank the view back to the whole day; only another set of deliveries refits.
+  const fitKey = pins.map((p) => p.externalId).join("|");
 
   useEffect(() => {
     let gone = false;
@@ -47,13 +49,16 @@ export function DeliveryMap({ pins, selected, onSelect }: { pins: Pin[]; selecte
       el.addEventListener("click", () => choose.current(p.externalId));
       markers.current.set(p.externalId, new ml.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map));
     }
-    const bounds = boundsOf(current);
-    if (bounds) map.fitBounds(bounds, { padding: 48, maxZoom: 16, duration: 0 });
     return () => {
       for (const m of markers.current.values()) m.remove();
       markers.current.clear();
     };
   }, [lib, current]);
+
+  useEffect(() => {
+    const bounds = lib && boundsOf(current);
+    if (lib && bounds) lib.map.fitBounds(bounds, { padding: 48, maxZoom: 16, duration: 0 });
+  }, [lib, fitKey]);
 
   useEffect(() => {
     for (const [id, m] of markers.current) {

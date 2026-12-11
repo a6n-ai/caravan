@@ -161,3 +161,15 @@ describe("every map route", () => {
     for (const method of ["POST", "PUT", "DELETE", "PATCH"]) expect((await get(path, { method })).status).toBe(405);
   });
 });
+
+describe("method rules", () => {
+  it("answers OPTIONS with what is allowed, and HEAD like GET", async () => {
+    const options = await get("style", { method: "OPTIONS" });
+    expect(options.status).toBe(204);
+    expect(options.headers.get("allow")).toBe("GET, HEAD, OPTIONS");
+    expect((await get("style", { method: "HEAD" })).status).toBe(200);
+  });
+  it("does not let a browser keep a missing-binding tile 404 for a day", async () => {
+    expect((await get("tiles/0/0/0")).headers.get("cache-control")).toBe("no-store");
+  });
+});

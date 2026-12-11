@@ -85,6 +85,7 @@ Each organization's store is placed once, in the `region` given when the organiz
 
 `shared` < `core` < `do` < `services` < `jobs`, in `apps/caravan/src`.
 
+- `map/` is server only (the `/api/map/*` routes read the optional `MAPS` bucket through `cloudflare:workers`); screens never import it.
 - `services/` applies the role rules and scopes every read and write to one organization.
 - `console/ops.ts` and `console/session-ops.ts` are what the screens can do; each checks the caller.
 - `console/*.fns.ts` expose those to the browser. Screens import only these, `components/` and `shared/`.

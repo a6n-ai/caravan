@@ -44,7 +44,7 @@ export async function hasTiles(): Promise<boolean> {
     await tileset.getHeader();
     return true;
   } catch (e) {
-    console.error(`map file unreadable: ${(e as Error).name}`);
+    console.error(`map file unreadable: ${(e as Error).message}`);
     return false;
   }
 }
@@ -55,7 +55,7 @@ export async function asset(key: string, contentType: string): Promise<Response>
     if (!object) return new Response("Not found", { status: 404 });
     return new Response(await object.arrayBuffer(), { headers: { ...MAP_HEADERS, "content-type": contentType } });
   } catch (e) {
-    console.error(`map asset failed: ${(e as Error).name}`);
+    console.error(`map asset failed: ${(e as Error).message}`);
     return new Response("Map asset unavailable", { status: 502 });
   }
 }

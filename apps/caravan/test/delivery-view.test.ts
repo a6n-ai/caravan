@@ -29,6 +29,12 @@ describe("mapLine", () => {
     expect(mapLine(1, 0)).toBe("1 delivery has no pin yet. Show it in the list.");
     expect(mapLine(3, 0)).toBe("3 deliveries have no pin yet. Show them in the list.");
   });
+  it("says the one, not the ones, when exactly one is not found", () => {
+    expect(mapLine(3, 1)).toBe("3 deliveries have no pin yet, 1 of them not found. Show the one not found in the list.");
+  });
+  it("never counts more not found than deliveries without a pin", () => {
+    expect(mapLine(1, 4)).toBe("1 delivery has no pin yet and its address was not found. Show it in the list.");
+  });
   it("names the ones not found", () => {
     expect(mapLine(1, 1)).toBe("1 delivery has no pin yet and its address was not found. Show it in the list.");
     expect(mapLine(3, 2)).toBe("3 deliveries have no pin yet, 2 of them not found. Show the ones not found in the list.");

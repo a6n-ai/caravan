@@ -70,7 +70,8 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
       clearTimeout(timer);
     }
     console.error(`planner call failed: ${what} status ${status}`);
-    throw status >= 400 && status < 500 ? new PlannerRejected() : new PlannerUnavailable();
+    // 408 and 429 pass with a retry, so they are "not available", not a request to fix.
+    throw status >= 400 && status < 500 && status !== 408 && status !== 429 ? new PlannerRejected() : new PlannerUnavailable();
   }
 
   return {

@@ -166,6 +166,18 @@ describe("httpPlanner failure classes", () => {
   const SENTENCE = "The planner could not plan this day, check the deliveries and try again";
   const stops = [{ lat: 2, lng: 2 }];
 
+  it("treats a timeout or throttle answer (408, 429) as an engine to retry, not a request to fix", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      for (const status of [408, 429]) {
+        const p = httpPlanner("http://p", fake("x", status).fetcher);
+        await expect(p.plan(input(3))).rejects.toBeInstanceOf(PlannerUnavailable);
+      }
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("treats any 4xx as a request the dispatcher can fix, for plan and legs, and logs the status only", async () => {
     const secret = "engine-secret-address";
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

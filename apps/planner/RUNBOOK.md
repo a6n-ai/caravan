@@ -82,10 +82,15 @@ Undo: section "Delete everything" below.
 
 ## 3. Deploy Caravan (needs your yes: changes the live app)
 
-Only after step 2. Caravan's `wrangler.jsonc` binds the service `caravan-planner`, and a Caravan deploy fails until a
-Worker of that name exists. The GitHub deploy is paused while the repository variable `CARAVAN_DEPLOY` is unset or `0`;
-if it is already `1`, do not merge this branch to `main` before step 2 is done. Manual deploy:
-`pnpm --filter caravan run deploy --apply`. To go back: `pnpm exec wrangler rollback` in `apps/caravan`.
+Only after step 2. Caravan's `wrangler.jsonc` does not bind the planner yet, so merging this branch to `main` cannot break
+Caravan's deploy. Once the `caravan-planner` Worker exists, add `{ "binding": "PLANNER", "service": "caravan-planner" }`
+to `services` in `apps/caravan/wrangler.jsonc`, then merge and deploy Caravan (a binding to a Worker that does not exist
+fails the deploy). Until then the Plan page says planning is not available. The GitHub deploy is paused while the
+repository variable `CARAVAN_DEPLOY` is unset or `0`. Manual deploy: `pnpm --filter caravan run deploy --apply`. To go
+back: `pnpm exec wrangler rollback` in `apps/caravan`.
+
+A redeploy of the planner Worker does not replace a running container under the `durable_object` policy: the new image
+applies after the 10-minute idle (or delete the instance).
 
 ## 4. Measure the cold start and set `COLD_START_MS` (needs your yes only for the plan it triggers)
 
@@ -94,8 +99,8 @@ There is no public address to curl, by design. Use the Plan page: leave the cont
 the result; the container logs in the dashboard (Workers & Pages, Containers) show when it started. Expect about 8 s
 to a healthy engine at 1/4 vCPU plus the planning time (64 s for 150 stops at the default search in the README
 measurements). Set `COLD_START_MS` in `apps/caravan/src/core/planner.ts` (now 120 000) to the slowest cold run you saw
-plus about 30 s, and redeploy Caravan. The Worker waits at most 100 s for `/health`; past that it answers 503
-`{"error":"starting"}` without forwarding, which Caravan shows as "not available, try again". A cold start of 100 s
+plus about 30 s, and redeploy Caravan. The Worker waits at most 45 s for `/health`; past that it answers 503
+`{"error":"starting"}` without forwarding, which Caravan shows as "not available, try again". A cold start of 45 s
 plus a long plan can pass the 120 s the adapter waits, with the same clean message and the stored plan untouched; a
 retry once the container is warm succeeds. A day of 400 stops does not finish on `basic` (README, "Plan times"):
 decide `explore` or a bigger size before the owner's day below.
@@ -131,8 +136,8 @@ nothing. To stop a running one at once, delete the application (below); the next
 
 ## Delete everything (needs your yes; this is the undo for steps 2 and 3)
 
-Caravan must stop binding the Worker first: deploy a Caravan version without the `PLANNER` service binding (revert
-that line of `apps/caravan/wrangler.jsonc`), otherwise Cloudflare refuses the delete because another Worker depends
+Caravan must stop binding the Worker first: deploy a Caravan version without the `PLANNER` service binding (remove
+that line from `apps/caravan/wrangler.jsonc`), otherwise Cloudflare refuses the delete because another Worker depends
 on it (`--force` overrides that and leaves Caravan's planner broken).
 
 ```sh

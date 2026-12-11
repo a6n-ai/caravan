@@ -45,7 +45,7 @@ describe("the planner Worker", () => {
 
 type Port = { fetch: (input: RequestInfo, init?: RequestInit) => Promise<Response> };
 
-function fakeContainer(port: Port, running = false) {
+function fakeContainer(port: Port, running = false, monitor: () => Promise<void> = () => new Promise<void>(() => {})) {
   const container = {
     running,
     images: { base: "registry/planner@sha256:abc" },
@@ -53,7 +53,7 @@ function fakeContainer(port: Port, running = false) {
       container.running = true;
     }),
     setInactivityTimeout: vi.fn(async () => {}),
-    monitor: vi.fn(() => new Promise<void>(() => {})),
+    monitor: vi.fn(monitor),
     getTcpPort: vi.fn(() => port),
   };
   const ctx = { container, waitUntil: vi.fn(), blockConcurrencyWhile: vi.fn(async (fn: () => Promise<void>) => fn()) };
@@ -142,5 +142,79 @@ describe("PlannerContainer", () => {
     const { instance } = fakeContainer(port);
     const response = await instance.fetch(new Request("https://planner/plan", { method: "POST", body: "{}" }));
     expect(response.status).toBe(502);
+  });
+
+  const countingPort = (counts: { health: number; forwarded: number }, failForward = () => false): Port => ({
+    fetch: async (input) => {
+      if (typeof input === "string") {
+        counts.health++;
+        return new Response("ok");
+      }
+      counts.forwarded++;
+      if (failForward()) throw new Error("connection lost");
+      return new Response("planned");
+    },
+  });
+  const plan = (instance: PlannerContainer) => instance.fetch(new Request("https://planner/plan", { method: "POST", body: "{}" }));
+
+  it("probes /health once across three requests to a ready container", async () => {
+    const counts = { health: 0, forwarded: 0 };
+    const { container, instance } = fakeContainer(countingPort(counts));
+
+    for (let i = 0; i < 3; i++) expect((await plan(instance)).status).toBe(200);
+
+    expect(counts).toEqual({ health: 1, forwarded: 3 });
+    expect(container.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("probes again after the container exits", async () => {
+    const counts = { health: 0, forwarded: 0 };
+    let exit!: () => void;
+    const { container, instance } = fakeContainer(countingPort(counts), false, () => new Promise<void>((resolve) => (exit = resolve)));
+
+    await plan(instance);
+    container.running = false;
+    exit();
+    await Promise.resolve();
+    await Promise.resolve();
+    await plan(instance);
+
+    expect(counts.health).toBe(2);
+    expect(container.start).toHaveBeenCalledTimes(2);
+  });
+
+  it("probes again after a forward error", async () => {
+    const counts = { health: 0, forwarded: 0 };
+    let fail = true;
+    const { instance } = fakeContainer(countingPort(counts, () => fail));
+
+    expect((await plan(instance)).status).toBe(502);
+    fail = false;
+    expect((await plan(instance)).status).toBe(200);
+
+    expect(counts.health).toBe(2);
+  });
+
+  it("answers 404 without starting anything for a path or method the engine does not serve", async () => {
+    const counts = { health: 0, forwarded: 0 };
+    const { container, instance } = fakeContainer(countingPort(counts));
+
+    for (const [method, path] of [["GET", "/plan"], ["POST", "/health"], ["POST", "/route/v1/driving/1,2;3,4"], ["GET", "/"], ["GET", "/nearest/v1/driving/1,2"], ["DELETE", "/plan"]] as const) {
+      const response = await instance.fetch(new Request(`https://planner${path}`, { method, body: method === "POST" ? "{}" : undefined }));
+      expect(response.status, `${method} ${path}`).toBe(404);
+    }
+
+    expect(container.start).not.toHaveBeenCalled();
+    expect(counts).toEqual({ health: 0, forwarded: 0 });
+  });
+
+  it("forwards the engine's own paths: POST /plan, GET /route/..., GET /health", async () => {
+    const counts = { health: 0, forwarded: 0 };
+    const { instance } = fakeContainer(countingPort(counts));
+
+    expect((await plan(instance)).status).toBe(200);
+    expect((await instance.fetch(new Request("https://planner/route/v1/driving/1,2;3,4?overview=false"))).status).toBe(200);
+    expect((await instance.fetch(new Request("https://planner/health"))).status).toBe(200);
+    expect(counts.forwarded).toBe(3);
   });
 });

@@ -72,14 +72,14 @@ day, the clean-up day and the times the console shows. An organization without a
 clean-up, because UTC can be a day ahead of where it works. The start point (name, address and pin) is stored per
 organization in its store for the route planner.
 
-The Plan page asks an external routing service through `core/planner.ts`: the `PLANNER` service binding first, else the
-address in the optional `PLANNER_URL` (for a local Docker engine):
+The Plan page asks an external routing service through `core/planner.ts`: the address in the optional `PLANNER_URL` (for a local Docker engine) when it is set,
+else the `PLANNER` service binding:
 `POST ${PLANNER_URL}/plan` with a VROOM body, and `GET ${PLANNER_URL}/route/v1/driving/{lng,lat;...}?overview=false`
 for OSRM drive times. A plan is a draft until published; `GET /api/v1/routes` (and `listRoutes` on the SDK and
 `CaravanRpc`) answers only for a published plan and carries ids, positions, times and the driver, so a draft never
 leaves the store, and the Deliveries screen reads each stop's driver the same way (`plannedDriversByStop`).
 
-The `PLANNER` binding reaches the `caravan-planner` Worker (`apps/planner`): it has no route, `workers_dev` or preview URL and forwards every request to the Durable Object `PlannerContainer` named `ontario`, which starts the OSRM and VROOM image (`enableInternet: false`), waits for `/health` on port 8080 (up to 100 s, else 503 `starting`) and forwards to it; the same image runs under `docker run` for `PLANNER_URL`.
+The `PLANNER` binding (added to `wrangler.jsonc` after the Worker is deployed, see the planner RUNBOOK) reaches the `caravan-planner` Worker (`apps/planner`): it has no route, `workers_dev` or preview URL and forwards every request to the Durable Object `PlannerContainer` named `ontario`, which starts the OSRM and VROOM image (`enableInternet: false`), waits for `/health` on port 8080 (up to 45 s, else 503 `starting`; once healthy it is not probed again until the container exits or a forward fails) and forwards `POST /plan`, `GET /route/...` and `GET /health` to it (any other path is 404 without starting the container); the same image runs under `docker run` for `PLANNER_URL`.
 
 A driver added by name has no login: the store keeps it under a `pen_` id with its name and note, and the Drivers
 screen lists it as "No login yet" until "Link to a person" moves it onto a signed-in driver's id.

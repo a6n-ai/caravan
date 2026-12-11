@@ -1,0 +1,113 @@
+{
+ "code": 0,
+ "summary": {
+  "cost": 1774,
+  "routes": 1,
+  "unassigned": 0,
+  "setup": 0,
+  "service": 900,
+  "duration": 1774,
+  "waiting_time": 0,
+  "priority": 0,
+  "distance": 12981,
+  "violations": [],
+  "computing_times": {
+   "loading": 27,
+   "solving": 2,
+   "routing": 3
+  }
+ },
+ "unassigned": [],
+ "routes": [
+  {
+   "vehicle": 0,
+   "cost": 1774,
+   "setup": 0,
+   "service": 900,
+   "duration": 1774,
+   "waiting_time": 0,
+   "priority": 0,
+   "distance": 12981,
+   "steps": [
+    {
+     "type": "start",
+     "location": [
+      -79.3832,
+      43.6532
+     ],
+     "setup": 0,
+     "service": 0,
+     "waiting_time": 0,
+     "arrival": 33626,
+     "duration": 0,
+     "violations": [],
+     "distance": 0
+    },
+    {
+     "type": "job",
+     "location": [
+      -79.42,
+      43.65
+     ],
+     "id": 1,
+     "setup": 0,
+     "service": 300,
+     "waiting_time": 0,
+     "job": 1,
+     "arrival": 34061,
+     "duration": 435,
+     "violations": [],
+     "distance": 3366
+    },
+    {
+     "type": "job",
+     "location": [
+      -79.3957,
+      43.6629
+     ],
+     "id": 0,
+     "setup": 0,
+     "service": 300,
+     "waiting_time": 0,
+     "job": 0,
+     "arrival": 34900,
+     "duration": 974,
+     "violations": [],
+     "distance": 7137
+    },
+    {
+     "type": "job",
+     "location": [
+      -79.35,
+      43.67
+     ],
+     "id": 2,
+     "setup": 0,
+     "service": 300,
+     "waiting_time": 0,
+     "job": 2,
+     "arrival": 36000,
+     "duration": 1774,
+     "violations": [],
+     "distance": 12981
+    },
+    {
+     "type": "end",
+     "location": [
+      -79.35,
+      43.67
+     ],
+     "setup": 0,
+     "service": 0,
+     "waiting_time": 0,
+     "arrival": 36300,
+     "duration": 1774,
+     "violations": [],
+     "distance": 12981
+    }
+   ],
+   "violations": [],
+   "geometry": "a`miGfmocNc@L}@T_@LQFe@LC@C?QF[Jm@PIBWHODUHSFa@Lw@VQDA?BV?Bx@hG\\hCBTDVRdBT`B\\lC@L@F?F@F?X@b@?@@Z?J?L@DJx@Jt@VrBLz@?H@D?D?F?DAH?HAF?D?F?H?D@F^tC??@F@F?B?B@B@HxAxLBPDTVvBD\\b@jDRfBBL@P^zCJn@Db@NhA@DDR?BBL@FBL?BBP@FPtAJn@Hn@X~BFd@ZdCPtANhAD^ThBBL@NR`B^vCBN?J?F?F?B?HAFAFADCL[`A_@dAIPM`@Wr@CJCJAFAH?F?F@HHt@@D?@BP@B?BBN?@?B@BHt@F`@X~BTlBVzBBL@LTjBXzBVxBThB@JDTBTHr@Ff@Jx@J~@XvBTtBDVJ`ABJ@LBLb@pDd@~D@LBN\\xCHn@TlBTlBBRBRR`B@LXxBC@IBeAX@JHl@^fD@L@BuA`@kAZoA\\cBf@cBd@IBIBs@R_AVqA^E@sA^sA^MDg@NYHMBA@A?KD}@VKBuBj@aHnBC@MDIBSFSDe@NqEnAQDCQUgBWwBUuBWkBAMCKKy@Iq@YwBWoBQyAAEAOCM?GAGGc@Iq@a@uDUeBAMAKGe@M_ASaBIo@Iq@CSCSSaBSaBCSAMIq@M_AUsBYwBCWOkAAKCOAMCKIw@Ig@WwBY{BUcBCQ?C?CCQS}AY_CAEY}BWwBAMUqBSmBAKCOUqBUoBg@qDAKCSYiCMaAAKKy@AMAGCOCOAGAOCOAGAKAMIg@Iu@Y}BGg@MaACOAMU_BIq@CWEOCMGMMUQWIOQ]ISAIAGGe@Im@e@sDe@oDIs@CQNETGl@Sj@QDAf@Qf@ODJ@B@BDDPHDF@BBJ\\`CDGd@MM_AL~@e@LEF]aCCKACEGQIEEACACEKg@Ng@PE@k@Pm@RUFODWoBOmAUcBEk@AUNCLCPEXIzAc@z@UDAxBs@`AYr@SZMHEJI~@o@d@[HE~Ao@`@SLKX_@DEJORc@L[Jc@J[DOFKFIDIHIFEbAYZKPE@AB?NGfBm@hBm@tAc@FCtBq@PGIq@EYK}@YwBGc@SmBAKKq@MmAE[Iq@EWCQWyB]gCEU?C?AEW_@mCAMWsBM_AAOOeAOmAEYCWWiBE[_AcHe@uDM{@CS?CAACSKy@McA_@qCWuBEUMeAEYCWM{@YuBEYo@yECSs@oFAGAMAKCI[kCa@oCQwAGe@CQG_@CSCMKy@OcAS_BCOAWAGAi@@WFa@L}@BY@c@?GCQ?C?CAO?AAEAMc@}CQqAaAqHCMCMa@yCSaBOgAa@yCCMAMWiBWqBQmAIc@UoAAGEOAKCGqByK{AkIAIG[G]Kg@SiAKc@WwAKi@Ga@Oy@Mo@CKAIAI?I?C?G@K?C?E?C?E?E?A?CAEMcAk@kEm@oE[_Cc@eDCMu@yFIq@oA{IESA?KDu@TKDy@VQFgA\\}@XIBIBcAXq@ROHK@M@MDsBn@OBIHGD_@H{Bn@E@IBBPfCnRDZ??"
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+cliArgs:
+  geometry: true # VROOM only reports a route's distance when it fetches geometry (-g)
+  planmode: false
+  threads: 4
+  explore: 5
+  limit: '5mb'
+  logdir: '/..'
+  logsize: '100M'
+  maxlocations: 1000
+  maxvehicles: 200
+  override: true
+  path: ''
+  port: 3000
+  router: 'osrm'
+  timeout: 300000
+  baseurl: '/'
+routingServers:
+  osrm:
+    car:
+      host: '127.0.0.1'
+      port: '5000'

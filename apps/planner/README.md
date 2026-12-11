@@ -10,14 +10,15 @@ OSRM (road routing) and VROOM (route planning) in one image behind one port, 808
 | `GET /health` | both | `200 ok` once both answer, `503 not ready` before |
 | anything else | | `404` |
 
-A body over 5 MB gets `413`. `front.mjs` logs the method, the path without its query and the status,
-never a body. The engine sees coordinates, shift and service times and windows only.
+A body over 5 MB gets `413`. `front.mjs` logs the method, the status and the path with the part after
+`/route/v1/driving/` replaced by `-` (an unknown path is logged as `(other)`), never a body or a query.
+The engine sees coordinates, shift and service times and windows only.
 
 ## Versions
 
 | Part | Version | Source |
 | --- | --- | --- |
-| OSRM | v26.11.0 | official image `ghcr.io/project-osrm/osrm-backend:v26.11.0-debian` (multi-arch amd64 and arm64, Debian trixie), runtime base |
+| OSRM | v26.11.0 | official image `ghcr.io/project-osrm/osrm-backend:v26.11.0-debian`, pinned in the Dockerfile by its multi-arch index digest `sha256:e1929ae2...` (amd64 and arm64, Debian trixie), runtime base |
 | VROOM | v1.15.0 | built from source in a trixie stage (job steps use `id`) |
 | vroom-express | v0.12.0 | cloned, `npm install --omit=dev` |
 | osmium-tool | Debian trixie package | clips the extract |
@@ -78,7 +79,7 @@ nothing else running, or give the VM more memory.
 - Cold build with the host-downloaded pbf: about 6 minutes (VROOM compile 3.5 min in parallel with the clip, 51 s, and the OSRM data, 106 s); a rebuild after editing `front.mjs` or the config: 25 s. The host download of the 972 MB extract took about 7 minutes.
 - Extract after the clip: 28.5 million nodes, 3.8 million ways. Baked OSRM data (MLD): 709 MB in `/data`.
 - Image: 498 MB as Docker reports it (`docker image inspect`: 497,513,609 bytes), `linux/arm64`.
-- Idle container memory after start: about 520 MiB (the OSRM data is memory mapped; a 1 GiB `basic` instance is tight but fits, measure under a 150-stop day in the next task).
+- Container memory (`docker stats`, `--memory 1g`): about 520 MiB idle, 658 MiB peak while planning 150 stops, 700 MiB while a 400-stop request ran. The 709 MB of OSRM data is read from disk into the page cache and `osrm-routed` maps it, so most of the idle figure is data pages that the container's limit counts while they are resident. The 1 GiB `basic` instance fits with about 300 MiB to spare.
 - `linux/amd64` (what Cloudflare runs): `docker buildx build --platform linux/amd64` starts on this machine (the stages run under emulation) but the one attempt failed at the clip step with `ResourceExhausted: cannot allocate memory` in the 4 GiB VM, so no amd64 image was built or run here. The Dockerfile has no architecture-specific parts; build it on an amd64 host or a bigger VM before the first cloud push.
 
 ## Run and cold start
@@ -91,11 +92,37 @@ curl localhost:8080/health
 Container start to `/health` 200: 0.75 s and 1.76 s in the two runs here (OSRM loads the data from the
 warm page cache; expect longer on a cold disk or a small CPU share).
 
+## Plan times
+
+The synthetic day of `apps/caravan/scripts/synthetic-day.ts` (stops over the Greater Toronto Area, 4 drivers 09:00 to 17:00, `maxStops` 60, 5 minute services, ten with a window), `POST /plan` through the front, image `linux/arm64`, 2 CPU Docker VM:
+
+| Container | 150 stops, 4 drivers | 400 stops, 7 drivers |
+| --- | --- | --- |
+| no limit (2 CPUs) | 5.9 s | not run |
+| `docker run --cpus 0.25 --memory 1g` (the `basic` instance shape) | **64 s** (200) | **502 after 122 s**: the front's 120 s upstream limit was reached, VROOM had not answered |
+
+Under 0.25 vCPU the same runs with a lighter search (`explore`, VROOM's `-x`, 0 to 5, set in `vroom-config.yml`; measured by mounting a changed config):
+
+| `explore` | 150 stops | route cost vs 5 | 400 stops |
+| --- | --- | --- | --- |
+| 5 (the image's setting) | 64 s | 43,246 | 502 after 122 s |
+| 2 | 25.6 s | +1.0 % | 502 after 122 s |
+| 0 | 11.7 s | +2.2 % | 54 s (200, 8 of 400 unassigned) |
+
+Cold start under `--cpus 0.25`: 8 s to `/health` 200. A 150-stop day on the `basic` instance takes about a minute at the default search, which is under the 120 s the adapter allows through the service binding (`COLD_START_MS`) but over the 60 s it allows a direct `PLANNER_URL`. A 400-stop day does not finish on that instance at `explore` 2 or 5: choose a larger instance type, a lower `explore`, or a smaller `MAX_PLAN_STOPS`.
+
 ## Behaviour worth knowing
 
 - **Distance.** vroom-express reports a route's `distance` only when VROOM is run with `-g`. Without it the field is absent (the first real answer had none; the adapter would have read 0). `vroom-config.yml` sets `geometry: true` server side, so callers send no `options`. The cost: every route carries an encoded `geometry` string and each step a `distance`. Real answer: 12,981 m for the three-job fixture.
-- **Points off the map.** OSRM snaps any coordinate to the nearest road in its data, however far (`0,0` came back `Ok`, duration 0, snapped 9,400 km away to the edge of the clip). `front.mjs` closes that: `GET /route` gets `radiuses` of `SNAP_METRES` on every coordinate (OSRM answers `400 NoSegment`), and `POST /plan` checks each vehicle start and end and each job location with OSRM `/nearest` and answers `400 {"code":2,"error":"A location is outside the map"}` for the whole request when one is further than `SNAP_METRES` from a road. A request that already carries its own `radiuses` is left alone.
-- vroom-express writes each request body to a temp file under `VROOM_LOG` (`/tmp`) and deletes it after the answer; its access log holds method, URL and status only.
+- **Table and route size.** `osrm-routed` runs with `--max-table-size 1000 --max-viaroute-size 1000` (its default is 100, so any day over about 98 locations failed with 500 `Too many table coordinates`). vroom-express allows 1000 locations and 200 vehicles; the adapter caps a plan at 400 stops. A 150-stop day is in the live test.
+- **Points off the map.** OSRM snaps any coordinate to the nearest road in its data, however far (`0,0` came back `Ok`, duration 0, snapped 9,400 km away to the edge of the clip). `front.mjs` closes that, with `SNAP_METRES` (default 1000) as the limit:
+  - `GET /route`: every coordinate gets a `radiuses` bound (a caller's own `radiuses` is dropped), so a far point answers `400 NoSegment`. The path is decoded first and a `.json` suffix removed before the check, and only a plain `lng,lat;lng,lat` list is forwarded (anything else is `400 bad route request`), so what was checked is what OSRM receives.
+  - `POST /plan`: each job location is checked with OSRM `/nearest`. A job outside the map is taken out of the request and listed in the answer's `unassigned` as `{ "id": n }`; the other jobs keep their ids (they need not be contiguous), and `summary.unassigned` is updated. When no job is left the answer is `code 0`, `routes: []`, every job unassigned (VROOM itself refuses a request with no task, `400 No task defined.`). A vehicle start or end outside the map, or a shipment outside the map, refuses the whole request: `400 {"code":2,"error":"A location is outside the map"}`. The recorded answers are in `fixtures/`.
+  - VROOM itself snaps with a 35 km radius when it asks OSRM, so the check above is what keeps a stop between 1 and 35 km from a road out of a plan.
+- **Logging and privacy.** Nothing logs a coordinate. `osrm-routed` runs with `-l WARNING` (its INFO level logs every request path with its coordinates). `entrypoint.sh` also passes the output of `osrm-routed` and vroom-express through a filter that replaces every decimal number with `#`, in case an error text repeats a point. `front.mjs` logs `GET /route/v1/driving/- 200`. Checked with `docker logs` after route, plan, far-pin and bad-body requests: only method, path and status. **Known exposure:** vroom-express writes each request body (coordinates, service times, windows) to a temp file under `/tmp` while VROOM runs and unlinks it when the answer is sent; a crash can leave one behind. The container is private (no public address) and its filesystem is gone with the instance, so this is accepted; vroom-express offers no way to pass the body to VROOM without the file.
+- **User and files.** The container runs as `planner` (uid 10001), not root. `/tmp` stays writable (vroom-express's request files and access log); the baked data in `/data` belongs to `planner` because `osrm-routed` fails to start (`File ... mapping failed: Permission denied`) when it cannot open it for writing.
+- **VROOM settings.** `threads: 1` (the `basic` instance has a quarter of a vCPU, more threads only time-slice) and `override: false` (a caller's `options` is ignored; the adapter sends none). `explore` is VROOM's default 5, the most thorough search, see the plan times below.
+- vroom-express writes each request body to a temp file under `VROOM_LOG` (`/tmp`); its access log holds method, URL and status only.
 - Process supervision: `entrypoint.sh` runs the three processes and exits non-zero when any dies, so the platform restarts the container.
 
 ## Fixtures
@@ -108,7 +135,21 @@ blanked in `route-answer.json`):
 | `route-request.txt`, `route-answer.json` | two points in downtown Toronto, one leg, 376.9 s, 2,507.6 m |
 | `plan-request.json`, `plan-answer.json` | one vehicle, three jobs (one with a window), `unassigned: []`, steps carry `id`, route `distance` 12,981 |
 | `route-far-request.txt`, `route-far-answer.json` | `0,0` to `0.01,0.01`: HTTP 400 `NoSegment` |
-| `plan-far-request.json`, `plan-far-answer.json` | a job at `0,0`: HTTP 400 `A location is outside the map` |
+| `plan-far-request.json`, `plan-far-answer.json` | the same three jobs with job 1 at `0,0`: HTTP 200, jobs 0 and 2 routed, `unassigned: [{ "id": 1 }]` |
+| `plan-far-vehicle-request.json`, `plan-far-vehicle-answer.json` | the vehicle starts at `0,0`: HTTP 400 `A location is outside the map` |
+| `plan-all-far-request.json`, `plan-all-far-answer.json` | every job at `0,0`: HTTP 200, `routes: []`, all three unassigned |
+
+## Before the first cloud push (linux/amd64)
+
+Cloudflare runs `linux/amd64`; every check above was on `linux/arm64`. Do these, on an amd64 host or a VM with more than 4 GiB (the emulated build ran out of memory at the `osmium` step in the 4 GiB Kiri VM):
+
+- [ ] Build the image on amd64 (`docker build --platform linux/amd64 ...`, with the host-downloaded contexts if a proxy intercepts TLS).
+- [ ] VROOM's build flags: `src/makefile` of v1.15.0 uses `-O3 -std=c++20 -DNDEBUG ...` and no `-march=native` (read in this round), and the Dockerfile passes no `CXXFLAGS`, so the binary is a generic target for the machine type. If a later VROOM release or an added flag brings in `-march=native`, replace it with a generic target (`-march=x86-64-v2`) so the binary runs on any amd64 instance.
+- [ ] `libssl3t64` and `libglpk40` install on trixie amd64 (the `apt-get install` step of the runtime stage succeeds and `ldd /usr/local/bin/vroom` shows no `not found`).
+- [ ] `docker run --rm caravan-planner:amd64 vroom --help` exits 0, and one `POST /plan` (`fixtures/plan-request.json`) answers `plan-answer.json`'s routes.
+- [ ] Measure memory (`docker stats`) idle and during a 150-stop plan with `--memory 1g`; compare with the arm64 figures above (520 and 658 MiB).
+- [ ] Plan times with `docker run --cpus 0.25 --memory 1g` for the 150-stop and 400-stop days; record them here (arm64 figures above), and decide `explore` and the instance type from them.
+- [ ] The OSRM base image is already pinned by digest in the `Dockerfile` (`OSRM_IMAGE`). To move to a newer release, look the digest up with `docker buildx imagetools inspect ghcr.io/project-osrm/osrm-backend:<tag>` (the `Digest:` line is the multi-arch index) and put `<tag>@sha256:<digest>` in the `ARG`.
 
 ## Cloud runbook (owner approval needed; nothing here was run)
 

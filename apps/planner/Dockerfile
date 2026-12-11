@@ -1,7 +1,7 @@
 # The planner engine: OSRM (routing) and VROOM (route planning) behind one port.
 # Every stage is Debian trixie on the architecture being built, so the OSRM data is made by
 # the same osrm binaries that serve it and nothing is copied across architectures or distros.
-ARG OSRM_IMAGE=ghcr.io/project-osrm/osrm-backend:v26.11.0-debian
+ARG OSRM_IMAGE=ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
 
 # Behind a TLS-intercepting proxy this download fails on the certificate: download the file on the
 # host instead and pass its directory (holding source.osm.pbf) with --build-context osmsource=<dir>.
@@ -42,12 +42,16 @@ RUN osrm-extract -p /opt/${OSRM_PROFILE}.lua /data/region.osm.pbf \
  && rm /data/region.osm.pbf
 
 FROM ${OSRM_IMAGE}
-RUN apt-get update && apt-get install -y --no-install-recommends nodejs libssl3t64 libglpk40 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends nodejs libssl3t64 libglpk40 && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --uid 10001 --no-create-home planner
 COPY --from=vroom /vroom/bin/vroom /usr/local/bin/vroom
 COPY --from=vroomexpress /vroom-express /vroom-express
 COPY vroom-config.yml /vroom-express/config.yml
-COPY --from=data /data /data
+# osrm-routed opens its index files read-write, so the data belongs to the user that runs it.
+COPY --from=data --chown=planner /data /data
 COPY front.mjs entrypoint.sh /app/
+# Nothing here needs root; the only other writable place is /tmp (vroom-express's request files and access log).
+USER planner
 ENV VROOM_LOG=/tmp
 EXPOSE 8080
 ENTRYPOINT ["/app/entrypoint.sh"]

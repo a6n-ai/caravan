@@ -5,7 +5,7 @@ export type PlannedStop = { externalId: string; arrival: number; legMinutes: num
 export type PlannedRoute = { driverId: string; stops: PlannedStop[]; driveMinutes: number; distanceMetres: number };
 export type PlanOutput = { routes: PlannedRoute[]; unassigned: { externalId: string; reason: string }[]; engine: string };
 
-export const MAX_PLAN_STOPS = 200;
+export const MAX_PLAN_STOPS = 400;
 export const UNPLACED = "Could not fit within the drivers' shifts and limits";
 export const WINDOW_UNMET = "Its time window cannot be met";
 

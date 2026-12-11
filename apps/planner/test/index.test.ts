@@ -61,7 +61,7 @@ function fakeContainer(port: Port, running = false, monitor: () => Promise<void>
 }
 
 describe("PlannerContainer", () => {
-  it("starts once with the image, a basic instance and no internet, waits for /health, then forwards to 8080", async () => {
+  it("starts once with the image, a standard-2 instance and no internet, waits for /health, then forwards to 8080", async () => {
     let healthCalls = 0;
     const seen: Request[] = [];
     const port: Port = {
@@ -81,7 +81,7 @@ describe("PlannerContainer", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("planned");
     expect(container.start).toHaveBeenCalledTimes(1);
-    expect(container.start).toHaveBeenCalledWith({ image: "registry/planner@sha256:abc", instance: "basic", enableInternet: false });
+    expect(container.start).toHaveBeenCalledWith({ image: "registry/planner@sha256:abc", instance: "standard-2", enableInternet: false });
     expect(container.setInactivityTimeout).toHaveBeenCalledWith(600_000);
     expect(container.getTcpPort).toHaveBeenCalledWith(8080);
     expect(healthCalls).toBe(3);

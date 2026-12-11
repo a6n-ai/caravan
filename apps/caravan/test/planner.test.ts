@@ -119,7 +119,7 @@ describe("httpPlanner.plan", () => {
     const f = fake(answer);
     const err = await httpPlanner("http://p", f.fetcher).plan(input(MAX_PLAN_STOPS + 1)).catch((e) => e);
     expect(err).not.toBeInstanceOf(PlannerUnavailable);
-    expect(err.message).toBe("Plan at most 200 deliveries at once");
+    expect(err.message).toBe("Plan at most 400 deliveries at once");
     expect(f.calls).toHaveLength(0);
   });
 

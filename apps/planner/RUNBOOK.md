@@ -15,8 +15,8 @@ is the first time any of these run.
 - The `@cloudflare/containers` package is deprecated; the code uses the Durable Object Container API (`ctx.container`).
 - The `default` scheduling policy is deprecated and cannot be changed after the application exists, so this uses
   `durable_object` (public beta). Under it Wrangler rejects `image`, `instance_type` and `max_instances` in the
-  `containers` entry. So: the image is `images.base` (built from `./Dockerfile`), the size is `instance: "basic"` in
-  `start()` (1/4 vCPU, 1 GiB, 4 GB disk; the engine needs 1 GiB), and `max_instances: 2` has no equivalent. The
+  `containers` entry. So: the image is `images.base` (built from `./Dockerfile`), the size is `instance: "standard-2"` in
+  `start()` (1 vCPU, 6 GiB, 12 GB disk; the owner's decision of 2026-12-11, accepted by `ctx.container.start` per the Durable Object Container API page), and `max_instances: 2` has no equivalent. The
   stand-in is that the Worker always addresses one named instance (`ontario`, var `PLANNER_REGION`), so at most one
   container runs per region.
 - The class is registered with the `exports` map (`type: "durable-object"`, `storage: "sqlite"`). There is no
@@ -24,7 +24,7 @@ is the first time any of these run.
 - `wrangler deploy --dry-run` still builds the image (it only skips the push) and stops with an error without Docker.
   The dry-run here used a copy of the config without `containers`.
 - Fallback if Cloudflare refuses the `durable_object` policy at deploy: use the plan's original shape (`image:
-  "./Dockerfile"`, `instance_type: "basic"`, `max_instances: 2`, `scheduling_policy` omitted) and call
+  "./Dockerfile"`, `instance_type: "standard-2"`, `max_instances: 2`, `scheduling_policy` omitted) and call
   `container.start({ enableInternet: false })` with no `image` or `instance`. That policy is deprecated and permanent
   once created, so prefer fixing the first shape.
 
@@ -34,7 +34,7 @@ Cloudflare runs `linux/amd64`. This Mac is aarch64 and the emulated build ran ou
 builds for amd64 by default, so a deploy from this Mac would fail the same way. Use an amd64 Linux host (or a VM with
 more than 4 GiB) with Docker. Follow the checklist "Before the first cloud push (linux/amd64)" in
 [`README.md`](./README.md) (build, `ldd`/`vroom --help`, one `POST /plan`, memory, plan times with
-`--cpus 0.25 --memory 1g`). Do not go on until it passes.
+`--cpus 1 --memory 4g`). Do not go on until it passes. The timings in the README are arm64 on 1 vCPU and 4 GiB (the Kiri VM cannot give the 6 GiB of `standard-2`); the first real check is on amd64 with the owner's day.
 
 Cost: host time only. Undo: `docker rmi`.
 
@@ -72,10 +72,11 @@ pnpm --filter caravan-planner exec wrangler containers images list
 ```
 
 Cost: the image is stored in Cloudflare's registry (about 0.5 GB of the 50 GB per account). A container is billed only
-while it runs: for `basic`, memory $0.0000025 per GiB-second, disk $0.00000007 per GB-second, CPU $0.00002 per
+while it runs: for `standard-2` (1 vCPU, 6 GiB, 12 GB), memory $0.0000025 per GiB-second, disk $0.00000007 per GB-second, CPU $0.00002 per
 vCPU-second of active use, with 25 GiB-hours, 375 vCPU-minutes and 200 GB-hours included each month on Workers Paid. A
-planning session (8 s start, about 64 s of planning, 10 minutes idle before the container sleeps) is about 0.2 cents,
-and roughly 130 sessions a month fit in the included memory. A sleeping container costs nothing. Workers and Durable
+planning session (a few seconds to start, 3 to 22 s of planning, 10 minutes idle before the container sleeps) holds 6 GiB for
+about 10 minutes, so about 23 sessions a month fit in the included memory and each one after that is about 1 cent. At five plans a
+day that is about $1.50 a month on top of the Workers Paid plan the account already has. A sleeping container costs nothing. Workers and Durable
 Object requests are billed at their normal, tiny rates.
 
 Undo: section "Delete everything" below.
@@ -96,14 +97,14 @@ applies after the 10-minute idle (or delete the instance).
 
 There is no public address to curl, by design. Use the Plan page: leave the container idle for at least 12 minutes
 (the Durable Object keeps it 10 minutes after the last request), then plan a small day and time it from the click to
-the result; the container logs in the dashboard (Workers & Pages, Containers) show when it started. Expect about 8 s
-to a healthy engine at 1/4 vCPU plus the planning time (64 s for 150 stops at the default search in the README
-measurements). Set `COLD_START_MS` in `apps/caravan/src/core/planner.ts` (now 120 000) to the slowest cold run you saw
+the result; the container logs in the dashboard (Workers & Pages, Containers) show when it started. Expect a few seconds
+to a healthy engine on `standard-2` (1 s or so on the arm64 test machine, 8 s on the old quarter-vCPU size) plus the
+planning time (3 s for 150 stops and 22 s for 400 in the README measurements, arm64 on 1 vCPU and 4 GiB; the amd64 numbers
+may differ). Set `COLD_START_MS` in `apps/caravan/src/core/planner.ts` (now 120 000) to the slowest cold run you saw
 plus about 30 s, and redeploy Caravan. The Worker waits at most 45 s for `/health`; past that it answers 503
 `{"error":"starting"}` without forwarding, which Caravan shows as "not available, try again". A cold start of 45 s
 plus a long plan can pass the 120 s the adapter waits, with the same clean message and the stored plan untouched; a
-retry once the container is warm succeeds. A day of 400 stops does not finish on `basic` (README, "Plan times"):
-decide `explore` or a bigger size before the owner's day below.
+retry once the container is warm succeeds. The plan cap is 400 stops (22 s measured on arm64, README "Plan times"); confirm it on amd64 with the owner's day below.
 
 ## 5. The owner's real day (needs your yes: the planning run)
 

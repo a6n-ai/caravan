@@ -1,4 +1,4 @@
-// A deterministic day for checking a planner engine: about 150 stops over the Greater Toronto Area, 4 drivers.
+// A deterministic day for checking a planner engine: about 150 stops over the Greater Toronto Area, 4 drivers (a driver per 60 stops past 240).
 // Print it with `node scripts/synthetic-day.ts [stops]`; the live planner test imports `syntheticDay`.
 import type { PlanInput } from "../src/shared/plan.ts";
 
@@ -21,7 +21,7 @@ export function syntheticDay(stopCount = 150, seed = 7): PlanInput {
   const between = (lo: number, hi: number) => lo + next() * (hi - lo);
   return {
     start: DEPOT,
-    vehicles: ["d1", "d2", "d3", "d4"].map((driverId) => ({ driverId, shiftStart: 9 * 60, shiftEnd: 17 * 60, maxStops: 60 })),
+    vehicles: Array.from({ length: Math.max(4, Math.ceil(stopCount / 60)) }, (_, i) => `d${i + 1}`).map((driverId) => ({ driverId, shiftStart: 9 * 60, shiftEnd: 17 * 60, maxStops: 60 })),
     stops: Array.from({ length: stopCount }, (_, i) => ({
       externalId: `s${i}`,
       lat: Number(between(43.68, 43.86).toFixed(5)),

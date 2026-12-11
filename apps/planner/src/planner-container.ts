@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 
 const PORT = 8080;
 const INACTIVITY_MS = 10 * 60_000;
-// The measured cold start is about 8 s at a quarter vCPU.
+// A ceiling, not the expected time: the engine was healthy in 1 to 2 s on 1 vCPU (arm64 test) and in 8 s at a quarter vCPU.
 const READY_WITHIN_MS = 45_000;
 const PROBE_EVERY_MS = 1000;
 
@@ -57,7 +57,7 @@ export class PlannerContainer extends DurableObject {
   // start() returns before the engine listens: poll /health, but never hold a request longer than READY_WITHIN_MS.
   private async startAndWait(container: Container): Promise<boolean> {
     if (!container.running) {
-      container.start({ image: container.images.base, instance: "basic", enableInternet: false });
+      container.start({ image: container.images.base, instance: "standard-2", enableInternet: false });
       this.watch(container);
     }
     await container.setInactivityTimeout(INACTIVITY_MS);

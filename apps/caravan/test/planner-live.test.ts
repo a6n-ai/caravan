@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { httpPlanner, PlannerRejected } from "../src/core/planner";
-import { evenCap, UNPLACED, type PlanInput, type PlanOutput } from "../src/shared/plan";
+import { evenCap, MAX_PLAN_STOPS, UNPLACED, type PlanInput, type PlanOutput } from "../src/shared/plan";
 import { DEPOT, syntheticDay } from "../scripts/synthetic-day";
 
 // Runs only against a real engine: docker run --rm -d -p 8080:8080 caravan-planner:local
@@ -51,6 +51,15 @@ describe.skipIf(!url)("httpPlanner against the real engine", () => {
     checkDay(input, out);
     // The day is built to fit; a mass of unassigned stops would mean the engine or the mapping is wrong.
     expect(out.unassigned.length).toBeLessThan(15);
+  }, DAY_SECONDS);
+
+  it("plans a day at MAX_PLAN_STOPS well inside the adapter's 60 s", async () => {
+    const input = syntheticDay(MAX_PLAN_STOPS);
+    const t0 = Date.now();
+    const out = await httpPlanner(url!, undefined, 60_000).plan(input);
+    console.log(`live: ${MAX_PLAN_STOPS} stops planned in ${Date.now() - t0} ms, ${out.unassigned.length} not placed`);
+    checkDay(input, out);
+    expect(out.unassigned.length).toBeLessThan(MAX_PLAN_STOPS / 10);
   }, DAY_SECONDS);
 
   it("keeps every route at or under evenCap when the cap is applied", async () => {

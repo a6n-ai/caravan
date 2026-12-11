@@ -46,7 +46,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends nodejs libssl3t
  && useradd --system --uid 10001 --no-create-home planner
 COPY --from=vroom /vroom/bin/vroom /usr/local/bin/vroom
 # vroom-express runs `<path>vroom`. VROOM's -l ends the solve (loading included) after that many seconds and answers with the best plan so far,
-# so one slow plan cannot keep a quarter vCPU busy long after the front gave up on it.
+# so one slow plan cannot keep the CPU busy long after the front gave up on it.
 RUN mkdir -p /app/bin && printf '#!/bin/sh\nexec /usr/local/bin/vroom -l 60 "$@"\n' > /app/bin/vroom && chmod 755 /app/bin/vroom
 COPY --from=vroomexpress /vroom-express /vroom-express
 COPY vroom-config.yml /vroom-express/config.yml

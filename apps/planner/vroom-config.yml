@@ -1,8 +1,8 @@
 cliArgs:
   geometry: true # VROOM only reports a route's distance when it fetches geometry (-g)
   planmode: false
-  threads: 1 # the basic instance has a quarter of a vCPU: more threads only time-slice
-  explore: 2 # measured: +1% drive time for 2.5x faster plans on a quarter vCPU, see README
+  threads: 1 # the VROOM search is single-threaded: more threads only time-slice on 1 vCPU
+  explore: 2 # measured on 1 vCPU: 400 stops in 22 s, not 55 s at VROOM's default of 5; drive time +1% at 150 stops, none at 400 (README)
   limit: '5mb'
   logdir: '/..'
   logsize: '100M'

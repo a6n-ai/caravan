@@ -139,6 +139,13 @@ describe("regions", () => {
     expect((await get("tiles/1/1/0")).status).toBe(404);
   });
 
+  it("answers 502, not a cacheable 404, when the bucket is bound but holds no region file", async () => {
+    setBucket(bucketOf({}));
+    const res = await get("tiles/0/0/0");
+    expect(res.status).toBe(502);
+    expect(res.headers.get("cache-control") ?? "").not.toContain("max-age");
+  });
+
   it("uses a file added to the bucket later", async () => {
     const files: Record<string, Uint8Array> = {};
     setBucket(bucketOf(files));

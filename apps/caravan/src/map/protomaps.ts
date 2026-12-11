@@ -47,6 +47,7 @@ async function regions(bucket: Bucket): Promise<PMTiles[]> {
     listed.set(bucket, seen);
   }
   const files = opened.get(bucket) ?? new Map<string, PMTiles>();
+  for (const key of files.keys()) if (!seen.keys.includes(key)) files.delete(key);
   opened.set(bucket, files);
   return seen.keys.map((key) => {
     // ResolvedValueCache, never the default SharedPromiseCache: on Workers a promise started by one
@@ -63,11 +64,14 @@ export async function tile(z: number, x: number, y: number): Promise<ArrayBuffer
   if (!bucket) return null;
   const box = tileBox(z, x, y);
   let failure: unknown;
-  for (const file of await regions(bucket)) {
+  const files = await regions(bucket);
+  // Nothing to read is an error, not "no tile": a 404 is remembered by browsers, and a file about to be uploaded must not be.
+  if (!files.length) throw new Error("map bucket holds no .pmtiles file");
+  for (const file of files) {
     // One unreadable file must not hide the others, but if nothing else has the tile this is an error, not "no tile".
     try {
       const header = await file.getHeader();
-      if (z > header.maxZoom || !overlaps(box, header)) continue;
+      if (z < header.minZoom || z > header.maxZoom || !overlaps(box, header)) continue;
       const found = await file.getZxy(z, x, y);
       if (found) return found.data;
     } catch (e) {

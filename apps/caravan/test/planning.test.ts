@@ -72,6 +72,28 @@ const disjoint = (page: Awaited<ReturnType<typeof readPlanPage>>) => {
 };
 const message = async (promise: Promise<unknown>) => (await promise.then(() => null, (e: Error) => e));
 
+describe("editing while someone else plans", () => {
+  it("refuses a slow move when the day was planned again meanwhile, and keeps the new plan", async () => {
+    const s = await setup("pl-race");
+    await s.put(sent("a", { point: AT(1) }), sent("b", { point: AT(2) }), sent("c", { point: AT(3) }));
+    await planDay(env, s.owner.p, input(s.drivers), fakePlanner().planner);
+    const replan = fakePlanner();
+    const slow = fakePlanner({
+      async legs(_start, stops) {
+        // Another dispatcher plans the day again while this move waits for the engine.
+        await planDay(env, s.owner.p, input([s.drivers[0]!]), replan.planner);
+        return stops.map(() => 7);
+      },
+    });
+    const error = await message(moveStop(env, s.owner.p, { date: DATE, externalId: "a", toDriverId: s.drivers[1]!, position: 0 }, slow.planner));
+    expect(error?.message).toBe("The plan changed while you were working, reload and try again");
+    const page = await readPlanPage(env, s.owner.p, DATE);
+    expect(page.plan!.routes.map((r) => r.driver.driverId)).toEqual([s.drivers[0]]);
+    expect(idsOn(page).sort()).toEqual(["a", "b", "c"]);
+    disjoint(page);
+  });
+});
+
 describe("planning a day", () => {
   it("stores a draft and shows its routes with live names", async () => {
     const s = await setup("pl-happy");

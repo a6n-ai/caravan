@@ -28,6 +28,7 @@ const { driver, delivery, addressPoint, deliverySchemaVersion, routePlan, route,
 
 const MAX_APP_KEYS = 100;
 
+type HeldPlan = { plan: StoredPlan; pinKeys: Record<string, string>; plannedAt: number; publishedAt: number | null };
 type FieldsInForce = { version: number; settings: FieldSettings; json: object };
 type WriteContext = { by: Actor; source: Source; version: number; settings: FieldSettings };
 
@@ -492,8 +493,12 @@ export class OrgDO extends DurableObject<Env> {
     await scheduleCleanup(this.ctx.storage, Date.now());
   }
 
-  async readPlan(organizationId: string, date: string): Promise<{ plan: StoredPlan; pinKeys: Record<string, string>; plannedAt: number; publishedAt: number | null } | null> {
+  async readPlan(organizationId: string, date: string): Promise<HeldPlan | null> {
     this.bind(organizationId);
+    return this.loadPlan(date);
+  }
+
+  private loadPlan(date: string): HeldPlan | null {
     const head = this.db.select().from(routePlan).where(eq(routePlan.date, date)).get();
     if (!head) return null;
     const stops = this.db.select().from(routeStop).where(eq(routeStop.planDate, date)).orderBy(routeStop.position).all();
@@ -520,12 +525,18 @@ export class OrgDO extends DurableObject<Env> {
     };
   }
 
-  /** Keeps the day's status and pins, adding the pin of a stop placed since: only what is on the routes changes. */
-  async saveEdit(organizationId: string, date: string, plan: StoredPlan, by: Actor, addedPins: Record<string, string> = {}): Promise<"saved" | "no plan"> {
+  /**
+   * Keeps the day's status and pins, adding the pin of a stop placed since: only what is on the routes changes.
+   * `expected` is the plan the edit was built from: if the day has been planned, edited or published since, nothing is
+   * written, so a slow edit cannot undo someone else's re-plan.
+   */
+  async saveEdit(organizationId: string, date: string, plan: StoredPlan, by: Actor, expected: { plan: StoredPlan; plannedAt: number }, addedPins: Record<string, string> = {}): Promise<"saved" | "no plan" | "changed"> {
     this.bind(organizationId);
-    return this.ctx.storage.transactionSync((): "saved" | "no plan" => {
+    return this.ctx.storage.transactionSync((): "saved" | "no plan" | "changed" => {
       const held = this.db.select({ pinKeys: routePlan.pinKeys }).from(routePlan).where(eq(routePlan.date, date)).get();
       if (!held) return "no plan";
+      const now = this.loadPlan(date)!;
+      if (now.plannedAt !== expected.plannedAt || JSON.stringify(now.plan) !== JSON.stringify(expected.plan)) return "changed";
       if (Object.keys(addedPins).length) this.db.update(routePlan).set({ pinKeys: { ...held.pinKeys, ...addedPins } }).where(eq(routePlan.date, date)).run();
       this.writeRoutes(date, plan);
       record(this.db, by, "route_edited");

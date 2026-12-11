@@ -24,6 +24,10 @@ const route = (driverId: string, ids: string[]) => ({
   stops: ids.map((id, i) => stop(id, 560 + i * 10)),
 });
 const plan = (routes: StoredPlan["routes"], unassigned: StoredPlan["unassigned"] = [], status: StoredPlan["status"] = "draft"): StoredPlan => ({ date: DATE, status, routes, unassigned, engine: "test" });
+const expectedOf = async (s: ReturnType<typeof store>) => {
+  const held = (await s.stub.readPlan(s.org, DATE))!;
+  return { plan: held.plan, plannedAt: held.plannedAt };
+};
 const pins = { s1: "43,-79", s2: "43,-78" };
 
 describe("a day's route plan in the store", () => {
@@ -74,11 +78,11 @@ describe("a day's route plan in the store", () => {
 
   it("saves an edit without touching the status or the pins, and refuses an unknown day", async () => {
     const s = store("plan_edit");
-    expect(await s.stub.saveEdit(s.org, DATE, plan([]), BY)).toBe("no plan");
+    expect(await s.stub.saveEdit(s.org, DATE, plan([]), BY, { plan: plan([]), plannedAt: 0 })).toBe("no plan");
     await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1", "s2"])]), pins, BY);
     await s.stub.publishPlan(s.org, DATE, BY);
     const edited = plan([route("d_a", ["s2"])], [{ externalId: "s1", reason: "moved out" }], "published");
-    expect(await s.stub.saveEdit(s.org, DATE, edited, BY)).toBe("saved");
+    expect(await s.stub.saveEdit(s.org, DATE, edited, BY, await expectedOf(s))).toBe("saved");
     const read = await s.stub.readPlan(s.org, DATE);
     expect(read!.plan).toEqual(edited);
     expect(read!.pinKeys).toEqual(pins);
@@ -118,10 +122,10 @@ describe("a day's route plan in the store", () => {
   it("audits one line per write, with no stop id", async () => {
     const s = store("plan_audit");
     await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1"])]), pins, BY);
-    await s.stub.saveEdit(s.org, DATE, plan([route("d_a", ["s1"])]), BY);
+    await s.stub.saveEdit(s.org, DATE, plan([route("d_a", ["s1"])]), BY, await expectedOf(s));
     await s.stub.publishPlan(s.org, DATE, BY);
     expect(await s.stub.publishPlan(s.org, DATE, BY)).toBe("already published");
-    expect(await s.stub.saveEdit(s.org, "2036-04-01", plan([]), BY)).toBe("no plan");
+    expect(await s.stub.saveEdit(s.org, "2036-04-01", plan([]), BY, { plan: plan([]), plannedAt: 0 })).toBe("no plan");
     const audit = await s.sql<{ action: string; actor_kind: string; actor_id: string; external_id: string | null }>("SELECT action, actor_kind, actor_id, external_id FROM audit_log ORDER BY id");
     expect(audit).toEqual([
       { action: "plan_created", actor_kind: "person", actor_id: "usr_boss", external_id: null },
@@ -150,5 +154,15 @@ describe("a day's route plan in the store", () => {
     expect(await s.stub.readPlan(s.org, old)).toBeNull();
     expect(await s.stub.readPlan(s.org, DATE)).not.toBeNull();
     expect(await runInDurableObject(s.stub, (_o, state) => state.storage.kv.get("next_cleanup_at"))).toBeGreaterThan(0);
+  });
+
+  it("refuses an edit built from a plan that has changed since, and writes nothing", async () => {
+    const s = store("plan_changed");
+    await s.stub.savePlan(s.org, DATE, plan([route("d_a", ["s1", "s2"])]), pins, BY);
+    const stale = await expectedOf(s);
+    await s.stub.savePlan(s.org, DATE, plan([route("d_b", ["s1", "s2"])]), pins, BY);
+    expect(await s.stub.saveEdit(s.org, DATE, plan([route("d_a", ["s2"])]), BY, stale)).toBe("changed");
+    expect((await s.stub.readPlan(s.org, DATE))!.plan.routes.map((r) => r.driverId)).toEqual(["d_b"]);
+    expect(await s.sql("SELECT 1 FROM audit_log WHERE action = 'route_edited'")).toHaveLength(0);
   });
 });

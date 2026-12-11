@@ -112,7 +112,7 @@ export async function planDay(
 }
 
 /** Rebuilds the touched routes from the engine's leg times, then stores the edit. A planner failure stores nothing. */
-async function reroute(env: Env, p: Principal, date: string, held: { plan: StoredPlan; pinKeys: Record<string, string> }, day: Day, move: Move, planner: Planner, addedPins: Record<string, string>) {
+async function reroute(env: Env, p: Principal, date: string, held: { plan: StoredPlan; pinKeys: Record<string, string> }, expected: { plan: StoredPlan; plannedAt: number }, day: Day, move: Move, planner: Planner, addedPins: Record<string, string>) {
   const moved = applyMove(held.plan, move);
   if ("problem" in moved) throw new ValidationError(moved.problem);
   const start = await startOf(env, p.organizationId);
@@ -128,8 +128,9 @@ async function reroute(env: Env, p: Principal, date: string, held: { plan: Store
     if (points.some((pt) => !pt)) throw new ValidationError("A delivery on that route has no pin");
     routes[at] = withLegs(routes[at]!, await unavailable(() => planner.legs(start, points as Point[])), service);
   }
-  const saved = await orgFor(env, p.organizationId).saveEdit(p.organizationId, date, { ...moved.plan, routes }, byPerson(p), addedPins);
+  const saved = await orgFor(env, p.organizationId).saveEdit(p.organizationId, date, { ...moved.plan, routes }, byPerson(p), { plan: expected.plan, plannedAt: expected.plannedAt }, addedPins);
   if (saved === "no plan") throw new ValidationError(NO_PLAN);
+  if (saved === "changed") throw new ValidationError("The plan changed while you were working, reload and try again");
 }
 
 export async function moveStop(env: Env, p: Principal, input: { date: string; externalId: string; toDriverId: string; position: number }, planner: Planner | null = plannerFor(env)): Promise<void> {
@@ -141,7 +142,7 @@ export async function moveStop(env: Env, p: Principal, input: { date: string; ex
   if (!held) throw new ValidationError(NO_PLAN);
   if (!(await activeDrivers(env, p.organizationId)).has(input.toDriverId)) throw new ValidationError(NOT_ACTIVE);
   const day = await org.deliveriesForStaff(p.organizationId, date);
-  await reroute(env, p, date, held, day, { externalId: input.externalId, toDriverId: input.toDriverId, position: input.position }, planner, {});
+  await reroute(env, p, date, held, held, day, { externalId: input.externalId, toDriverId: input.toDriverId, position: input.position }, planner, {});
 }
 
 export async function placeOnRoute(env: Env, p: Principal, input: { date: string; externalId: string; toDriverId: string }, planner: Planner | null = plannerFor(env)): Promise<void> {
@@ -163,7 +164,7 @@ export async function placeOnRoute(env: Env, p: Principal, input: { date: string
   const target = plan.routes.find((r) => r.driverId === input.toDriverId);
   // Joins the list of stops left out for a moment, which is where a move takes a stop from.
   const withIt = { ...held, plan: { ...plan, unassigned: [...plan.unassigned, { externalId: input.externalId, reason: "Added after planning" }] } };
-  await reroute(env, p, date, withIt, day, { externalId: input.externalId, toDriverId: input.toDriverId, position: target?.stops.length ?? 0 }, planner, { [input.externalId]: pinKey(found.location.point) });
+  await reroute(env, p, date, withIt, held, day, { externalId: input.externalId, toDriverId: input.toDriverId, position: target?.stops.length ?? 0 }, planner, { [input.externalId]: pinKey(found.location.point) });
 }
 
 export async function publish(env: Env, p: Principal, input: { date: string; anyway: boolean }): Promise<void> {

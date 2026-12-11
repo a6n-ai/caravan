@@ -106,18 +106,23 @@ The test plans `scripts/synthetic-day.ts` (150 stops: 8.3 s on the 2 CPU VM with
 
 The synthetic day of `apps/caravan/scripts/synthetic-day.ts` (stops over the Greater Toronto Area, 5 minute services, ten with a window, shifts 09:00 to 17:00, `maxStops` 60; drivers: 4 for up to 240 stops, else stops/60 rounded up), `POST /plan` through the front, image `linux/arm64`, 2 CPU Docker VM, `docker run --cpus 0.25 --memory 1g` (the `basic` instance shape), VROOM `explore` 2 (the image's setting), a fresh container per size:
 
-| Stops (drivers) | Plan time | Peak memory | Answer |
-| --- | --- | --- | --- |
-| 150 (4) | **26.6 s** | 566 MiB | 200, none unassigned |
-| 200 (4) | **41.1 s** | 559 MiB | 200, none unassigned |
-| 250 (5) | **65.1 s** | 667 MiB | 200, none unassigned |
-| 400 (7) | 502 after 121 s | 692 MiB | the front's 120 s upstream limit was reached, VROOM had not answered |
+VROOM runs through `/app/bin/vroom`, a two-line wrapper that adds `-l 60` (`vroom-config.yml` `path`): the solve, loading included, stops after 60 s and VROOM answers with the best plan so far. Measured on the image with the limit:
 
-`MAX_PLAN_STOPS` (`apps/caravan/src/shared/plan.ts`) is 200: the largest of 400, 300, 250 and 200 whose plan finishes within 60 s (the time the adapter allows a direct `PLANNER_URL`) at 0.25 vCPU. 250 takes 65 s, so it does not fit; 300 and 400 are slower still. The time grows faster than the stop count.
+| Stops (drivers) | Plan time | Answer |
+| --- | --- | --- |
+| 150 (4) | **26.3 s** | 200, none unassigned |
+| 200 (4) | **55.9 s** (loading 10.3 s, solving 34.9 s) | 200, none unassigned |
+| 250 (5) | **57.0 s** (loading 14.1 s, solving 40.3 s) | 200, none unassigned |
+| 400 (7), first request | **60.2 s** (loading 25.6 s) | 200, 16 of 400 unassigned (cut by the limit) |
+| 200 (4) right after the 400 above, same container | **46.6 s** | 200, none unassigned |
+
+The same machine planned 200 stops in 41.1 s on the earlier image (no limit; 150 stops 26.6 s), so a 200-stop plan took 41 to 56 s in this session: the host, not the limit, moved it (the limit never cut the 200 or 150 runs). Peak memory was not measured again (566 MiB at 150 stops and 692 MiB while a 400-stop plan ran, earlier image).
+
+`MAX_PLAN_STOPS` (`apps/caravan/src/shared/plan.ts`) stays 200. 250 stops also returned in 57 s with nothing unassigned, but only just, with a run-to-run spread of 15 s at 200 stops; at 250 a slower host gets a plan cut at 60 s, which still answers but with fewer stops placed, and a direct `PLANNER_URL` waits 60 s. Raise it only after measuring the real amd64 instance.
 
 `explore` (VROOM's `-x`, 0 to 5, `vroom-config.yml`) trades route quality for time; 150 stops at 0.25 vCPU:
 
-| `explore` | 150 stops | route cost vs 5 | 400 stops |
+| `explore` | 150 stops | route cost vs 5 | 400 stops (before the 60 s limit) |
 | --- | --- | --- | --- |
 | 5 (VROOM's default) | 64 s | 43,246 | 502 after 122 s |
 | 2 (the image's setting) | 25.6 s, 26.6 s on the rebuilt image | +1.0 % | 502 after 121 s |
@@ -125,16 +130,16 @@ The synthetic day of `apps/caravan/scripts/synthetic-day.ts` (stops over the Gre
 
 The explore 5 and 0 rows were measured by mounting a changed `config.yml` on the earlier image; the explore 2 row is the shipped image.
 
-Cold start under `--cpus 0.25`: 7 to 8 s to `/health` 200. A plan of 200 stops (41 s) plus the cold start is within the 120 s the adapter allows through the service binding (`COLD_START_MS`).
+Cold start under `--cpus 0.25`: 7 to 8 s to `/health` 200. A plan of 200 stops (41 to 56 s) plus the cold start is within the 120 s the adapter allows through the service binding (`COLD_START_MS`).
 
-**A plan the front gave up on keeps running.** When the front's 120 s limit passes it answers 502 and drops its request, but vroom-express keeps VROOM running until it finishes. On a quarter vCPU that still-running plan starves the next one: a 200-stop plan sent right after the 400-stop timeout also returned 502 after 122 s, and took 41 s in a fresh container. Staying under `MAX_PLAN_STOPS` is what keeps this from happening.
+**One slow plan cannot starve the next.** Before the limit, a 400-stop plan ran past the front's 120 s limit (the front answered 502 and dropped its request, but vroom-express kept VROOM running), and on a quarter vCPU that still-running plan starved the next one: a 200-stop plan sent right after it also returned 502 after 122 s. With `-l 60` the 400-stop request ends at 60 s with the best plan so far, and the 200-stop plan sent right after it in the same container took 46.6 s (table above).
 
 ### A bigger day
 
 A day over 200 stops needs one of these, in this order:
 
-1. A larger Cloudflare Containers instance type (more vCPU; the VROOM search is single-threaded, so set `threads` in `vroom-config.yml` to the vCPU count when it is above 1), then measure again with `docker run --cpus <n> --memory <m>` and raise `MAX_PLAN_STOPS` to the largest size that plans within 60 s.
-2. `explore` 0 in `vroom-config.yml`: 400 stops planned in 54 s at 0.25 vCPU, but with 2 % more drive time and 2 % of the stops left unassigned in that run (8 of 400), so only if an unplaced stop is acceptable.
+1. A larger Cloudflare Containers instance type (more vCPU; the VROOM search is single-threaded, so set `threads` in `vroom-config.yml` to the vCPU count when it is above 1), then measure again with `docker run --cpus <n> --memory <m>` and raise `MAX_PLAN_STOPS` to the largest size that plans within 60 s without the limit cutting it.
+2. `explore` 0 in `vroom-config.yml`: 400 stops planned in 54 s at 0.25 vCPU, but with 2 % more drive time and 2 % of the stops left unassigned in that run (8 of 400), so only if an unplaced stop is acceptable. The 60 s limit already returns a plan for 400 stops (16 unassigned), so a day that large is a quality question now, not a failure.
 
 ## Behaviour worth knowing
 
@@ -147,7 +152,7 @@ A day over 200 stops needs one of these, in this order:
   - VROOM itself snaps with a 35 km radius when it asks OSRM, so the check above is what keeps a stop between 1 and 35 km from a road out of a plan.
 - **Logging and privacy.** Nothing logs a coordinate. `osrm-routed` runs with `-l WARNING` (its INFO level logs every request path with its coordinates). `entrypoint.sh` also passes the output of `osrm-routed` and vroom-express through a filter that replaces every decimal number with `#`, in case an error text repeats a point. `front.mjs` logs `GET /route/v1/driving/- 200` (the version and profile only when each matches `^[\w.]+$`, else `GET /route/- 400`; control characters are stripped), and its own stdout and stderr go through the same filter in `entrypoint.sh`. Checked with `docker logs` after route, plan, far-pin and bad-body requests: only method, path and status. **Known exposure:** vroom-express writes each request body (coordinates, service times, windows) to a temp file under `/tmp` while VROOM runs and unlinks it when the answer is sent; a crash can leave one behind. The container is private (no public address) and its filesystem is gone with the instance, so this is accepted; vroom-express offers no way to pass the body to VROOM without the file.
 - **User and files.** The container runs as `planner` (uid 10001), not root. `/tmp` stays writable (vroom-express's request files and access log); the baked data in `/data` belongs to `planner` because `osrm-routed` fails to start (`File ... mapping failed: Permission denied`) when it cannot open it for writing.
-- **VROOM settings.** `threads: 1` (the `basic` instance has a quarter of a vCPU, more threads only time-slice) and `override: false` (a caller's `options` is ignored; the adapter sends none). `explore` is 2 (VROOM's default is 5), see the plan times below.
+- **VROOM settings.** `-l 60` (solve time limit, through the `/app/bin/vroom` wrapper), `threads: 1` (the `basic` instance has a quarter of a vCPU, more threads only time-slice) and `override: false` (a caller's `options` is ignored; the adapter sends none). `explore` is 2 (VROOM's default is 5), see the plan times below.
 - vroom-express writes each request body to a temp file under `VROOM_LOG` (`/tmp`); its access log holds method, URL and status only.
 - Process supervision: `entrypoint.sh` runs the three processes and exits non-zero when any dies, so the platform restarts the container.
 

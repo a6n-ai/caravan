@@ -9,7 +9,7 @@ cliArgs:
   maxlocations: 1000
   maxvehicles: 50
   override: false # callers cannot change threads, exploration or geometry
-  path: ''
+  path: '/app/bin/' # the wrapper that adds -l 60 (see the Dockerfile)
   port: 3000
   router: 'osrm'
   timeout: 300000

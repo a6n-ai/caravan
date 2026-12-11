@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Env } from "../env";
-import { evenCap, MAX_PLAN_STOPS, UNPLACED, WINDOW_UNMET, type PlanInput, type PlanOutput } from "../shared/plan";
+import { MAX_PLAN_STOPS, UNPLACED, WINDOW_UNMET, type PlanInput, type PlanOutput } from "../shared/plan";
 
 export type Point = { lat: number; lng: number };
 
@@ -71,7 +71,7 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
           id,
           start: [input.start.lng, input.start.lat],
           time_window: [v.shiftStart * 60, v.shiftEnd * 60],
-          max_tasks: evenCap(stops.length, vehicles.length, v.maxStops),
+          max_tasks: v.maxStops,
         })),
         jobs: stops.map((s, id) => ({
           id,

@@ -42,15 +42,15 @@ const answer = {
 };
 
 describe("httpPlanner.plan", () => {
-  it("sends vehicles with shift windows in seconds, max_tasks capped evenly, and jobs with service seconds", async () => {
+  it("sends vehicles with shift windows in seconds, max_tasks as given, and jobs with service seconds", async () => {
     const f = fake(answer);
     await httpPlanner("http://p", f.fetcher).plan(input(10));
     expect(f.calls[0].url).toBe("http://p/plan");
     const b = f.calls[0].body;
     expect(b.vehicles[0]).toMatchObject({ id: 0, start: [-79, 43], time_window: [32400, 61200] });
     expect(b.vehicles[1].time_window).toEqual([28800, 57600]);
-    expect(b.vehicles.map((v: any) => v.max_tasks)).toEqual([evenCap(10, 2, 60), evenCap(10, 2, 60)]);
-    expect(evenCap(10, 2, 60)).toBe(6);
+    // The cap for an even split is the service's to apply, so a plan without it really is uncapped.
+    expect(b.vehicles.map((v: any) => v.max_tasks)).toEqual([60, 60]);
     expect(b.jobs).toHaveLength(10);
     expect(b.jobs[0]).toMatchObject({ id: 0, location: [-79, 43], service: 180 });
     expect(b.jobs[0]).not.toHaveProperty("time_windows");

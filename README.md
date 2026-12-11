@@ -80,6 +80,7 @@ planner.
   the page says planning is not available. Once a day is published, Deliveries shows a Driver column for it. Caravan
   sends `POST ${PLANNER_URL}/plan` with a VROOM request body and, for drive times after an edit,
   `GET ${PLANNER_URL}/route/v1/driving/{lng,lat;...}?overview=false` as OSRM expects.
+  The `PLANNER` binding points at the `caravan-planner` Worker (`apps/planner`), which has no public address and owns the routing engine's container; the image also runs locally under Docker, and `apps/planner/RUNBOOK.md` lists the steps to put it live.
 - **Drivers.** Shifts and limits used when routes are planned. "Add driver" invites a person as a driver (owners and
   admins); until they accept they show as "Waiting to join" (visible to those who may invite).
   "Add drivers without a login" takes a list, one driver per line (name, then a short code and a note if you like),

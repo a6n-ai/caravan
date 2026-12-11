@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "caravan-planner",
+  "compatibility_date": "2026-11-23",
+  "main": "src/index.ts",
+  "observability": { "enabled": true },
+  // No route, no workers.dev, no previews: only Caravan's service binding reaches this Worker.
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "PLANNER_REGION": "ontario" },
+  // The durable_object policy: the class picks the image and size in start(). `default` is deprecated and
+  // cannot be switched later. It accepts no max_instances or instance_type: see RUNBOOK.md.
+  "containers": [
+    {
+      "class_name": "PlannerContainer",
+      "scheduling_policy": "durable_object",
+      "images": { "base": { "dockerfile": "./Dockerfile" } }
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "PLANNER_CONTAINER", "class_name": "PlannerContainer" }] },
+  "exports": { "PlannerContainer": { "type": "durable-object", "storage": "sqlite" } }
+}

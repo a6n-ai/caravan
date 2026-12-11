@@ -79,6 +79,8 @@ for OSRM drive times. A plan is a draft until published; `GET /api/v1/routes` (a
 `CaravanRpc`) answers only for a published plan and carries ids, positions, times and the driver, so a draft never
 leaves the store, and the Deliveries screen reads each stop's driver the same way (`plannedDriversByStop`).
 
+The `PLANNER` binding reaches the `caravan-planner` Worker (`apps/planner`): it has no route, `workers_dev` or preview URL and forwards every request to the Durable Object `PlannerContainer` named `ontario`, which starts the OSRM and VROOM image (`enableInternet: false`), waits for `/health` on port 8080 (up to 100 s, else 503 `starting`) and forwards to it; the same image runs under `docker run` for `PLANNER_URL`.
+
 A driver added by name has no login: the store keeps it under a `pen_` id with its name and note, and the Drivers
 screen lists it as "No login yet" until "Link to a person" moves it onto a signed-in driver's id.
 

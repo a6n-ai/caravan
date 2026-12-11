@@ -96,10 +96,10 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
         });
         return { driverId: v.driverId, stops: placed, driveMinutes: minutesUp(r.duration), distanceMetres: r.distance ?? 0 };
       });
-      const unassigned = out.unassigned.flatMap(({ id }) => {
-        const s = stops[id];
-        return s ? [{ externalId: s.externalId, reason: s.window ? WINDOW_UNMET : UNPLACED }] : [];
-      });
+      const named = new Set(out.unassigned.map(({ id }) => id));
+      const placed = new Set(routes.flatMap((r) => r.stops.map((s) => s.externalId)));
+      // A stop the engine neither routed nor reported must not vanish: it is listed as not placed.
+      const unassigned = stops.flatMap((s, id) => (named.has(id) || !placed.has(s.externalId) ? [{ externalId: s.externalId, reason: s.window ? WINDOW_UNMET : UNPLACED }] : []));
       return { routes, unassigned, engine: "vroom" };
     },
 
@@ -108,7 +108,10 @@ export function httpPlanner(url: string, fetcher: typeof fetch = (input, init) =
       const path = `/route/v1/driving/${[start, ...stops].map(coord).join(";")}?overview=false`;
       const out = await call(path, osrmSchema, timeoutMs ?? 15_000);
       const legs = out.routes[0].legs;
-      if (legs.length !== stops.length) throw new PlannerUnavailable();
+      if (legs.length !== stops.length) {
+        console.error("planner call failed: route wrong leg count");
+        throw new PlannerUnavailable();
+      }
       return legs.map((l) => minutesUp(l.duration));
     },
   };

@@ -78,10 +78,33 @@ describe("httpPlanner.plan", () => {
   it("names every unassigned stop with the honest reason", async () => {
     const f = fake({ routes: [], unassigned: [{ id: 1 }, { id: 0 }] });
     const out = await httpPlanner("http://p", f.fetcher).plan(input(2));
+    // In the order the stops were sent, whatever order the engine named them in.
+    expect(out.unassigned).toEqual([
+      { externalId: "s0", reason: UNPLACED },
+      { externalId: "s1", reason: WINDOW_UNMET },
+    ]);
+  });
+
+  it("lists a stop the engine neither routed nor reported, so the counts always add up", async () => {
+    const f = fake({ routes: [{ vehicle: 0, duration: 60, steps: [{ type: "start", arrival: 0, duration: 0 }, { type: "job", job: 0, arrival: 100, duration: 60 }, { type: "job", job: 9, arrival: 200, duration: 90 }] }], unassigned: [] });
+    const out = await httpPlanner("http://p", f.fetcher).plan(input(3));
+    const routed = out.routes.flatMap((r) => r.stops.map((s) => s.externalId));
+    expect(routed).toEqual(["s0"]);
     expect(out.unassigned).toEqual([
       { externalId: "s1", reason: WINDOW_UNMET },
-      { externalId: "s0", reason: UNPLACED },
+      { externalId: "s2", reason: UNPLACED },
     ]);
+    expect(routed.length + out.unassigned.length).toBe(3);
+  });
+
+  it("does not call the engine with no stops or no drivers", async () => {
+    const f = fake(answer);
+    const planner = httpPlanner("http://p", f.fetcher);
+    expect(await planner.plan({ ...input(0) })).toEqual({ routes: [], unassigned: [], engine: "vroom" });
+    const none = await planner.plan({ ...input(2), vehicles: [] });
+    expect(none.routes).toEqual([]);
+    expect(none.unassigned.map((u) => u.externalId)).toEqual(["s0", "s1"]);
+    expect(f.calls).toHaveLength(0);
   });
 
   it("refuses more than MAX_PLAN_STOPS before calling the engine", async () => {

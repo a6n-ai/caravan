@@ -12,7 +12,7 @@ One Worker serves the screens and the API.
 | Entrypoint `CaravanRpc` | The deliveries API for apps on the same Cloudflare account |
 | `packages/sdk` (`@caravan/sdk`) | The one definition of a delivery, and the client apps use |
 | AWS `geo-places` | Map point of an address, asked from the store's alarm |
-| R2 `MAPS` (optional) | Protomaps tiles, fonts and sprites for the map; not bound yet |
+| R2 `MAPS` (optional) | Protomaps tiles, fonts and sprites for the map; not bound yet. Each `.pmtiles` file at the top of the bucket is one region (a new region is an upload); a tile comes from the first file whose bounds cover it and which holds it |
 
 The saved fields of an organization are kept as numbered versions in its store. `core/check-delivery.ts` judges a
 delivery against them and lists fields that are off or retired as `ignored`. `core/delivery-json-schema.ts` writes

@@ -83,10 +83,9 @@ Undo: section "Delete everything" below.
 
 ## 3. Deploy Caravan (needs your yes: changes the live app)
 
-Only after step 2. Caravan's `wrangler.jsonc` does not bind the planner yet, so merging this branch to `main` cannot break
-Caravan's deploy. Once the `caravan-planner` Worker exists, add `{ "binding": "PLANNER", "service": "caravan-planner" }`
-to `services` in `apps/caravan/wrangler.jsonc`, then merge and deploy Caravan (a binding to a Worker that does not exist
-fails the deploy). Until then the Plan page says planning is not available. The GitHub deploy is paused while the
+Only after step 2: a binding to a Worker that does not exist fails the deploy. `apps/caravan/wrangler.jsonc` binds
+`{ "binding": "PLANNER", "service": "caravan-planner" }` in `services`; remove it before deleting the Worker (see "Delete everything").
+Without the binding the Plan page says planning is not available. The GitHub deploy is paused while the
 repository variable `CARAVAN_DEPLOY` is unset or `0`. Manual deploy: `pnpm --filter caravan run deploy --apply`. To go
 back: `pnpm exec wrangler rollback` in `apps/caravan`.
 

@@ -5,6 +5,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "main": "src/server.ts",
   "observability": { "enabled": true, "traces": { "enabled": true } },
+  // Trace events go to R2 (bucket app-logs) through the log-sink Tail Worker (foundry/services/log-sink), for later data processing.
+  "tail_consumers": [{ "service": "log-sink" }],
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "caravan.a6n.ai", "custom_domain": true }],

@@ -1,6 +1,6 @@
-import { ConfirmDialog } from "@foundry/console/confirm-dialog";
-import { PageHeader } from "@foundry/console/page-header";
-import { Toolbar } from "@foundry/console/toolbar";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { PageHeader } from "@foundry/ui/admin/page-header";
+import { Toolbar } from "@foundry/ui/admin/toolbar";
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { Checkbox } from "@foundry/ui/checkbox";

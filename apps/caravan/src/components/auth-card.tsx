@@ -1,4 +1,4 @@
-import { AuthCard as Page, AuthText } from "@foundry/console/auth-card";
+import { AuthCard as Page, AuthText } from "@foundry/ui/admin/auth-card";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 

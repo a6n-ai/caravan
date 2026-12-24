@@ -1,4 +1,4 @@
-import type { ConsoleRouter } from "@foundry/console/router";
+import type { ConsoleRouter } from "@foundry/ui/admin/router";
 import { Link, useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 
 // The TanStack glue lives here so the Foundry console kit stays free of any framework.

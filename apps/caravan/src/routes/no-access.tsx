@@ -1,4 +1,4 @@
-import { AuthButton } from "@foundry/console/auth-card";
+import { AuthButton } from "@foundry/ui/admin/auth-card";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AuthCard } from "../components/auth-card";
 import { signOut } from "../components/lib/auth-fetch";

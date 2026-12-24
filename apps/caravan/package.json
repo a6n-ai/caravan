@@ -15,12 +15,9 @@
   },
   "dependencies": {
     "@better-auth/api-key": "1.7.29",
-    "@fontsource-variable/geist": "^5.3.1",
-    "@fontsource-variable/geist-mono": "^5.3.1",
     "@caravan/sdk": "workspace:*",
     "@foundry/cloud": "github:a6n-ai/foundry#path:packages/cloud",
     "@foundry/commons": "github:a6n-ai/foundry#path:packages/commons",
-    "@foundry/console": "github:a6n-ai/foundry#path:packages/console",
     "@foundry/themes": "github:a6n-ai/foundry#path:packages/themes",
     "@foundry/ui": "github:a6n-ai/foundry#path:packages/ui",
     "@protomaps/basemaps": "5.7.2",

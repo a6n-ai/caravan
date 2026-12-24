@@ -1,5 +1,5 @@
-import { AuthButton, AuthForm, authLink } from "@foundry/console/auth-card";
-import { FormError } from "@foundry/console/form-error";
+import { AuthButton, AuthForm, authLink } from "@foundry/ui/admin/auth-card";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { buttonVariants } from "@foundry/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AuthCard } from "../components/auth-card";

@@ -1,4 +1,4 @@
-import type { RowAction } from "@foundry/console/row-menu";
+import type { RowAction } from "@foundry/ui/admin/row-menu";
 import { Badge } from "@foundry/ui/badge";
 import { Button } from "@foundry/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@foundry/ui/card";

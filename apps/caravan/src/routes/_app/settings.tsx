@@ -1,4 +1,4 @@
-import { PageHeader } from "@foundry/console/page-header";
+import { PageHeader } from "@foundry/ui/admin/page-header";
 import { createFileRoute } from "@tanstack/react-router";
 import { FieldList } from "../../components/settings/field-list";
 import { RetentionForm } from "../../components/settings/retention-form";

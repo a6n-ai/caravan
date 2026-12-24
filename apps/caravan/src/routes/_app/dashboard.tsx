@@ -1,4 +1,4 @@
-import { PageHeader } from "@foundry/console/page-header";
+import { PageHeader } from "@foundry/ui/admin/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Circle } from "lucide-react";

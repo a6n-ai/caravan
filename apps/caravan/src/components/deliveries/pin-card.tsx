@@ -1,4 +1,4 @@
-import type { RowAction } from "@foundry/console/row-menu";
+import type { RowAction } from "@foundry/ui/admin/row-menu";
 import { Button } from "@foundry/ui/button";
 import type { DeliveryRow } from "../../shared/console";
 import { pinText } from "../../shared/delivery-view";

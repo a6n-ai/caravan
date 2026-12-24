@@ -1,6 +1,6 @@
-import { themeBootScript } from "@foundry/console/theme";
+import { themeBootScript } from "@foundry/ui/admin/theme";
 import { InlineScript } from "@foundry/ui/inline-script";
-import { Toaster } from "@foundry/ui/toast";
+import { Toaster } from "@foundry/ui/admin/toast";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { THEME_KEY } from "../shared/theme";
 import styles from "../styles.css?url";

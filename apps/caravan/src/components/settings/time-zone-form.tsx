@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/console/form-error";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@foundry/ui/command";
 import { Label } from "@foundry/ui/label";

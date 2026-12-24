@@ -7,11 +7,10 @@ settings:
 overrides:
   esbuild@<=0.24.2: ^0.25.0
   '@better-auth/utils': 0.5.1
-  '@foundry/cloud': github:a6n-ai/foundry#5b7ddf473dfb9f67f9314b5913908ee001ea565a&path:packages/cloud
-  '@foundry/commons': github:a6n-ai/foundry#5b7ddf473dfb9f67f9314b5913908ee001ea565a&path:packages/commons
-  '@foundry/console': github:a6n-ai/foundry#5b7ddf473dfb9f67f9314b5913908ee001ea565a&path:packages/console
-  '@foundry/themes': github:a6n-ai/foundry#5b7ddf473dfb9f67f9314b5913908ee001ea565a&path:packages/themes
-  '@foundry/ui': github:a6n-ai/foundry#5b7ddf473dfb9f67f9314b5913908ee001ea565a&path:packages/ui
+  '@foundry/cloud': github:a6n-ai/foundry#6254095e38e9012b72bc23fec59308e219dcd682&path:packages/cloud
+  '@foundry/commons': github:a6n-ai/foundry#6254095e38e9012b72bc23fec59308e219dcd682&path:packages/commons
+  '@foundry/themes': github:a6n-ai/foundry#6254095e38e9012b72bc23fec59308e219dcd682&path:packages/themes
+  '@foundry/ui': github:a6n-ai/foundry#6254095e38e9012b72bc23fec59308e219dcd682&path:packages/ui
 
 importers:
 
@@ -28,31 +27,22 @@ importers:
     dependencies:
       '@better-auth/api-key':
         specifier: 1.7.29
-        version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(better-auth@1.7.29(@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))))(better-call@1.4.6(zod@4.6.7))
+        version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(better-auth@1.7.29(@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))))(better-call@1.4.6(zod@4.6.7))
       '@caravan/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@fontsource-variable/geist':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource-variable/geist-mono':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@foundry/cloud':
-        specifier: github:a6n-ai/foundry#5b7ddf473dfb9f67f9314b5913908ee001ea565a&path:packages/cloud
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/cloud
+        specifier: github:a6n-ai/foundry#6254095e38e9012b72bc23fec59308e219dcd682&path:packages/cloud
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/cloud
       '@foundry/commons':
-        specifier: github:a6n-ai/foundry#5b7ddf473dfb9f67f9314b5913908ee001ea565a&path:packages/commons
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/commons
-      '@foundry/console':
-        specifier: github:a6n-ai/foundry#5b7ddf473dfb9f67f9314b5913908ee001ea565a&path:packages/console
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/console(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: github:a6n-ai/foundry#6254095e38e9012b72bc23fec59308e219dcd682&path:packages/commons
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/commons
       '@foundry/themes':
-        specifier: github:a6n-ai/foundry#5b7ddf473dfb9f67f9314b5913908ee001ea565a&path:packages/themes
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/themes(react@19.3.1)
+        specifier: github:a6n-ai/foundry#6254095e38e9012b72bc23fec59308e219dcd682&path:packages/themes
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/themes(react@19.3.1)
       '@foundry/ui':
-        specifier: github:a6n-ai/foundry#5b7ddf473dfb9f67f9314b5913908ee001ea565a&path:packages/ui
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: github:a6n-ai/foundry#6254095e38e9012b72bc23fec59308e219dcd682&path:packages/ui
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@protomaps/basemaps':
         specifier: 5.7.2
         version: 5.7.2
@@ -61,10 +51,10 @@ importers:
         version: 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-start':
         specifier: 1.169.7
-        version: 1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+        version: 1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       better-auth:
         specifier: 1.7.29
-        version: 1.7.29(@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))
+        version: 1.7.29(@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9)
@@ -92,16 +82,16 @@ importers:
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: 1.72.1
-        version: 1.72.1(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))(workerd@1.20261201.1)(wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))))
+        version: 1.72.1(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))(workerd@1.20261201.1)(wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))))
       '@cloudflare/vitest-plugin':
         specifier: 1.10.3
-        version: 1.10.3(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))
+        version: 1.10.3(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@cloudflare/workers-types':
         specifier: 5.20261203.1
         version: 5.20261203.1
       '@tailwindcss/vite':
         specifier: 4.3.5
-        version: 4.3.5(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+        version: 4.3.5(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@types/react':
         specifier: 19.3.3
         version: 19.3.3
@@ -110,7 +100,7 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: 6.3.1
-        version: 6.3.1(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+        version: 6.3.1(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
@@ -125,10 +115,10 @@ importers:
         version: 8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+        version: 4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       wrangler:
         specifier: 4.171.0
-        version: 4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))
+        version: 4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
 
   apps/planner:
     devDependencies:
@@ -140,10 +130,10 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+        version: 4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       wrangler:
         specifier: 4.171.0
-        version: 4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))
+        version: 4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
 
   packages/sdk:
     dependencies:
@@ -707,35 +697,22 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource-variable/geist-mono@5.3.1':
-    resolution: {integrity: sha512-v56FPkAweNYp/9XlfU2pTs+8nDAKDuP8VGyXty/95BDJjEuGftAY7sWQ58C7iQF2MXM4rL2zGlpzPDIEGJWebw==}
-
-  '@fontsource-variable/geist@5.3.1':
-    resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
-
-  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/cloud':
-    resolution: {gitHosted: true, path: packages/cloud, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a}
+  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/cloud':
+    resolution: {gitHosted: true, integrity: sha512-t0GlXGdotWoRCLmovHwym7XO/wTUwelOMA79yd4SsBwzGbV9Y/G2NcTyM4PY25t+5J+u+j9Qu9iJvJRBA6V+Fg==, path: packages/cloud, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682}
     version: 0.0.0
 
-  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/commons':
-    resolution: {gitHosted: true, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a}
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/commons':
+    resolution: {gitHosted: true, integrity: sha512-t0GlXGdotWoRCLmovHwym7XO/wTUwelOMA79yd4SsBwzGbV9Y/G2NcTyM4PY25t+5J+u+j9Qu9iJvJRBA6V+Fg==, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682}
     version: 0.0.0
 
-  '@foundry/console@https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/console':
-    resolution: {gitHosted: true, path: packages/console, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a}
-    version: 0.0.0
-    peerDependencies:
-      react: ^19
-      react-dom: ^19
-
-  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/themes':
-    resolution: {gitHosted: true, path: packages/themes, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a}
+  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/themes':
+    resolution: {gitHosted: true, integrity: sha512-t0GlXGdotWoRCLmovHwym7XO/wTUwelOMA79yd4SsBwzGbV9Y/G2NcTyM4PY25t+5J+u+j9Qu9iJvJRBA6V+Fg==, path: packages/themes, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682}
     version: 0.0.0
     peerDependencies:
       react: ^19
 
-  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/ui':
-    resolution: {gitHosted: true, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a}
+  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/ui':
+    resolution: {gitHosted: true, integrity: sha512-t0GlXGdotWoRCLmovHwym7XO/wTUwelOMA79yd4SsBwzGbV9Y/G2NcTyM4PY25t+5J+u+j9Qu9iJvJRBA6V+Fg==, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682}
     version: 0.0.0
     peerDependencies:
       react: ^19
@@ -1586,6 +1563,9 @@ packages:
   agentkeepalive@4.6.0:
     resolution: {integrity: sha512-kja8j7PjmncONqaTsB8fQ+wE2mSU2DJ9D4XKoJ5PFWIdRMa6SLSN1ff4mOr4jCbfRSsxR4keIiySJU0N9T5hIQ==}
     engines: {node: '>= 8.0.0'}
+
+  allo-font@1.2.5:
+    resolution: {integrity: sha512-hoSYcoFJorHiFsGQHN3puTRe6QFKairuTrdNZVggy188wk4CrisJQSzl6NzUqzaxfAFP23361kl/1WcA3kujug==}
 
   ansis@4.5.0:
     resolution: {integrity: sha512-KwIVkfFfJSSzBmZhDGuTmkhWqTdyB5oNVzzznBJbBZ5bZtHiqSrcugRF0RKJKT4Ss3d7ZrcjnlFVDlQNmtWfWw==}
@@ -2836,11 +2816,11 @@ snapshots:
       '@babel/helper-string-parser': 7.29.17
       '@babel/helper-validator-identifier': 7.29.17
 
-  '@better-auth/api-key@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(better-auth@1.7.29(@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))))(better-call@1.4.6(zod@4.6.7))':
+  '@better-auth/api-key@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(better-auth@1.7.29(@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))))(better-call@1.4.6(zod@4.6.7))':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/utils': 0.5.1
-      better-auth: 1.7.29(@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))
+      better-auth: 1.7.29(@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       better-call: 1.4.6(zod@4.6.7)
       zod: 4.6.7
 
@@ -2904,13 +2884,13 @@ snapshots:
     optionalDependencies:
       workerd: 1.20261201.1
 
-  '@cloudflare/vite-plugin@1.72.1(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))(workerd@1.20261201.1)(wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))))':
+  '@cloudflare/vite-plugin@1.72.1(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))(workerd@1.20261201.1)(wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))))':
     dependencies:
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261201.1)
       miniflare: 5.20261201.0-beta
       unenv: 2.0.0-rc.24
       vite: 8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
-      wrangler: 4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))
+      wrangler: 4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       ws: 8.23.1
     transitivePeerDependencies:
       - '@types/node'
@@ -2919,12 +2899,12 @@ snapshots:
       - utf-8-validate
       - workerd
 
-  '@cloudflare/vitest-plugin@1.10.3(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))':
+  '@cloudflare/vitest-plugin@1.10.3(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))':
     dependencies:
       cjs-module-lexer: 1.2.3
       esbuild: 0.28.2
       miniflare: 5.20261201.0-beta
-      vitest: 4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      vitest: 4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       zod: 4.6.6
     transitivePeerDependencies:
       - '@types/node'
@@ -2949,14 +2929,14 @@ snapshots:
 
   '@cloudflare/workers-types@5.20261203.1': {}
 
-  '@cloudflare/workers-utils@0.61.0(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))':
+  '@cloudflare/workers-utils@0.61.0(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))':
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
       dotenv: 16.3.1
       undici: 7.30.2
     optionalDependencies:
-      vitest: 4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      vitest: 4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
@@ -3135,40 +3115,27 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource-variable/geist-mono@5.3.1': {}
-
-  '@fontsource-variable/geist@5.3.1': {}
-
-  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/cloud':
+  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/cloud':
     dependencies:
-      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/commons
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/commons
       aws4fetch: 1.0.20
 
-  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/commons':
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/commons':
     dependencies:
       libphonenumber-js: 1.13.18
       lru-cache: 11.5.4
       pino: 10.4.0
       zod: 4.6.7
 
-  '@foundry/console@https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/console(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/themes(react@19.3.1)':
     dependencies:
-      '@foundry/themes': https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/themes(react@19.3.1)
-      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      lucide-react: 1.88.0(@types/react@19.3.3)(react@19.3.1)
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-    transitivePeerDependencies:
-      - '@types/react'
-
-  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/themes(react@19.3.1)':
-    dependencies:
+      allo-font: 1.2.5
       react: 19.3.1
 
-  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/commons
-      '@foundry/themes': https://codeload.github.com/a6n-ai/foundry/tar.gz/5b7ddf473dfb9f67f9314b5913908ee001ea565a#path:packages/themes(react@19.3.1)
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/commons
+      '@foundry/themes': https://codeload.github.com/a6n-ai/foundry/tar.gz/6254095e38e9012b72bc23fec59308e219dcd682#path:packages/themes(react@19.3.1)
       '@ui-sdk/core': 0.1.0-beta.10
       '@ui-sdk/react': 0.1.0-beta.10(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
@@ -3507,7 +3474,7 @@ snapshots:
       '@tailwindcss/oxide-win32-arm64-msvc': 4.3.5
       '@tailwindcss/oxide-win32-x64-msvc': 4.3.5
 
-  '@tailwindcss/vite@4.3.5(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))':
+  '@tailwindcss/vite@4.3.5(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))':
     dependencies:
       '@tailwindcss/node': 4.3.5
       '@tailwindcss/oxide': 4.3.5
@@ -3537,14 +3504,14 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
 
-  '@tanstack/react-start-rsc@0.1.68(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))':
+  '@tanstack/react-start-rsc@0.1.68(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))':
     dependencies:
       '@tanstack/react-router': 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/router-core': 1.171.39
       '@tanstack/router-utils': 1.163.0(supports-color@10.2.2)
       '@tanstack/start-client-core': 1.170.39
       '@tanstack/start-fn-stubs': 1.162.0
-      '@tanstack/start-plugin-core': 1.172.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      '@tanstack/start-plugin-core': 1.172.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@tanstack/start-storage-context': 1.167.41
       pathe: 2.0.3
       react: 19.3.1
@@ -3573,15 +3540,15 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
 
-  '@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))':
+  '@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))':
     dependencies:
       '@tanstack/react-router': 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-start-client': 1.168.45(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@tanstack/react-start-rsc': 0.1.68(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      '@tanstack/react-start-rsc': 0.1.68(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@tanstack/react-start-server': 1.167.52(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/router-utils': 1.163.0(supports-color@10.2.2)
       '@tanstack/start-client-core': 1.170.39
-      '@tanstack/start-plugin-core': 1.172.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      '@tanstack/start-plugin-core': 1.172.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@tanstack/start-server-core': 1.169.45
       pathe: 2.0.3
       react: 19.3.1
@@ -3631,7 +3598,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@tanstack/router-plugin@1.169.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))':
+  '@tanstack/router-plugin@1.169.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))':
     dependencies:
       '@babel/core': 7.29.17(supports-color@10.2.2)
       '@babel/template': 7.29.17
@@ -3640,7 +3607,7 @@ snapshots:
       '@tanstack/router-generator': 1.168.0(supports-color@10.2.2)
       '@tanstack/router-utils': 1.163.0(supports-color@10.2.2)
       chokidar: 5.0.0
-      unplugin: 3.7.0(rolldown@1.3.4)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      unplugin: 3.7.0(rolldown@1.3.4)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       zod: 4.6.7
     optionalDependencies:
       '@tanstack/react-router': 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3677,7 +3644,7 @@ snapshots:
 
   '@tanstack/start-fn-stubs@1.162.0': {}
 
-  '@tanstack/start-plugin-core@1.172.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))':
+  '@tanstack/start-plugin-core@1.172.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))':
     dependencies:
       '@babel/code-frame': 7.29.7
       '@babel/core': 7.29.17(supports-color@10.2.2)
@@ -3685,7 +3652,7 @@ snapshots:
       '@jridgewell/remapping': 2.3.5
       '@tanstack/router-core': 1.171.39
       '@tanstack/router-generator': 1.168.0(supports-color@10.2.2)
-      '@tanstack/router-plugin': 1.169.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      '@tanstack/router-plugin': 1.169.0(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@tanstack/router-utils': 1.163.0(supports-color@10.2.2)
       '@tanstack/start-server-core': 1.169.45
       exsolve: 1.2.0
@@ -3697,7 +3664,7 @@ snapshots:
       srvx: 1.0.8
       tinyglobby: 0.2.17
       ufo: 1.6.4
-      vitefu: 1.1.4(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      vitefu: 1.1.4(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       xmlbuilder2: 4.1.0
       zod: 4.6.7
     optionalDependencies:
@@ -3855,7 +3822,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@vitejs/plugin-react@6.3.1(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))':
+  '@vitejs/plugin-react@6.3.1(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
       vite: 8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
@@ -3869,7 +3836,7 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.2.1
 
-  '@vitest/mocker@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))':
+  '@vitest/mocker@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
@@ -3909,6 +3876,8 @@ snapshots:
     dependencies:
       humanize-ms: 1.2.1
 
+  allo-font@1.2.5: {}
+
   ansis@4.5.0: {}
 
   argparse@2.0.1: {}
@@ -3932,7 +3901,7 @@ snapshots:
 
   baseline-browser-mapping@2.11.42: {}
 
-  better-auth@1.7.29(@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))):
+  better-auth@1.7.29(@tanstack/react-start@1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))):
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/drizzle-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9))
@@ -3952,12 +3921,12 @@ snapshots:
       nanostores: 1.5.5
       zod: 4.6.7
     optionalDependencies:
-      '@tanstack/react-start': 1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      '@tanstack/react-start': 1.169.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@10.2.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       drizzle-kit: 0.31.11
       drizzle-orm: 0.45.4(@cloudflare/workers-types@5.20261203.1)(kysely@0.29.9)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      vitest: 4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      vitest: 4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
@@ -4692,7 +4661,7 @@ snapshots:
     dependencies:
       pathe: 2.0.3
 
-  unplugin@3.7.0(rolldown@1.3.4)(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)):
+  unplugin@3.7.0(rolldown@1.3.4)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@rolldown/pluginutils': 1.1.1
@@ -4726,14 +4695,14 @@ snapshots:
       napi-windows-process-start-time: 0.1.0
       tsx: 4.23.15
 
-  vitefu@1.1.4(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)):
+  vitefu@1.1.4(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)):
     optionalDependencies:
       vite: 8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
 
-  vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)):
+  vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))
+      '@vitest/mocker': 4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -4779,11 +4748,11 @@ snapshots:
       '@cloudflare/workerd-linux-arm64': 1.20261201.1
       '@cloudflare/workerd-windows-64': 1.20261201.1
 
-  wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15))):
+  wrangler@4.171.0(@cloudflare/workers-types@5.20261203.1)(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261201.1)
-      '@cloudflare/workers-utils': 0.61.0(vitest@4.1.12(vite@8.4.1(jiti@2.7.0)(tsx@4.23.15)))
+      '@cloudflare/workers-utils': 0.61.0(vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@cspotcode/source-map-support': 0.8.1
       '@types/yargs': 17.0.24
       cloudflare: 5.2.0

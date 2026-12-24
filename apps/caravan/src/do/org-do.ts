@@ -199,6 +199,8 @@ export class OrgDO extends DurableObject<Env> {
     const hashes = await Promise.all(items.map((item) => sha256Hex(JSON.stringify(sortKeys(item)))));
     let newAddresses = 0;
     const results = this.ctx.storage.transactionSync(() => {
+      // Again after every wait: a delete can wipe the store while the digests are being made.
+      this.bind(organizationId);
       const { version, settings } = this.currentFields();
       return items.map((item, i) => this.putDelivery(item, hashes[i], { by, source, version, settings }, () => newAddresses++));
     });
@@ -217,7 +219,10 @@ export class OrgDO extends DurableObject<Env> {
     this.bind(organizationId);
     const hash = await this.staffHash(item);
     let newAddresses = 0;
-    const result = this.ctx.storage.transactionSync(() => this.staffSave(item, hash, by, mode, () => newAddresses++));
+    const result = this.ctx.storage.transactionSync(() => {
+      this.bind(organizationId);
+      return this.staffSave(item, hash, by, mode, () => newAddresses++);
+    });
     await this.afterWrite(newAddresses, [result]);
     return result;
   }
@@ -227,7 +232,10 @@ export class OrgDO extends DurableObject<Env> {
     this.bind(organizationId);
     const hashes = await Promise.all(items.map((item) => this.staffHash(item)));
     let newAddresses = 0;
-    const results = this.ctx.storage.transactionSync(() => items.map((item, i) => this.staffSave(item, hashes[i], by, "put", () => newAddresses++)));
+    const results = this.ctx.storage.transactionSync(() => {
+      this.bind(organizationId);
+      return items.map((item, i) => this.staffSave(item, hashes[i], by, "put", () => newAddresses++));
+    });
     await this.afterWrite(newAddresses, results);
     return results;
   }

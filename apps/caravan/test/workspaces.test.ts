@@ -1,5 +1,5 @@
 import { deliverySchema } from "@caravan/sdk";
-import { env } from "cloudflare:test";
+import { env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createAuth } from "../src/auth";
 import { securityDb } from "../src/db/security/client";
@@ -112,6 +112,16 @@ describe("deleting a workspace", () => {
     expect(await store.wipeIfEmpty(second)).toBe(true);
     await store.reopen(second);
     expect(await store.listDrivers(second)).toEqual([]);
+  });
+
+  it("refuses a delivery that was already on its way when the store was wiped", async () => {
+    const { second } = await two("ws-race");
+    await runInDurableObject(orgFor(env, second), async (store) => {
+      // The send passes the first check, waits while it hashes, and the wipe runs in that gap.
+      const sending = store.putDeliveries(second, [deliverySchema.parse(DELIVERY)], { kind: "key", id: "k" }, "api");
+      expect(await store.wipeIfEmpty(second)).toBe(true);
+      await expect(sending).rejects.toThrow("being deleted");
+    });
   });
 
   it("is refused for the only workspace a person owns", async () => {

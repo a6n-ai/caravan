@@ -9,7 +9,8 @@ export const Route = createFileRoute("/_app")({
     if (!shell) throw redirect({ to: "/sign-in", search: { redirect: location.pathname } });
     // Every member has an account, drivers included; everything else needs a page their role can open.
     const own = location.pathname === "/account" && shell.organization;
-    if (!own && !pagesFor(shell.roles).length) throw redirect({ to: "/" });
+    const adding = location.pathname === "/workspaces/new" && shell.canCreateWorkspace;
+    if (!own && !adding && !pagesFor(shell.roles).length) throw redirect({ to: "/" });
     return { shell };
   },
   component: App,

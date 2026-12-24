@@ -29,6 +29,7 @@ import { Route as AppSettingsDeliveryRouteImport } from './routes/_app/settings.
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings.members'
 import { Route as AppSettingsRolesRouteImport } from './routes/_app/settings.roles'
 import { Route as AppSettingsTeamsRouteImport } from './routes/_app/settings.teams'
+import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces_.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevWalkRouteImport } from './routes/api/dev/walk'
 import { Route as ApiMapStyleRouteImport } from './routes/api/map/style'
@@ -141,6 +142,11 @@ const AppSettingsTeamsRoute = AppSettingsTeamsRouteImport.update({
   path: '/settings/teams',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWorkspacesNewRoute = AppWorkspacesNewRouteImport.update({
+  id: '/workspaces_/new',
+  path: '/workspaces/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/teams': typeof AppSettingsTeamsRoute
+  '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -255,6 +262,7 @@ export interface FileRoutesByTo {
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/teams': typeof AppSettingsTeamsRoute
+  '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -290,6 +298,7 @@ export interface FileRoutesById {
   '/_app/settings/members': typeof AppSettingsMembersRoute
   '/_app/settings/roles': typeof AppSettingsRolesRoute
   '/_app/settings/teams': typeof AppSettingsTeamsRoute
+  '/_app/workspaces_/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -325,6 +334,7 @@ export interface FileRouteTypes {
     | '/settings/members'
     | '/settings/roles'
     | '/settings/teams'
+    | '/workspaces/new'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -358,6 +368,7 @@ export interface FileRouteTypes {
     | '/settings/members'
     | '/settings/roles'
     | '/settings/teams'
+    | '/workspaces/new'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -392,6 +403,7 @@ export interface FileRouteTypes {
     | '/_app/settings/members'
     | '/_app/settings/roles'
     | '/_app/settings/teams'
+    | '/_app/workspaces_/new'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -570,6 +582,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTeamsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/workspaces_/new': {
+      id: '/_app/workspaces_/new'
+      path: '/workspaces/new'
+      fullPath: '/workspaces/new'
+      preLoaderRoute: typeof AppWorkspacesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -669,6 +688,7 @@ interface AppRouteChildren {
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
   AppSettingsRolesRoute: typeof AppSettingsRolesRoute
   AppSettingsTeamsRoute: typeof AppSettingsTeamsRoute
+  AppWorkspacesNewRoute: typeof AppWorkspacesNewRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
   AppSettingsTeamsTeamIdRoute: typeof AppSettingsTeamsTeamIdRoute
 }
@@ -685,6 +705,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsMembersRoute: AppSettingsMembersRoute,
   AppSettingsRolesRoute: AppSettingsRolesRoute,
   AppSettingsTeamsRoute: AppSettingsTeamsRoute,
+  AppWorkspacesNewRoute: AppWorkspacesNewRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
   AppSettingsTeamsTeamIdRoute: AppSettingsTeamsTeamIdRoute,
 }

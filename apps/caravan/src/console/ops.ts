@@ -1,3 +1,4 @@
+import { deleteWorkspace } from "../services/workspaces";
 // Every console operation, each checking its own permission. The *.fns.ts files are the web doors to these.
 import type { Env } from "../env";
 import { createApiKey, listApps, revokeApiKey } from "../services/api-keys";
@@ -78,6 +79,11 @@ export const workspacePage = async (env: Env, headers: Headers) =>
 export async function renameWorkspace(env: Env, headers: Headers, input: { name: string }) {
   const p = await requireActor(env, headers, { resource: "organization", action: "update", write: true });
   await renameOrganization(env, p, headers, input.name);
+}
+
+export async function dropWorkspace(env: Env, headers: Headers, input: { slug: string }) {
+  const p = await requireActor(env, headers, { resource: "organization", action: "delete", write: true });
+  await deleteWorkspace(env, p, headers, input.slug);
 }
 
 export const dashboardPage = async (env: Env, headers: Headers) =>

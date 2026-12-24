@@ -23,6 +23,7 @@ export function ShellOrgSwitcher({ shell }: { shell: Shell }) {
   return (
     <OrgSwitcher activeId={shell.organization?.id} organizations={shell.organizations} role={role && ROLE_LABEL[role]} onSelect={(id) => void openOrganization(id)}>
       {allows(shell.roles, "settings", "manage") ? <DropdownMenuItem onClick={() => void navigate({ to: "/settings" })}>Workspace settings</DropdownMenuItem> : null}
+      {shell.canCreateWorkspace ? <DropdownMenuItem onClick={() => void navigate({ to: "/workspaces/new" })}>New workspace</DropdownMenuItem> : null}
     </OrgSwitcher>
   );
 }

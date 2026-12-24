@@ -64,7 +64,7 @@ function Members() {
         columns={[
           { header: "Name", kind: "name", cell: (r) => r.name || r.email },
           { header: "Email", secondary: true, cell: (r) => r.email },
-          { header: "Role", cell: (r) => (r.role ? <Badge variant="outline">{ROLE_LABEL[r.role]}</Badge> : "No role") },
+          { header: "Role", secondary: true, cell: (r) => (r.role ? <Badge variant="outline">{ROLE_LABEL[r.role]}</Badge> : "No role") },
           { header: "Status", cell: (r) => <Badge variant={r.status === "active" ? "success" : "warning"}>{r.status === "active" ? "Active" : "Invited"}</Badge> },
         ]}
         menu={(r) =>

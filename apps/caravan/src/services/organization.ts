@@ -23,10 +23,10 @@ export async function listRoles(env: Env, p: Principal) {
   }));
 }
 
-export async function readOrganizationName(env: Env, p: Principal): Promise<{ name: string }> {
+export async function readOrganizationName(env: Env, p: Principal): Promise<{ name: string; slug: string; canDelete: boolean }> {
   if (!allows(p.roles, "organization", "update")) throw new ForbiddenError();
-  const [row] = await securityDb(env).select({ name: organization.name }).from(organization).where(eq(organization.id, p.organizationId));
-  return { name: row?.name ?? "" };
+  const [row] = await securityDb(env).select({ name: organization.name, slug: organization.slug }).from(organization).where(eq(organization.id, p.organizationId));
+  return { name: row?.name ?? "", slug: row?.slug ?? "", canDelete: allows(p.roles, "organization", "delete") };
 }
 
 export async function renameOrganization(env: Env, p: Principal, headers: Headers, name: string): Promise<void> {

@@ -12,6 +12,8 @@ export type Shell = {
   organization: OrgRef | null;
   organizations: OrgRef[];
   roles: OrgRole[];
+  /** Owns a workspace and is under the limit. */
+  canCreateWorkspace: boolean;
   pendingInviteId: string | null;
   timeZone: string | null;
 };

@@ -31,6 +31,7 @@ const goesTo = (res: Response) => {
 
 // Every console operation, with input that would be accepted from someone allowed to run it.
 const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
+  dropWorkspace: (h) => ops.dropWorkspace(env, h, { slug: "x" }),
   membersPage: (h) => ops.membersPage(env, h),
   invite: (h) => ops.invite(env, h, { email: "x@y.example", role: "driver" }),
   cancelInvitation: (h) => ops.cancelInvitation(env, h, { invitationId: "inv_nothing" }),

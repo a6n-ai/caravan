@@ -1,15 +1,17 @@
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
-import { Toolbar } from "@foundry/ui/admin/toolbar";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { Button } from "@foundry/ui/button";
 import { toast } from "@foundry/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@foundry/ui/toggle-group";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { Package } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DayNav } from "../../components/day-picker";
 import { FixAddress } from "../../components/deliveries/fix-address";
@@ -89,7 +91,10 @@ function Deliveries() {
   useEffect(() => setSelected(null), [loadedDate, map]);
   // No day in the search means today, so the address stays plain.
   const goTo = (day: string | undefined) => void navigate({ search: (prev) => ({ ...prev, date: day }) });
-  const matching = pin ? rows.filter((r) => r.pin === "not_found") : rows;
+  const [query, setQuery] = useState("");
+  // Like the pin filter, the search belongs to the list: the map always shows the whole day.
+  const needle = map ? "" : query.trim().toLowerCase();
+  const matching = rows.filter((r) => (!pin || r.pin === "not_found") && (!needle || `${r.name} ${r.address}`.toLowerCase().includes(needle)));
   const actionsOf = (r: DeliveryRow) =>
     rowActions(r, canWrite, {
       edit: setEditing,
@@ -108,7 +113,7 @@ function Deliveries() {
     <>
       <PageHeader
         crumbs={[{ label: "Deliveries" }]}
-        description={`${pin ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date}${shell.timeZone === null ? " (UTC)" : ""}`}
+        description={`${pin || needle ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date}${shell.timeZone === null ? " (UTC)" : ""}`}
         actions={
           canWrite ? (
             <div className="flex gap-2">
@@ -139,6 +144,7 @@ function Deliveries() {
         />
       ) : null}
       <Toolbar
+        search={map ? undefined : <SearchInput value={query} onChange={setQuery} placeholder="Search name or address" />}
         view={
           <ToggleGroup
             type="single"
@@ -195,7 +201,7 @@ function Deliveries() {
           rows={matching.slice(0, MAX_ROWS)}
           rowKey={(r) => r.externalId}
           rowLabel={(r) => r.name}
-          empty={rows.length ? "No addresses are marked as not found on this day." : "No deliveries on this day."}
+          empty={<EmptyState icon={Package} title={rows.length ? "No deliveries match" : "No deliveries on this day"} description={rows.length ? "Try a different search or filter." : "Add one, import a file, or connect an app."} />}
           columns={[
             {
               header: "Name",

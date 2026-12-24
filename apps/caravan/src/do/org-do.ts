@@ -71,22 +71,16 @@ export class OrgDO extends DurableObject<Env> {
     else if (bound !== organizationId) throw new Error("store belongs to another organization");
   }
 
-  private holdsRecords(): boolean {
-    const one = (table: string) => this.ctx.storage.sql.exec(`SELECT 1 FROM ${table} LIMIT 1`).toArray().length > 0;
-    return one("delivery") || one("driver");
-  }
-
-  async isEmpty(organizationId: string): Promise<boolean> {
-    this.bind(organizationId);
-    return !this.holdsRecords();
-  }
-
   /** For a workspace being deleted: the check and the wipe happen with nothing in between. */
   async wipeIfEmpty(organizationId: string): Promise<boolean> {
     this.bind(organizationId);
-    if (this.holdsRecords()) return false;
+    const holds = (table: string) => this.ctx.storage.sql.exec(`SELECT 1 FROM ${table} LIMIT 1`).toArray().length > 0;
+    if (holds("delivery") || holds("driver")) return false;
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
+    // This object lives on: put the tables back so a delete that stops after this point can be run again.
+    migrate(this.ctx.storage);
+    this.fields = undefined;
     return true;
   }
 

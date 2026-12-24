@@ -85,13 +85,30 @@ describe("deleting a workspace", () => {
 
   it("is refused while it holds deliveries or drivers, keeping its keys", async () => {
     const { owner, second } = await two("ws-full");
+    const { secret } = await createApiKey(env, { organizationId: second, userId: owner.p.userId, roles: ["owner"] }, { name: "till" });
     await orgFor(env, second).putDeliveries(second, [deliverySchema.parse(DELIVERY)], { kind: "key", id: "k" }, "api");
     await expect(dropWorkspace(env, owner.headers, { slug: "ws-full-two" })).rejects.toMatchObject({ status: 409 });
+    // A refused delete must leave the connected app working.
+    expect(await resolveApiKey(env, secret)).not.toBeNull();
 
     const other = await two("ws-crew");
     await orgFor(env, other.second).addPendingDrivers(other.second, [{ name: "Sam", code: null, note: null }], { kind: "person", id: "x" });
     await expect(dropWorkspace(env, other.owner.headers, { slug: "ws-crew-two" })).rejects.toMatchObject({ status: 409 });
     expect(await exists(other.second)).toBe(true);
+  });
+
+  it("is refused while someone is a driver, even one never set up", async () => {
+    const { owner, second } = await two("ws-driver");
+    await join(second, "d@ws-driver.example", "driver");
+    await expect(dropWorkspace(env, owner.headers, { slug: "ws-driver-two" })).rejects.toMatchObject({ status: 409 });
+    expect(await exists(second)).toBe(true);
+  });
+
+  it("leaves a wiped store usable, so a delete that stopped half way can be run again", async () => {
+    const { second } = await two("ws-half");
+    const store = orgFor(env, second);
+    expect(await store.wipeIfEmpty(second)).toBe(true);
+    expect(await store.listDrivers(second)).toEqual([]);
   });
 
   it("is refused for the only workspace a person owns", async () => {

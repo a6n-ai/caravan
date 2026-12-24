@@ -1,10 +1,10 @@
 import { AppError, ForbiddenError } from "@foundry/commons/errors";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { createAuth } from "../auth";
 import { assertSameOrigin, requireSession } from "../auth/session";
 import { ensureDriversTeam } from "../core/drivers-team";
 import { securityDb } from "../db/security/client";
-import { apiKey, organization } from "../db/security/schema";
+import { apiKey, member, organization } from "../db/security/schema";
 import { orgFor } from "../do/client";
 import type { Env } from "../env";
 import { allows } from "../shared/permissions";
@@ -43,13 +43,29 @@ export async function deleteWorkspace(env: Env, p: Principal, headers: Headers, 
   if (row?.slug !== slug) throw new AppError("Type the short name exactly.", 400);
   const next = (await ownedBy(env, p.userId)).find((o) => o.id !== p.organizationId);
   if (!next) throw new AppError("This is your only workspace, so it cannot be deleted.", 409);
-  const store = orgFor(env, p.organizationId);
   const busy = () => new AppError("Only an empty workspace can be deleted. This one has deliveries or drivers.", 409);
-  if (!(await store.isEmpty(p.organizationId))) throw busy();
-  // Keys go before the data, so a connected app cannot send into a workspace that is going. They have no foreign key.
-  await db.delete(apiKey).where(eq(apiKey.referenceId, p.organizationId));
-  if (!(await store.wipeIfEmpty(p.organizationId))) throw busy();
-  await setActiveOrganization(env, headers, p.userId, next.id);
-  // Members, invites and teams go with it by foreign key.
-  await db.delete(organization).where(eq(organization.id, p.organizationId));
+  // A driver who has not been set up yet is not in the store, only here.
+  const members = await db.select({ role: member.role }).from(member).where(eq(member.organizationId, p.organizationId));
+  if (members.some((m) => parseRoles(m.role).includes("driver"))) throw busy();
+  // Keys are only switched off until the workspace is surely going, so a connected app cannot send into it
+  // and a refused or failed delete gives them back.
+  const off = await db
+    .update(apiKey)
+    .set({ enabled: false })
+    .where(and(eq(apiKey.referenceId, p.organizationId), eq(apiKey.enabled, true)))
+    .returning({ id: apiKey.id });
+  let gone = false;
+  try {
+    // Before the wipe: if this fails, nothing has been lost.
+    await setActiveOrganization(env, headers, p.userId, next.id);
+    if (!(await orgFor(env, p.organizationId).wipeIfEmpty(p.organizationId))) {
+      await setActiveOrganization(env, headers, p.userId, p.organizationId);
+      throw busy();
+    }
+    // Members, invites, teams and keys go with it by foreign key.
+    await db.delete(organization).where(eq(organization.id, p.organizationId));
+    gone = true;
+  } finally {
+    if (!gone && off.length) await db.update(apiKey).set({ enabled: true }).where(inArray(apiKey.id, off.map((k) => k.id)));
+  }
 }

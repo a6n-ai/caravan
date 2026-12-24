@@ -1,12 +1,16 @@
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { FilterMenu } from "@foundry/ui/admin/filter-menu";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { Button } from "@foundry/ui/button";
 import { Label } from "@foundry/ui/label";
 import { Switch } from "@foundry/ui/switch";
 import { toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { Truck } from "lucide-react";
 import { useState } from "react";
 import { Field } from "../../components/field";
 import { AddDriversForm } from "../../components/drivers/add-drivers-form";
@@ -36,38 +40,45 @@ function Drivers() {
   const [linking, setLinking] = useState<RosterRow | null>(null);
   const canAdd = allows(shell.roles, "invitation", "create");
   const canWrite = allows(shell.roles, "driver", "write");
-  const rows: Row[] = [
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<{ status?: string }>({});
+  const all: Row[] = [
     ...drivers.map((d): Row => ({ key: d.userId, email: d.email, name: d.name, driver: d })),
     ...invites.map((i): Row => ({ key: `invite:${i.email}`, email: i.email, name: i.email, driver: null })),
   ];
+  // The choices are the statuses on screen, so none is ever empty.
+  const statuses = [...new Set(all.map((r) => driverStatus(r.driver)))];
+  const needle = query.trim().toLowerCase();
+  const rows = all.filter(
+    (r) => (!needle || `${r.name} ${r.email} ${r.driver?.profile?.code ?? ""}`.toLowerCase().includes(needle)) && (!filter.status || driverStatus(r.driver) === filter.status),
+  );
   return (
     <>
       <PageHeader
         crumbs={[{ label: "Drivers" }]}
         description="Shifts and limits used when routes are planned."
-        actions={
-          canAdd || canWrite ? (
-            <div className="flex gap-2">
-              {canAdd ? (
-                <CreateDialog trigger="Add driver" title="Add driver">
-                  {(done) => <InviteForm roles={["driver"]} done={() => void router.invalidate().then(done)} />}
-                </CreateDialog>
-              ) : null}
-              {canWrite ? (
-                <CreateDialog trigger="Add drivers without a login" title="Add drivers without a login">
-                  {(done) => <AddDriversForm done={() => void router.invalidate().then(done)} />}
-                </CreateDialog>
-              ) : null}
-            </div>
-          ) : undefined
-        }
       />
+      <Toolbar
+        search={<SearchInput value={query} onChange={setQuery} placeholder="Search name, email or code" />}
+        filters={<FilterMenu facets={[{ key: "status", label: "Status", options: statuses.map((s) => ({ value: s, label: s })) }]} value={filter} onChange={(next) => setFilter({ status: next.status as string | undefined })} />}
+      >
+        {canAdd ? (
+          <CreateDialog trigger="Add driver" title="Add driver">
+            {(done) => <InviteForm roles={["driver"]} done={() => void router.invalidate().then(done)} />}
+          </CreateDialog>
+        ) : null}
+        {canWrite ? (
+          <CreateDialog trigger="Add drivers without a login" title="Add drivers without a login">
+            {(done) => <AddDriversForm done={() => void router.invalidate().then(done)} />}
+          </CreateDialog>
+        ) : null}
+      </Toolbar>
       <ResourceTable<Row>
         label="Drivers"
         rows={rows}
         rowKey={(r) => r.key}
         rowLabel={(r) => (r.driver?.pending ? r.name : r.email)}
-        empty={canAdd ? "No drivers yet. Add one with Add driver." : "No drivers yet."}
+        empty={<EmptyState icon={Truck} title={all.length ? "No drivers match" : "No drivers yet"} description={all.length ? "Try a different search or filter." : canAdd ? "Add one with Add driver." : "Nobody has added a driver."} />}
         columns={[
           {
             header: "Name",

@@ -27,7 +27,9 @@ export type MenuItem = { to: ConsolePath; label: string; exact?: boolean; childr
 /** The sidebar's groups: the daily work, then setup, with Settings as one section. */
 export function menuFor(roles: readonly OrgRole[]): MenuItem[][] {
   const pages: MenuItem[] = pagesFor(roles).map(({ to, label }) => ({ to, label }));
-  const inside = pages.flatMap((p) => (SETTINGS_PAGES[p.to] ? [{ to: p.to, label: SETTINGS_PAGES[p.to]!, exact: true }] : []));
+  const sections = pages.flatMap((p) => (SETTINGS_PAGES[p.to] ? [{ to: p.to, label: SETTINGS_PAGES[p.to]!, exact: true }] : []));
+  // The directory leads the section, so Settings opens on it.
+  const inside: MenuItem[] = sections.length ? [{ to: "/settings", label: "Overview", exact: true }, ...sections] : [];
   const work = pages.filter((p) => !SETTINGS_PAGES[p.to] && p.to !== "/settings" && p.to !== "/api-keys");
   const setup: MenuItem[] = [...pages.filter((p) => p.to === "/api-keys"), ...(inside.length ? [{ to: "/settings" as const, label: "Settings", children: inside }] : [])];
   return [work, setup].filter((group) => group.length > 0);

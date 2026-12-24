@@ -388,8 +388,9 @@ describe("the sidebar", () => {
 
   it("lists every page once, with Settings as one section", () => {
     const menu = menuFor(["owner"]);
-    expect(flat(menu).map((i) => i.to).sort()).toEqual(["/api-keys", "/dashboard", "/deliveries", "/drivers", "/plan", "/settings/delivery", "/settings/members", "/settings/roles", "/settings/teams", "/settings/workspace"]);
+    expect(flat(menu).map((i) => i.to).sort()).toEqual(["/api-keys", "/dashboard", "/deliveries", "/drivers", "/plan", "/settings", "/settings/delivery", "/settings/members", "/settings/roles", "/settings/teams", "/settings/workspace"]);
     expect(menu.flat().filter((i) => i.to === "/settings")).toHaveLength(1);
+    expect(menu.flat().find((i) => i.to === "/settings")!.children![0].to).toBe("/settings");
   });
 
   it("has no setup group for a dispatcher", () => {

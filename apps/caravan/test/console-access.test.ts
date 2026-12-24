@@ -397,3 +397,12 @@ describe("the sidebar", () => {
     expect(menuFor(["dispatcher"])).toHaveLength(1);
   });
 });
+
+describe("a driver's one page", () => {
+  it("opens the account page and nothing else", async () => {
+    const { organizationId } = await org("driver-account");
+    const driver = await join(organizationId, "d@driver-account.example", "driver");
+    expect((await visit("/account", driver.headers)).status).toBe(200);
+    for (const path of ["/dashboard", "/settings", "/settings/members", "/settings/roles"]) expect(goesTo(await visit(path, driver.headers)), path).toBe("/");
+  });
+});

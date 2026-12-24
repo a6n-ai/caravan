@@ -38,14 +38,19 @@ export async function renameSelf(env: Env, headers: Headers, name: string): Prom
   await authCall(() => createAuth(env).api.updateUser({ headers, body: { name: trimmed } }));
 }
 
-export async function changeOwnPassword(env: Env, headers: Headers, input: { current: string; next: string }): Promise<void> {
+/** Returns the headers carrying this device's new sign-in cookie; on the web the auth plugin has already set it. */
+export async function changeOwnPassword(env: Env, headers: Headers, input: { current: string; next: string }): Promise<Headers> {
   assertSameOrigin(env, headers);
   const me = await current(env, headers);
   if (!(await passwordChangeWithinCap(env, me.user.id))) throw new AppError("Too many tries. Wait ten minutes and try again.", 429);
-  const auth = createAuth(env);
-  await authCall(() => auth.api.changePassword({ headers, body: { currentPassword: input.current, newPassword: input.next } }));
-  // Separately: changePassword's own flag replaces this session too, which would sign this device out.
-  await authCall(() => auth.api.revokeOtherSessions({ headers }));
+  // The flag ends every session, this one too, and starts a new one: a copy of the old cookie stops working.
+  const changed = await authCall(() =>
+    createAuth(env).api.changePassword({ headers, returnHeaders: true, body: { currentPassword: input.current, newPassword: input.next, revokeOtherSessions: true } }),
+  );
+  // A new session starts in the oldest organization; keep the one this person was working in.
+  const { token } = changed.response;
+  if (token) await securityDb(env).update(session).set({ activeOrganizationId: me.session.activeOrganizationId }).where(eq(session.token, token));
+  return changed.headers;
 }
 
 export async function signOutDevice(env: Env, headers: Headers, sessionId: string): Promise<void> {

@@ -13,7 +13,10 @@ export const renameSelfFn = createServerFn({ method: "POST" })
 
 export const changePasswordFn = createServerFn({ method: "POST" })
   .validator(z.object({ current: z.string().min(1).max(128), next: z.string().min(8).max(128) }))
-  .handler(({ data }) => run(() => changeOwnPassword(env, getRequestHeaders(), data)));
+  // The returned headers hold the new cookie, so nothing of them goes back to the page.
+  .handler(async ({ data }) => {
+    await run(() => changeOwnPassword(env, getRequestHeaders(), data));
+  });
 
 export const signOutDeviceFn = createServerFn({ method: "POST" })
   .validator(z.object({ sessionId: z.string().min(1).max(64) }))

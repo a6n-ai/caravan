@@ -39,12 +39,16 @@ describe("account", () => {
     expect(await alive(owner.headers)).toBe(true);
   });
 
-  it("changes the password, keeping this device and signing out the others", async () => {
-    const { owner } = await org("acct-pw");
+  it("changes the password and replaces every session, this device's included", async () => {
+    const { organizationId, owner } = await org("acct-pw");
     const other = await cookies(owner.email);
-    await changeOwnPassword(env, owner.headers, { current: PASSWORD, next: NEXT });
-    expect(await alive(owner.headers)).toBe(true);
+    const sent = await changeOwnPassword(env, owner.headers, { current: PASSWORD, next: NEXT });
+    // A copy of the old cookie must be worth nothing.
+    expect(await alive(owner.headers)).toBe(false);
     expect(await alive(other)).toBe(false);
+    const fresh = new Headers({ cookie: sent.getSetCookie().map((c) => c.split(";")[0]).join("; ") });
+    const now = await createAuth(env).api.getSession({ headers: fresh, query: { disableCookieCache: true } });
+    expect(now?.session.activeOrganizationId).toBe(organizationId);
   });
 
   it("refuses a wrong current password and stops after five tries", async () => {

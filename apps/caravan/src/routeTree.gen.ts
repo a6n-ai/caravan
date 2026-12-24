@@ -21,9 +21,11 @@ import { Route as AppDeliveriesRouteImport } from './routes/_app/deliveries'
 import { Route as AppDriversRouteImport } from './routes/_app/drivers'
 import { Route as AppMembersRouteImport } from './routes/_app/members'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
+import { Route as AppSettingsDeliveryRouteImport } from './routes/_app/settings.delivery'
+import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings.members'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevWalkRouteImport } from './routes/api/dev/walk'
 import { Route as ApiMapStyleRouteImport } from './routes/api/map/style'
@@ -95,11 +97,6 @@ const AppPlanRoute = AppPlanRouteImport.update({
   path: '/plan',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRoute,
-} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -109,6 +106,21 @@ const InviteIdRoute = InviteIdRouteImport.update({
   id: '/invite/$id',
   path: '/invite/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsDeliveryRoute = AppSettingsDeliveryRouteImport.update({
+  id: '/settings/delivery',
+  path: '/settings/delivery',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsMembersRoute = AppSettingsMembersRouteImport.update({
+  id: '/settings/members',
+  path: '/settings/members',
+  getParentRoute: () => AppRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -179,9 +191,10 @@ export interface FileRoutesByFullPath {
   '/drivers': typeof AppDriversRoute
   '/members': typeof AppMembersRoute
   '/plan': typeof AppPlanRoute
-  '/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$id': typeof InviteIdRoute
+  '/settings/delivery': typeof AppSettingsDeliveryRoute
+  '/settings/members': typeof AppSettingsMembersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -189,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
+  '/settings/': typeof AppSettingsIndexRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
   '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
@@ -206,9 +220,10 @@ export interface FileRoutesByTo {
   '/drivers': typeof AppDriversRoute
   '/members': typeof AppMembersRoute
   '/plan': typeof AppPlanRoute
-  '/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$id': typeof InviteIdRoute
+  '/settings/delivery': typeof AppSettingsDeliveryRoute
+  '/settings/members': typeof AppSettingsMembersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -216,6 +231,7 @@ export interface FileRoutesByTo {
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
+  '/settings': typeof AppSettingsIndexRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
   '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
@@ -235,9 +251,10 @@ export interface FileRoutesById {
   '/_app/drivers': typeof AppDriversRoute
   '/_app/members': typeof AppMembersRoute
   '/_app/plan': typeof AppPlanRoute
-  '/_app/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$id': typeof InviteIdRoute
+  '/_app/settings/delivery': typeof AppSettingsDeliveryRoute
+  '/_app/settings/members': typeof AppSettingsMembersRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -245,6 +262,7 @@ export interface FileRoutesById {
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
   '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
@@ -264,9 +282,10 @@ export interface FileRouteTypes {
     | '/drivers'
     | '/members'
     | '/plan'
-    | '/settings'
     | '/api/health'
     | '/invite/$id'
+    | '/settings/delivery'
+    | '/settings/members'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -274,6 +293,7 @@ export interface FileRouteTypes {
     | '/api/v1/me'
     | '/api/v1/routes'
     | '/api/v1/schema'
+    | '/settings/'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
     | '/api/map/glyphs/$fontstack/$range'
@@ -291,9 +311,10 @@ export interface FileRouteTypes {
     | '/drivers'
     | '/members'
     | '/plan'
-    | '/settings'
     | '/api/health'
     | '/invite/$id'
+    | '/settings/delivery'
+    | '/settings/members'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -301,6 +322,7 @@ export interface FileRouteTypes {
     | '/api/v1/me'
     | '/api/v1/routes'
     | '/api/v1/schema'
+    | '/settings'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
     | '/api/map/glyphs/$fontstack/$range'
@@ -319,9 +341,10 @@ export interface FileRouteTypes {
     | '/_app/drivers'
     | '/_app/members'
     | '/_app/plan'
-    | '/_app/settings'
     | '/api/health'
     | '/invite/$id'
+    | '/_app/settings/delivery'
+    | '/_app/settings/members'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -329,6 +352,7 @@ export interface FileRouteTypes {
     | '/api/v1/me'
     | '/api/v1/routes'
     | '/api/v1/schema'
+    | '/_app/settings/'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
     | '/api/map/glyphs/$fontstack/$range'
@@ -442,13 +466,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPlanRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/settings': {
-      id: '/_app/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -462,6 +479,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/invite/$id'
       preLoaderRoute: typeof InviteIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/delivery': {
+      id: '/_app/settings/delivery'
+      path: '/settings/delivery'
+      fullPath: '/settings/delivery'
+      preLoaderRoute: typeof AppSettingsDeliveryRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/members': {
+      id: '/_app/settings/members'
+      path: '/settings/members'
+      fullPath: '/settings/members'
+      preLoaderRoute: typeof AppSettingsMembersRouteImport
+      parentRoute: typeof AppRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -550,7 +588,9 @@ interface AppRouteChildren {
   AppDriversRoute: typeof AppDriversRoute
   AppMembersRoute: typeof AppMembersRoute
   AppPlanRoute: typeof AppPlanRoute
-  AppSettingsRoute: typeof AppSettingsRoute
+  AppSettingsDeliveryRoute: typeof AppSettingsDeliveryRoute
+  AppSettingsMembersRoute: typeof AppSettingsMembersRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -560,7 +600,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppDriversRoute: AppDriversRoute,
   AppMembersRoute: AppMembersRoute,
   AppPlanRoute: AppPlanRoute,
-  AppSettingsRoute: AppSettingsRoute,
+  AppSettingsDeliveryRoute: AppSettingsDeliveryRoute,
+  AppSettingsMembersRoute: AppSettingsMembersRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

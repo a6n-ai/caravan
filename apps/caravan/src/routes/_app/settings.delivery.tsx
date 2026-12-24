@@ -7,8 +7,8 @@ import { TimeZoneForm } from "../../components/settings/time-zone-form";
 import { requirePage } from "../../components/lib/require-page";
 import { getFieldSettings, getRetention, getStartPoint } from "../../console/settings.fns";
 
-export const Route = createFileRoute("/_app/settings")({
-  beforeLoad: ({ context }) => requirePage(context.shell, "/settings"),
+export const Route = createFileRoute("/_app/settings/delivery")({
+  beforeLoad: ({ context }) => requirePage(context.shell, "/settings/delivery"),
   loader: async () => {
     const [fields, days, start] = await Promise.all([getFieldSettings(), getRetention(), getStartPoint()]);
     return { fields, days, start };

@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_app/dashboard")({
 const link = "rounded-sm underline underline-offset-4 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const STEPS = [
-  { key: "fields", label: "Choose your delivery fields", to: "/settings" },
+  { key: "fields", label: "Choose your delivery fields", to: "/settings/delivery" },
   { key: "driver", label: "Add a driver", to: "/drivers" },
   { key: "app", label: "Connect an app", to: "/api-keys" },
 ] as const;

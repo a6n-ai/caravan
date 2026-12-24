@@ -7,6 +7,7 @@ export const CONSOLE_PAGES = [
   { to: "/plan", label: "Plan", resource: "route", action: "read" },
   { to: "/drivers", label: "Drivers", resource: "driver", action: "read" },
   { to: "/settings/members", label: "Members", resource: "member", action: "update" },
+  { to: "/settings/teams", label: "Teams", resource: "team", action: "update" },
   { to: "/api-keys", label: "Connected apps", resource: "apikey", action: "manage" },
   { to: "/settings", label: "Settings", resource: "settings", action: "manage" },
   { to: "/settings/delivery", label: "Delivery settings", resource: "settings", action: "manage" },
@@ -17,7 +18,7 @@ export type ConsolePath = (typeof CONSOLE_PAGES)[number]["to"];
 export const pagesFor = (roles: readonly OrgRole[]) => CONSOLE_PAGES.filter((page) => allows(roles, page.resource, page.action));
 
 // Pages that live inside Settings: the sidebar drills into them.
-const SETTINGS_PAGES: Partial<Record<ConsolePath, string>> = { "/settings/members": "Members", "/settings/delivery": "Delivery" };
+const SETTINGS_PAGES: Partial<Record<ConsolePath, string>> = { "/settings/members": "Members", "/settings/teams": "Teams", "/settings/delivery": "Delivery" };
 
 export type MenuItem = { to: ConsolePath; label: string; exact?: boolean; children?: MenuItem[] };
 

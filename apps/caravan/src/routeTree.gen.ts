@@ -26,6 +26,7 @@ import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
 import { Route as AppSettingsDeliveryRouteImport } from './routes/_app/settings.delivery'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings.members'
+import { Route as AppSettingsTeamsRouteImport } from './routes/_app/settings.teams'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevWalkRouteImport } from './routes/api/dev/walk'
 import { Route as ApiMapStyleRouteImport } from './routes/api/map/style'
@@ -122,6 +123,11 @@ const AppSettingsMembersRoute = AppSettingsMembersRouteImport.update({
   path: '/settings/members',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsTeamsRoute = AppSettingsTeamsRouteImport.update({
+  id: '/settings/teams',
+  path: '/settings/teams',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -195,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/invite/$id': typeof InviteIdRoute
   '/settings/delivery': typeof AppSettingsDeliveryRoute
   '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/teams': typeof AppSettingsTeamsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -224,6 +231,7 @@ export interface FileRoutesByTo {
   '/invite/$id': typeof InviteIdRoute
   '/settings/delivery': typeof AppSettingsDeliveryRoute
   '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/teams': typeof AppSettingsTeamsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -255,6 +263,7 @@ export interface FileRoutesById {
   '/invite/$id': typeof InviteIdRoute
   '/_app/settings/delivery': typeof AppSettingsDeliveryRoute
   '/_app/settings/members': typeof AppSettingsMembersRoute
+  '/_app/settings/teams': typeof AppSettingsTeamsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -286,6 +295,7 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/settings/delivery'
     | '/settings/members'
+    | '/settings/teams'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/settings/delivery'
     | '/settings/members'
+    | '/settings/teams'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -345,6 +356,7 @@ export interface FileRouteTypes {
     | '/invite/$id'
     | '/_app/settings/delivery'
     | '/_app/settings/members'
+    | '/_app/settings/teams'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -501,6 +513,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsMembersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/teams': {
+      id: '/_app/settings/teams'
+      path: '/settings/teams'
+      fullPath: '/settings/teams'
+      preLoaderRoute: typeof AppSettingsTeamsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -590,6 +609,7 @@ interface AppRouteChildren {
   AppPlanRoute: typeof AppPlanRoute
   AppSettingsDeliveryRoute: typeof AppSettingsDeliveryRoute
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
+  AppSettingsTeamsRoute: typeof AppSettingsTeamsRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
@@ -602,6 +622,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPlanRoute: AppPlanRoute,
   AppSettingsDeliveryRoute: AppSettingsDeliveryRoute,
   AppSettingsMembersRoute: AppSettingsMembersRoute,
+  AppSettingsTeamsRoute: AppSettingsTeamsRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 

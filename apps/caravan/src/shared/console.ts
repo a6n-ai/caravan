@@ -93,3 +93,8 @@ export type PlanPage = {
     publishGate: { ok: true } | { ok: false; reason: string; count: number };
   } | null;
 };
+
+export type TeamsPage = {
+  teams: { id: string; name: string; locked: boolean; members: { userId: string; name: string }[] }[];
+  people: { id: string; name: string }[];
+};

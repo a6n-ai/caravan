@@ -1,7 +1,8 @@
 import { AppShell } from "@foundry/ui/admin/app-shell";
 import { ConsoleRouterProvider } from "@foundry/ui/admin/router";
 import { UserMenu } from "@foundry/ui/admin/user-menu";
-import { Outlet } from "@tanstack/react-router";
+import { DropdownMenuItem } from "@foundry/ui/dropdown-menu";
+import { Link, Outlet } from "@tanstack/react-router";
 import { Building2, KeyRound, LayoutDashboard, LayoutGrid, Package, Route, Settings, ShieldCheck, Truck, Users, UsersRound } from "lucide-react";
 import type { Shell } from "../shared/console";
 import { CommandPalette } from "./command-palette";
@@ -29,7 +30,11 @@ export function ConsoleLayout({ shell }: { shell: Shell }) {
           </>
         }
         nav={nav}
-        userMenu={<UserMenu email={shell.user.email} name={shell.user.name} themeKey={THEME_KEY} onSignOut={() => void signOut()} />}
+        userMenu={
+          <UserMenu email={shell.user.email} name={shell.user.name} themeKey={THEME_KEY} onSignOut={() => void signOut()}>
+            <DropdownMenuItem render={<Link to="/account" />}>Account</DropdownMenuItem>
+          </UserMenu>
+        }
       >
         <Outlet />
       </AppShell>

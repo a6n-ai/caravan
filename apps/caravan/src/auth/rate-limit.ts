@@ -51,3 +51,7 @@ export async function emailWithinCap(env: Env, path: string, email: string, devi
   // The device count first: a device over its own limit does not spend any of the shared ceiling.
   return (await count(env, `${scope}-device:${device}`)) <= max && (await count(env, `${scope}-known:${who}`)) <= max * KNOWN_CEILING;
 }
+
+// A password change from our own server code skips better-auth's limiter, so someone holding an open session
+// is capped here.
+export const passwordChangeWithinCap = async (env: Env, userId: string) => (await count(env, `pw-change:${userId}`)) <= 5;

@@ -7,7 +7,9 @@ export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ location }) => {
     const shell = await getShell();
     if (!shell) throw redirect({ to: "/sign-in", search: { redirect: location.pathname } });
-    if (!pagesFor(shell.roles).length) throw redirect({ to: "/" });
+    // Every member has an account, drivers included; everything else needs a page their role can open.
+    const own = location.pathname === "/account" && shell.organization;
+    if (!own && !pagesFor(shell.roles).length) throw redirect({ to: "/" });
     return { shell };
   },
   component: App,

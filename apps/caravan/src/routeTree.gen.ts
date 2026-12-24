@@ -15,6 +15,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppApiKeysRouteImport } from './routes/_app/api-keys'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDeliveriesRouteImport } from './routes/_app/deliveries'
@@ -69,6 +70,11 @@ const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppApiKeysRoute = AppApiKeysRouteImport.update({
   id: '/api-keys',
@@ -203,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/account': typeof AppAccountRoute
   '/api-keys': typeof AppApiKeysRoute
   '/dashboard': typeof AppDashboardRoute
   '/deliveries': typeof AppDeliveriesRoute
@@ -235,6 +242,7 @@ export interface FileRoutesByTo {
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/account': typeof AppAccountRoute
   '/api-keys': typeof AppApiKeysRoute
   '/dashboard': typeof AppDashboardRoute
   '/deliveries': typeof AppDeliveriesRoute
@@ -269,6 +277,7 @@ export interface FileRoutesById {
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/_app/account': typeof AppAccountRoute
   '/_app/api-keys': typeof AppApiKeysRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/deliveries': typeof AppDeliveriesRoute
@@ -303,6 +312,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/reset-password'
     | '/sign-in'
+    | '/account'
     | '/api-keys'
     | '/dashboard'
     | '/deliveries'
@@ -335,6 +345,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/reset-password'
     | '/sign-in'
+    | '/account'
     | '/api-keys'
     | '/dashboard'
     | '/deliveries'
@@ -368,6 +379,7 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/reset-password'
     | '/sign-in'
+    | '/_app/account'
     | '/_app/api-keys'
     | '/_app/dashboard'
     | '/_app/deliveries'
@@ -459,6 +471,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/account': {
+      id: '/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/api-keys': {
       id: '/_app/api-keys'
@@ -639,6 +658,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
   AppApiKeysRoute: typeof AppApiKeysRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppDeliveriesRoute: typeof AppDeliveriesRoute
@@ -654,6 +674,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
   AppApiKeysRoute: AppApiKeysRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppDeliveriesRoute: AppDeliveriesRoute,

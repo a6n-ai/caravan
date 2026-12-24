@@ -46,6 +46,7 @@ export function CommandPalette({ shell }: { shell: Shell }) {
                 {page.label}
               </CommandMenuItem>
             ))}
+            <CommandMenuItem callback={() => void navigate({ to: "/account" })}>Account</CommandMenuItem>
           </CommandMenuGroup>
         </CommandMenuList>
       </CommandMenu>

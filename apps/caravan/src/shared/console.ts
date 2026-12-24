@@ -96,7 +96,7 @@ export type PlanPage = {
 
 export type TeamsPage = {
   teams: { id: string; name: string; locked: boolean; members: { userId: string; name: string }[] }[];
-  people: { id: string; name: string }[];
+  people: { id: string; name: string; email: string; role: OrgRole | null }[];
 };
 
 export type Account = { name: string; email: string; devices: { id: string; agent: string; lastSeen: number; current: boolean }[] };

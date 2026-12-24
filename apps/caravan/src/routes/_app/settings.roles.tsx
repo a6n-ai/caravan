@@ -1,8 +1,14 @@
-import { RolesScreen } from "@foundry/ui/admin/org/roles";
+import { Badge } from "@foundry/ui/admin/badge";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { PageHeader } from "@foundry/ui/admin/page-header";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { errorText } from "../../components/lib/error-text";
+import { ResourceTable } from "@foundry/ui/admin/resource-table";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
+import { createFileRoute } from "@tanstack/react-router";
+import { ShieldCheck } from "lucide-react";
+import { useState } from "react";
 import { requirePage } from "../../components/lib/require-page";
+import { ROLE_LABEL } from "../../components/role-select";
 import { getRoles } from "../../console/organization.fns";
 
 export const Route = createFileRoute("/_app/settings/roles")({
@@ -11,29 +17,45 @@ export const Route = createFileRoute("/_app/settings/roles")({
   component: Roles,
 });
 
-// The four roles are fixed, so the screen is read only and these are never called.
-const never = async () => ({ ok: true as const });
-
+// The four roles are fixed, so this is for reading only.
 function Roles() {
   const { roles, groups } = Route.useLoaderData();
-  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [opened, setOpened] = useState<(typeof roles)[number] | null>(null);
+  const needle = query.trim().toLowerCase();
+  const rows = roles.filter((r) => !needle || ROLE_LABEL[r.name].toLowerCase().includes(needle));
   return (
     <>
-      <PageHeader crumbs={[{ label: "Settings", to: "/settings" }, { label: "Roles" }]} />
-      <RolesScreen
-        roles={roles}
-        groups={groups}
-        mine={[]}
-        canCreate={false}
-        canUpdate={false}
-        canDelete={false}
-        showPermissions
-        description="What each role can do in this workspace."
-        footer="People get a role when they are invited. Change it under Members."
-        actions={{ create: never, update: never, remove: never }}
-        errorText={errorText}
-        onChanged={() => router.invalidate()}
+      <PageHeader crumbs={[{ label: "Settings", to: "/settings" }, { label: "Roles" }]} description="What each role can do in this workspace. Change a person's role under Members." />
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search roles" />} />
+      <ResourceTable<(typeof roles)[number]>
+        label="Roles"
+        rows={rows}
+        rowKey={(r) => r.name}
+        rowLabel={(r) => ROLE_LABEL[r.name]}
+        empty={<EmptyState icon={ShieldCheck} title="No roles match" description="Try a different name." />}
+        columns={[
+          { header: "Role", kind: "name", cell: (r) => ROLE_LABEL[r.name] },
+          { header: "Type", cell: () => <Badge variant="outline">Built-in</Badge> },
+          { header: "Members", numeric: true, cell: (r) => r.memberCount },
+        ]}
+        menu={(r) => [{ label: "View role", onSelect: () => setOpened(r) }]}
       />
+      <CreateDialog title={opened ? ROLE_LABEL[opened.name] : "Role"} open={opened !== null} onOpenChange={(open) => !open && setOpened(null)}>
+        {() => (
+          <dl className="grid gap-3 text-sm">
+            {groups.map((g) => {
+              const held = g.actions.filter((a) => opened?.permissions.includes(a.permission));
+              return held.length ? (
+                <div key={g.resource}>
+                  <dt className="font-medium">{g.label}</dt>
+                  <dd className="text-muted-foreground">{held.map((a) => a.label).join(", ")}</dd>
+                </div>
+              ) : null;
+            })}
+          </dl>
+        )}
+      </CreateDialog>
     </>
   );
 }

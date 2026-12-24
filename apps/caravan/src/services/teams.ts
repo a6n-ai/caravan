@@ -6,7 +6,7 @@ import { member, team, teamMember, user } from "../db/security/schema";
 import type { Env } from "../env";
 import type { TeamsPage } from "../shared/console";
 import { allows } from "../shared/permissions";
-import { DRIVERS_TEAM } from "../shared/roles";
+import { DRIVERS_TEAM, parseRoles } from "../shared/roles";
 import { authCall } from "./members";
 import type { Principal } from "./principal";
 
@@ -37,7 +37,7 @@ export async function listTeams(env: Env, p: Principal): Promise<TeamsPage> {
   const db = securityDb(env);
   const teams = await db.select({ id: team.id, name: team.name }).from(team).where(eq(team.organizationId, p.organizationId)).orderBy(team.name);
   const people = await db
-    .select({ id: user.id, name: user.name })
+    .select({ id: user.id, name: user.name, email: user.email, role: member.role })
     .from(member)
     .innerJoin(user, eq(user.id, member.userId))
     .where(eq(member.organizationId, p.organizationId))
@@ -50,7 +50,7 @@ export async function listTeams(env: Env, p: Principal): Promise<TeamsPage> {
     .where(eq(team.organizationId, p.organizationId))
     .orderBy(user.name);
   return {
-    people,
+    people: people.map((person) => ({ ...person, role: parseRoles(person.role)[0] ?? null })),
     teams: teams.map((t) => ({
       ...t,
       locked: t.name === DRIVERS_TEAM,

@@ -29,7 +29,6 @@ import { Route as AppSettingsDeliveryRouteImport } from './routes/_app/settings.
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings.members'
 import { Route as AppSettingsRolesRouteImport } from './routes/_app/settings.roles'
 import { Route as AppSettingsTeamsRouteImport } from './routes/_app/settings.teams'
-import { Route as AppSettingsWorkspaceRouteImport } from './routes/_app/settings.workspace'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevWalkRouteImport } from './routes/api/dev/walk'
 import { Route as ApiMapStyleRouteImport } from './routes/api/map/style'
@@ -37,6 +36,7 @@ import { Route as ApiV1DeliveriesRouteImport } from './routes/api/v1/deliveries'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
 import { Route as ApiV1RoutesRouteImport } from './routes/api/v1/routes'
 import { Route as ApiV1SchemaRouteImport } from './routes/api/v1/schema'
+import { Route as AppSettingsTeamsTeamIdRouteImport } from './routes/_app/settings.teams_.$teamId'
 import { Route as ApiMapSpritesFileRouteImport } from './routes/api/map/sprites/$file'
 import { Route as ApiV1DeliveriesRemoveRouteImport } from './routes/api/v1/deliveries.remove'
 import { Route as ApiMapGlyphsFontstackRangeRouteImport } from './routes/api/map/glyphs/$fontstack/$range'
@@ -141,11 +141,6 @@ const AppSettingsTeamsRoute = AppSettingsTeamsRouteImport.update({
   path: '/settings/teams',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsWorkspaceRoute = AppSettingsWorkspaceRouteImport.update({
-  id: '/settings/workspace',
-  path: '/settings/workspace',
-  getParentRoute: () => AppRoute,
-} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -180,6 +175,11 @@ const ApiV1SchemaRoute = ApiV1SchemaRouteImport.update({
   id: '/api/v1/schema',
   path: '/api/v1/schema',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppSettingsTeamsTeamIdRoute = AppSettingsTeamsTeamIdRouteImport.update({
+  id: '/settings/teams_/$teamId',
+  path: '/settings/teams/$teamId',
+  getParentRoute: () => AppRoute,
 } as any)
 const ApiMapSpritesFileRoute = ApiMapSpritesFileRouteImport.update({
   id: '/api/map/sprites/$file',
@@ -222,7 +222,6 @@ export interface FileRoutesByFullPath {
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/teams': typeof AppSettingsTeamsRoute
-  '/settings/workspace': typeof AppSettingsWorkspaceRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -231,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
   '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
@@ -255,7 +255,6 @@ export interface FileRoutesByTo {
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/roles': typeof AppSettingsRolesRoute
   '/settings/teams': typeof AppSettingsTeamsRoute
-  '/settings/workspace': typeof AppSettingsWorkspaceRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -264,6 +263,7 @@ export interface FileRoutesByTo {
   '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
   '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
@@ -290,7 +290,6 @@ export interface FileRoutesById {
   '/_app/settings/members': typeof AppSettingsMembersRoute
   '/_app/settings/roles': typeof AppSettingsRolesRoute
   '/_app/settings/teams': typeof AppSettingsTeamsRoute
-  '/_app/settings/workspace': typeof AppSettingsWorkspaceRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -299,6 +298,7 @@ export interface FileRoutesById {
   '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/settings/teams_/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
   '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
@@ -325,7 +325,6 @@ export interface FileRouteTypes {
     | '/settings/members'
     | '/settings/roles'
     | '/settings/teams'
-    | '/settings/workspace'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -334,6 +333,7 @@ export interface FileRouteTypes {
     | '/api/v1/routes'
     | '/api/v1/schema'
     | '/settings/'
+    | '/settings/teams/$teamId'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
     | '/api/map/glyphs/$fontstack/$range'
@@ -358,7 +358,6 @@ export interface FileRouteTypes {
     | '/settings/members'
     | '/settings/roles'
     | '/settings/teams'
-    | '/settings/workspace'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -367,6 +366,7 @@ export interface FileRouteTypes {
     | '/api/v1/routes'
     | '/api/v1/schema'
     | '/settings'
+    | '/settings/teams/$teamId'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
     | '/api/map/glyphs/$fontstack/$range'
@@ -392,7 +392,6 @@ export interface FileRouteTypes {
     | '/_app/settings/members'
     | '/_app/settings/roles'
     | '/_app/settings/teams'
-    | '/_app/settings/workspace'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -401,6 +400,7 @@ export interface FileRouteTypes {
     | '/api/v1/routes'
     | '/api/v1/schema'
     | '/_app/settings/'
+    | '/_app/settings/teams_/$teamId'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
     | '/api/map/glyphs/$fontstack/$range'
@@ -570,13 +570,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTeamsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/settings/workspace': {
-      id: '/_app/settings/workspace'
-      path: '/settings/workspace'
-      fullPath: '/settings/workspace'
-      preLoaderRoute: typeof AppSettingsWorkspaceRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -626,6 +619,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SchemaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/settings/teams_/$teamId': {
+      id: '/_app/settings/teams_/$teamId'
+      path: '/settings/teams/$teamId'
+      fullPath: '/settings/teams/$teamId'
+      preLoaderRoute: typeof AppSettingsTeamsTeamIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/map/sprites/$file': {
       id: '/api/map/sprites/$file'
       path: '/api/map/sprites/$file'
@@ -669,8 +669,8 @@ interface AppRouteChildren {
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
   AppSettingsRolesRoute: typeof AppSettingsRolesRoute
   AppSettingsTeamsRoute: typeof AppSettingsTeamsRoute
-  AppSettingsWorkspaceRoute: typeof AppSettingsWorkspaceRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+  AppSettingsTeamsTeamIdRoute: typeof AppSettingsTeamsTeamIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -685,8 +685,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsMembersRoute: AppSettingsMembersRoute,
   AppSettingsRolesRoute: AppSettingsRolesRoute,
   AppSettingsTeamsRoute: AppSettingsTeamsRoute,
-  AppSettingsWorkspaceRoute: AppSettingsWorkspaceRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppSettingsTeamsTeamIdRoute: AppSettingsTeamsTeamIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

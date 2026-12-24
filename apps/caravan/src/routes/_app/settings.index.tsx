@@ -1,43 +1,34 @@
+import { DetailsScreen } from "@foundry/ui/admin/org/details";
 import { PageHeader } from "@foundry/ui/admin/page-header";
-import { type DirectoryItem, SettingsDirectory } from "@foundry/ui/admin/settings-directory";
-import { createFileRoute } from "@tanstack/react-router";
-import { Building2, KeyRound, ShieldCheck, Truck, Users, UsersRound } from "lucide-react";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { errorText } from "../../components/lib/error-text";
 import { requirePage } from "../../components/lib/require-page";
-import { type ConsolePath, pagesFor } from "../../shared/pages";
+import { getWorkspace, renameWorkspaceFn } from "../../console/organization.fns";
 
 export const Route = createFileRoute("/_app/settings/")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/settings"),
-  component: Directory,
+  loader: () => getWorkspace(),
+  component: General,
 });
 
-type Entry = Omit<DirectoryItem, "to"> & { to: ConsolePath };
-
-const GROUPS: { title: string; items: Entry[] }[] = [
-  {
-    title: "People",
-    items: [
-      { to: "/settings/members", label: "Members", description: "Invite people and choose what they can do", icon: Users, tone: "blue" },
-      { to: "/settings/teams", label: "Teams", description: "Group people who work together", icon: UsersRound, tone: "indigo" },
-      { to: "/settings/roles", label: "Roles", description: "See what each role can do", icon: ShieldCheck, tone: "teal" },
-    ],
-  },
-  {
-    title: "Workspace",
-    items: [
-      { to: "/settings/workspace", label: "Workspace", description: "The name your team sees", icon: Building2, tone: "gray" },
-      { to: "/settings/delivery", label: "Delivery", description: "Start point, time zone, delivery fields and how long records are kept", icon: Truck, tone: "orange" },
-      { to: "/api-keys", label: "Connected apps", description: "Let other software send deliveries", icon: KeyRound, tone: "green" },
-    ],
-  },
-];
-
-function Directory() {
-  const { shell } = Route.useRouteContext();
-  const open = new Set<string>(pagesFor(shell.roles).map((p) => p.to));
+function General() {
+  const { name } = Route.useLoaderData();
+  const router = useRouter();
   return (
     <>
-      <PageHeader crumbs={[{ label: "Settings" }]} />
-      <SettingsDirectory search="Find a setting" groups={GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => open.has(i.to)) }))} />
+      <PageHeader crumbs={[{ label: "Settings" }]} description="Your workspace name." />
+      <DetailsScreen
+        fields={[{ key: "name", label: "Workspace name", maxLength: 64, required: true }]}
+        values={{ name }}
+        description="The name shown in the workspace switcher."
+        canEdit
+        errorText={errorText}
+        onChanged={() => router.invalidate()}
+        onSave={async (values) => {
+          await renameWorkspaceFn({ data: { name: values.name } });
+          return { ok: true };
+        }}
+      />
     </>
   );
 }

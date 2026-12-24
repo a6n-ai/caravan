@@ -388,9 +388,12 @@ describe("the sidebar", () => {
 
   it("lists every page once, with Settings as one section", () => {
     const menu = menuFor(["owner"]);
-    expect(flat(menu).map((i) => i.to).sort()).toEqual(["/api-keys", "/dashboard", "/deliveries", "/drivers", "/plan", "/settings", "/settings/delivery", "/settings/members", "/settings/roles", "/settings/teams", "/settings/workspace"]);
+    expect(flat(menu).map((i) => i.to).sort()).toEqual(["/api-keys", "/dashboard", "/deliveries", "/drivers", "/plan", "/settings", "/settings/delivery", "/settings/members", "/settings/roles", "/settings/teams"]);
     expect(menu.flat().filter((i) => i.to === "/settings")).toHaveLength(1);
-    expect(menu.flat().find((i) => i.to === "/settings")!.children![0].to).toBe("/settings");
+    const inside = menu.flat().find((i) => i.to === "/settings")!.children!;
+    expect(inside.map((i) => i.label)).toEqual(["General", "Members", "Teams", "Roles", "Delivery"]);
+    // A team has its own page under Teams; an exact item would drop the sidebar back to the main menu there.
+    expect(inside.find((i) => i.to === "/settings/teams")!.exact).toBeFalsy();
   });
 
   it("has no setup group for a dispatcher", () => {
@@ -404,5 +407,14 @@ describe("a driver's one page", () => {
     const driver = await join(organizationId, "d@driver-account.example", "driver");
     expect((await visit("/account", driver.headers)).status).toBe(200);
     for (const path of ["/dashboard", "/settings", "/settings/members", "/settings/roles"]) expect(goesTo(await visit(path, driver.headers)), path).toBe("/");
+  });
+});
+
+describe("a team's page", () => {
+  it("opens for an owner and not for a dispatcher", async () => {
+    const { organizationId, owner } = await org("team-page");
+    const dispatcher = await join(organizationId, "x@team-page.example", "dispatcher");
+    expect((await visit("/settings/teams/any-id", owner.headers)).status).toBe(200);
+    expect(goesTo(await visit("/settings/teams/any-id", dispatcher.headers))).toBe("/");
   });
 });

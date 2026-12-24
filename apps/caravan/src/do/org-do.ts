@@ -66,6 +66,12 @@ export class OrgDO extends DurableObject<Env> {
 
   // The first caller names the store; a mismatched name is a bug in the caller and must not read or write.
   private bind(organizationId: string): void {
+    this.own(organizationId);
+    // A connected app can still be sending while its workspace is deleted; nothing may land in the wiped store.
+    if (this.ctx.storage.kv.get("deleting")) throw new Error("workspace is being deleted");
+  }
+
+  private own(organizationId: string): void {
     const bound = this.ctx.storage.kv.get<string>("organization_id");
     if (bound === undefined) this.ctx.storage.kv.put("organization_id", organizationId);
     else if (bound !== organizationId) throw new Error("store belongs to another organization");
@@ -73,7 +79,7 @@ export class OrgDO extends DurableObject<Env> {
 
   /** For a workspace being deleted: the check and the wipe happen with nothing in between. */
   async wipeIfEmpty(organizationId: string): Promise<boolean> {
-    this.bind(organizationId);
+    this.own(organizationId);
     const holds = (table: string) => this.ctx.storage.sql.exec(`SELECT 1 FROM ${table} LIMIT 1`).toArray().length > 0;
     if (holds("delivery") || holds("driver")) return false;
     await this.ctx.storage.deleteAlarm();
@@ -81,7 +87,15 @@ export class OrgDO extends DurableObject<Env> {
     // This object lives on: put the tables back so a delete that stops after this point can be run again.
     migrate(this.ctx.storage);
     this.fields = undefined;
+    this.ctx.storage.kv.put("organization_id", organizationId);
+    this.ctx.storage.kv.put("deleting", true);
     return true;
+  }
+
+  /** For a delete that failed after the wipe: the workspace is still there, so take writes again. */
+  async reopen(organizationId: string): Promise<void> {
+    this.own(organizationId);
+    this.ctx.storage.kv.delete("deleting");
   }
 
   async listDrivers(organizationId: string): Promise<StoredDriver[]> {

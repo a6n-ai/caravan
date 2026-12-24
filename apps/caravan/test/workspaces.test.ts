@@ -104,10 +104,13 @@ describe("deleting a workspace", () => {
     expect(await exists(second)).toBe(true);
   });
 
-  it("leaves a wiped store usable, so a delete that stopped half way can be run again", async () => {
+  it("lets nothing into a wiped store, and can reopen it or wipe it again", async () => {
     const { second } = await two("ws-half");
     const store = orgFor(env, second);
     expect(await store.wipeIfEmpty(second)).toBe(true);
+    await expect(async () => await store.putDeliveries(second, [deliverySchema.parse(DELIVERY)], { kind: "key", id: "k" }, "api")).rejects.toThrow("being deleted");
+    expect(await store.wipeIfEmpty(second)).toBe(true);
+    await store.reopen(second);
     expect(await store.listDrivers(second)).toEqual([]);
   });
 

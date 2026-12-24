@@ -241,23 +241,16 @@ body:has(.admin-ui) {
 [data-slot="sidebar"] [data-slot="sidebar-menu-button"] {
   font-size: 0.875rem;
 }
+/* The inset content panel, as in Relay: Foundry gives the margin, the shadow becomes a border. */
 @media (min-width: 768px) {
-  /* Vercel: flat full-height main column, one hairline to the sidebar, no gap. */
-  [data-slot="sidebar-container"] {
-    padding: 0;
-  }
-  [data-slot="sidebar-gap"] {
-    width: var(--sidebar-width);
-  }
-  [data-slot="sidebar"][data-collapsible="icon"] :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
-    width: var(--sidebar-width-icon);
+  .admin-ui {
+    --ui-radius-panel: 1rem;
   }
   [data-slot="sidebar-inset"] {
-    margin: 0;
-    border: 0;
-    border-left: 1px solid var(--border);
-    border-radius: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--ui-radius-panel);
     box-shadow: none;
+    overflow: clip;
     min-width: 0;
   }
 }

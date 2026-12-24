@@ -42,6 +42,9 @@ const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
   dropTeam: (h) => ops.dropTeam(env, h, { teamId: "tea_nothing" }),
   joinTeam: (h) => ops.joinTeam(env, h, { teamId: "tea_nothing", userId: "usr_nothing" }),
   leaveTeam: (h) => ops.leaveTeam(env, h, { teamId: "tea_nothing", userId: "usr_nothing" }),
+  rolesPage: (h) => ops.rolesPage(env, h),
+  workspacePage: (h) => ops.workspacePage(env, h),
+  renameWorkspace: (h) => ops.renameWorkspace(env, h, { name: "n" }),
   driversPage: (h) => ops.driversPage(env, h),
   addDriversByStaff: (h) => ops.addDriversByStaff(env, h, { text: "Nobody Here" }),
   linkDriverByStaff: (h) => ops.linkDriverByStaff(env, h, { pendingId: "pen_nothing", userId: "usr_nothing" }),
@@ -385,7 +388,7 @@ describe("the sidebar", () => {
 
   it("lists every page once, with Settings as one section", () => {
     const menu = menuFor(["owner"]);
-    expect(flat(menu).map((i) => i.to).sort()).toEqual(["/api-keys", "/dashboard", "/deliveries", "/drivers", "/plan", "/settings/delivery", "/settings/members", "/settings/teams"]);
+    expect(flat(menu).map((i) => i.to).sort()).toEqual(["/api-keys", "/dashboard", "/deliveries", "/drivers", "/plan", "/settings/delivery", "/settings/members", "/settings/roles", "/settings/teams", "/settings/workspace"]);
     expect(menu.flat().filter((i) => i.to === "/settings")).toHaveLength(1);
   });
 

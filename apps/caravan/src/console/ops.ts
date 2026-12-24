@@ -10,6 +10,8 @@ import { addDrivers, driverRoster, linkDriver, saveDriver } from "../services/dr
 import { moveStop, placeOnRoute, planDay, publish, readPlanPage } from "../services/planning";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
 import { addTeamMember, createTeam, listTeams, removeTeam, removeTeamMember, renameTeam } from "../services/teams";
+import { listRoles, readOrganizationName, renameOrganization } from "../services/organization";
+import { permissionGroups } from "../shared/permission-labels";
 import type { FieldSettings } from "../shared/delivery-fields";
 import type { DriverInput } from "../shared/driver";
 import type { OrgRole } from "../shared/roles";
@@ -63,6 +65,19 @@ export async function joinTeam(env: Env, headers: Headers, input: { teamId: stri
 export async function leaveTeam(env: Env, headers: Headers, input: { teamId: string; userId: string }) {
   const p = await requireActor(env, headers, { resource: "team", action: "update", write: true });
   await removeTeamMember(env, p, headers, input.teamId, input.userId);
+}
+
+export const rolesPage = async (env: Env, headers: Headers) => ({
+  roles: await listRoles(env, await requireActor(env, headers, { resource: "organization", action: "update" })),
+  groups: permissionGroups(),
+});
+
+export const workspacePage = async (env: Env, headers: Headers) =>
+  readOrganizationName(env, await requireActor(env, headers, { resource: "organization", action: "update" }));
+
+export async function renameWorkspace(env: Env, headers: Headers, input: { name: string }) {
+  const p = await requireActor(env, headers, { resource: "organization", action: "update", write: true });
+  await renameOrganization(env, p, headers, input.name);
 }
 
 export const dashboardPage = async (env: Env, headers: Headers) =>

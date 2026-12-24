@@ -49,6 +49,7 @@ function sameDelivery(a: Delivery, b: Delivery): boolean {
 export class OrgDO extends DurableObject<Env> {
   private readonly db: DrizzleSqliteDODatabase<typeof schema>;
   private fields?: FieldsInForce;
+  private wiping = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -68,7 +69,7 @@ export class OrgDO extends DurableObject<Env> {
   private bind(organizationId: string): void {
     this.own(organizationId);
     // A connected app can still be sending while its workspace is deleted; nothing may land in the wiped store.
-    if (this.ctx.storage.kv.get("deleting")) throw new Error("workspace is being deleted");
+    if (this.wiping || this.ctx.storage.kv.get("deleting")) throw new Error("workspace is being deleted");
   }
 
   private own(organizationId: string): void {
@@ -82,13 +83,19 @@ export class OrgDO extends DurableObject<Env> {
     this.own(organizationId);
     const holds = (table: string) => this.ctx.storage.sql.exec(`SELECT 1 FROM ${table} LIMIT 1`).toArray().length > 0;
     if (holds("delivery") || holds("driver")) return false;
-    await this.ctx.storage.deleteAlarm();
-    await this.ctx.storage.deleteAll();
-    // This object lives on: put the tables back so a delete that stops after this point can be run again.
-    migrate(this.ctx.storage);
-    this.fields = undefined;
-    this.ctx.storage.kv.put("organization_id", organizationId);
-    this.ctx.storage.kv.put("deleting", true);
+    // Closed before the first wait, because the stored mark is wiped with everything else.
+    this.wiping = true;
+    try {
+      await this.ctx.storage.deleteAlarm();
+      await this.ctx.storage.deleteAll();
+      // This object lives on: put the tables back so a delete that stops after this point can be run again.
+      migrate(this.ctx.storage);
+      this.fields = undefined;
+      this.ctx.storage.kv.put("organization_id", organizationId);
+      this.ctx.storage.kv.put("deleting", true);
+    } finally {
+      this.wiping = false;
+    }
     return true;
   }
 

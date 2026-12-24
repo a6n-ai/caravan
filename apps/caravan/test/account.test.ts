@@ -40,7 +40,11 @@ describe("account", () => {
   });
 
   it("changes the password and replaces every session, this device's included", async () => {
-    const { organizationId, owner } = await org("acct-pw");
+    const { owner } = await org("acct-pw");
+    // Working in the newer of two organizations, which a new session would not pick by itself.
+    const { organizationId } = await org("acct-pw-second");
+    await createAuth(env).api.addMember({ body: { userId: owner.p.userId, organizationId, role: "admin" } });
+    await createAuth(env).api.setActiveOrganization({ headers: owner.headers, body: { organizationId } });
     const other = await cookies(owner.email);
     const sent = await changeOwnPassword(env, owner.headers, { current: PASSWORD, next: NEXT });
     // A copy of the old cookie must be worth nothing.

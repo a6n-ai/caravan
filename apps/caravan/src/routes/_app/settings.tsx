@@ -36,7 +36,7 @@ function Settings() {
           <h2 id="time-zone" className="text-lg font-medium">
             Time zone
           </h2>
-          <p className="text-sm text-muted-foreground">Days, dates and times on the console, and when customer details are cleared, follow this zone.</p>
+          <p className="text-sm text-muted-foreground">Sets which day counts as today, and when customer details are cleared. Times show in each reader's own zone.</p>
         </div>
         <TimeZoneForm key={zone ?? ""} zone={zone} />
       </section>

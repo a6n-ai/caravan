@@ -4,7 +4,6 @@
 @import "@foundry/themes/admin.css";
 @import "@foundry/themes/font.css";
 @source "../node_modules/@foundry/ui/src";
-@source "../node_modules/@foundry/ui/admin/src";
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

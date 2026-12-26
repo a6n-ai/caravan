@@ -16,7 +16,6 @@ import { requirePage } from "../../components/lib/require-page";
 import { useSubmit } from "../../components/lib/use-submit";
 import { createKeyFn, getApiKeys, revokeKeyFn } from "../../console/api-keys.fns";
 import { APP_WINDOW_DAYS, type AppRow } from "../../shared/console";
-import { dayIn } from "../../shared/time-zone";
 
 export const Route = createFileRoute("/_app/api-keys")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/api-keys"),
@@ -26,7 +25,6 @@ export const Route = createFileRoute("/_app/api-keys")({
 
 function ApiKeys() {
   const keys = Route.useLoaderData();
-  const { shell } = Route.useRouteContext();
   const router = useRouter();
   const reload = () => router.invalidate();
   const [revoking, setRevoking] = useState<AppRow | null>(null);
@@ -52,7 +50,7 @@ function ApiKeys() {
           { header: "Starts with", cell: (k) => (k.start ? <code>{k.start}</code> : "") },
           { header: "Last delivery received", cell: (k) => (k.lastAt ? <LocalTime at={new Date(k.lastAt).getTime()} time /> : "Nothing yet") },
           { header: `Deliveries (${APP_WINDOW_DAYS} days)`, cell: (k) => k.deliveries, numeric: true },
-          { header: "Created", cell: (k) => dayIn(shell.timeZone, k.createdAt), secondary: true },
+          { header: "Created", cell: (k) => <LocalTime at={new Date(k.createdAt).getTime()} />, secondary: true },
         ]}
         menu={(k) => [{ label: "Revoke", destructive: true, onSelect: () => setRevoking(k) }]}
       />

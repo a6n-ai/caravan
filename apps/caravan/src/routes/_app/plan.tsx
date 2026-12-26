@@ -1,3 +1,4 @@
+import { ValidationError } from "@foundry/commons/errors";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { Package, Route as RouteIcon } from "lucide-react";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
@@ -61,7 +62,7 @@ function Plan() {
       // Shown on the page as well as in any dialog that asked, so it stays after the dialog closes.
       const text = errorText(e);
       setError(text);
-      throw new Error(text, { cause: e });
+      throw Object.assign(new ValidationError(text), { cause: e });
     } finally {
       await router.invalidate().catch(() => undefined);
       setBusy(false);

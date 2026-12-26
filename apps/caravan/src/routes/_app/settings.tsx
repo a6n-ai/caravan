@@ -55,7 +55,7 @@ function Settings() {
             Customer details
           </h2>
           <p className="text-sm text-muted-foreground">
-            After this many days a delivery keeps only its id, update number, date and source. Deliveries still ahead are never cleared.
+            This many days after the delivery date, a delivery keeps only its id, update number, date and source. Deliveries still ahead are never cleared.
           </p>
         </div>
         <RetentionForm key={days} days={days} />

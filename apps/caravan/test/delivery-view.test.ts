@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loaderDepsOf, mapLine, parseSearch, pinText } from "../src/shared/delivery-view";
+import { loaderDepsOf, mapLine, parseSearch, pinFilterOptions, pinText } from "../src/shared/delivery-view";
 import type { DeliveryRow } from "../src/shared/console";
 
 describe("parseSearch", () => {
@@ -10,6 +10,16 @@ describe("parseSearch", () => {
   it("still keeps a real date and the not-found filter next to it", () => {
     expect(parseSearch({ date: "2026-12-09", pin: "not_found", view: "map" })).toEqual({ date: "2026-12-09", pin: "not_found", view: "map" });
     expect(parseSearch({ date: "2026-02-30", pin: "other", view: "map" })).toEqual({ view: "map" });
+  });
+});
+
+describe("the pin filter", () => {
+  it("keeps the two pins the list can filter by, and drops anything else", () => {
+    for (const pin of ["pending", "not_found"]) expect(parseSearch({ pin })).toEqual({ pin });
+    for (const pin of ["found", "doubtful", "", 1, null]) expect(parseSearch({ pin })).toEqual({});
+  });
+  it("offers them under the words the Pin column uses", () => {
+    expect(pinFilterOptions).toEqual([{ value: "pending", label: "Looking up" }, { value: "not_found", label: "Not found" }]);
   });
 });
 

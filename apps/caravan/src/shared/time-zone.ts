@@ -91,6 +91,12 @@ export const dayIn = (zone: string | null, at: number | string): string => {
   return Number.isNaN(time) ? "" : todayIn(zone, time);
 };
 
+/** A calendar date as "Dec 25, 2026". It names a day, not a moment, so no zone moves it. */
+export const formatDay = (date: string): string => {
+  const time = new Date(`${date}T00:00:00Z`);
+  return Number.isNaN(time.getTime()) ? date : time.toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" });
+};
+
 /** A moment as `YYYY-MM-DD HH:MM` and the zone's short name; `null` is UTC. */
 export const formatIn = (zone: string | null, at: number | string): string => {
   const time = new Date(at).getTime();

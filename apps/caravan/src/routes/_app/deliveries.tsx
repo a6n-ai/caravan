@@ -1,3 +1,6 @@
+import { MapPin, Package } from "lucide-react";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { formatDay } from "../../shared/time-zone";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
@@ -108,7 +111,7 @@ function Deliveries() {
     <>
       <PageHeader
         crumbs={[{ label: "Deliveries" }]}
-        description={`${pin ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date}${shell.timeZone === null ? " (UTC)" : ""}`}
+        description={`${pin ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${formatDay(date)}${shell.timeZone === null ? " (UTC)" : ""}`}
         actions={
           canWrite ? (
             <div className="flex gap-2">
@@ -178,7 +181,13 @@ function Deliveries() {
           {pins.length ? (
             <DeliveryMapLazy pins={pins} selected={selectedRow?.externalId ?? null} onSelect={setSelected} />
           ) : (
-            <p className="rounded-lg border py-6 text-center text-sm text-muted-foreground">{rows.length ? "No pins to show on this day yet." : "No deliveries on this day."}</p>
+            <div className="rounded-lg border">
+              {rows.length ? (
+                <EmptyState icon={MapPin} title="No pins yet" description="No delivery on this day has a pin." />
+              ) : (
+                <NoDeliveries />
+              )}
+            </div>
           )}
           {line ? (
             <p className="text-sm">
@@ -195,7 +204,7 @@ function Deliveries() {
           rows={matching.slice(0, MAX_ROWS)}
           rowKey={(r) => r.externalId}
           rowLabel={(r) => r.name}
-          empty={rows.length ? "No addresses are marked as not found on this day." : "No deliveries on this day."}
+          empty={rows.length ? "No addresses are marked as not found on this day." : <NoDeliveries />}
           columns={[
             {
               header: "Name",
@@ -260,4 +269,8 @@ function Deliveries() {
       </CreateDialog>
     </>
   );
+}
+
+function NoDeliveries() {
+  return <EmptyState icon={Package} title="No deliveries on this day" description="Add one, import a file, or pick another day." />;
 }

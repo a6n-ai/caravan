@@ -1,3 +1,4 @@
+import { formatDay } from "../../shared/time-zone";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { Toolbar } from "@foundry/ui/admin/toolbar";
@@ -117,7 +118,7 @@ export function PlanHeader({
         open={confirmPlan}
         onOpenChange={setConfirmPlan}
         title="Plan again?"
-        description={`This replaces the published routes for ${page.date}. The day stays unpublished until you publish it again.`}
+        description={`This replaces the published routes for ${formatDay(page.date)}. The day stays unpublished until you publish it again.`}
         confirmLabel="Plan again"
         onConfirm={() => plan(chosen, even)}
       />

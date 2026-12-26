@@ -1,3 +1,5 @@
+import { Truck } from "lucide-react";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { PageHeader } from "@foundry/ui/admin/page-header";
@@ -65,7 +67,7 @@ function Drivers() {
         rows={rows}
         rowKey={(r) => r.key}
         rowLabel={(r) => (r.driver?.pending ? r.name : r.email)}
-        empty={canAdd ? "No drivers yet. Add one with Add driver." : "No drivers yet."}
+        empty={<EmptyState icon={Truck} title="No drivers yet" description={canAdd ? "Add the people who make your deliveries." : "Drivers appear here once they are added."} />}
         columns={[
           {
             header: "Name",

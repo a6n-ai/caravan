@@ -1,3 +1,4 @@
+import { LocalTime } from "@foundry/ui/admin/local-time";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -7,7 +8,7 @@ import { requirePage } from "../../components/lib/require-page";
 import { getDashboard } from "../../console/dashboard.fns";
 import { activityText } from "../../shared/activity";
 import type { DashboardPage } from "../../shared/console";
-import { formatIn } from "../../shared/time-zone";
+import { formatDay } from "../../shared/time-zone";
 
 export const Route = createFileRoute("/_app/dashboard")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/dashboard"),
@@ -51,7 +52,7 @@ function Dashboard() {
       <PageHeader crumbs={[{ label: "Dashboard" }]} description="How things stand today." />
       <div className="grid gap-4 p-4 pb-10 md:grid-cols-2">
         <Panel id="dash-today" title="Today" className="md:col-span-2">
-          <p className="mb-3 text-sm text-muted-foreground">{today.date}{shell.timeZone === null ? " (UTC)" : ""}</p>
+          <p className="mb-3 text-sm text-muted-foreground">{formatDay(today.date)}{shell.timeZone === null ? " (UTC)" : ""}</p>
           <dl className="grid gap-4 sm:grid-cols-3">
             {numbers.map(([label, n]) => (
               <div key={label}>
@@ -79,9 +80,9 @@ function Dashboard() {
                 {activity.map((line, i) => (
                   <li key={i} className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-4">
                     <span className="min-w-0 break-words">{activityText(line)}</span>
-                    <time className="shrink-0 text-sm text-muted-foreground" dateTime={line.at}>
-                      {formatIn(shell.timeZone, line.at)}
-                    </time>
+                    <span className="shrink-0 text-sm text-muted-foreground">
+                      <LocalTime at={new Date(line.at).getTime()} time />
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -103,7 +104,7 @@ function Apps({ apps, zone }: { apps: NonNullable<DashboardPage["apps"]>; zone: 
           {apps.map((app) => (
             <li key={app.id} className="min-w-0">
               <p className="break-words font-medium">{app.name}</p>
-              <p className="text-sm text-muted-foreground">Last delivery received: {app.lastAt ? formatIn(zone, app.lastAt) : "Nothing yet"}</p>
+              <p className="text-sm text-muted-foreground">Last delivery received: {app.lastAt ? <LocalTime at={new Date(app.lastAt).getTime()} time /> : "Nothing yet"}</p>
             </li>
           ))}
         </ul>

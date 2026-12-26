@@ -1,3 +1,5 @@
+import { Package, Route as RouteIcon } from "lucide-react";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { toast } from "@foundry/ui/toast";
@@ -94,7 +96,9 @@ function Plan() {
       />
       <div className="grid gap-4 px-4 pb-6">
         <FormError error={error} />
-        {page.deliveries === 0 ? <p className="rounded-lg border py-6 text-center text-sm text-muted-foreground">No deliveries on this day.</p> : null}
+        {page.deliveries === 0 ? <div className="rounded-lg border">
+            <EmptyState icon={Package} title="No deliveries on this day" description="Add deliveries first, then plan the routes." />
+          </div> : null}
         {plan ? (
           <>
             <p className="text-sm text-muted-foreground">{totalsLine(page)}</p>
@@ -122,7 +126,9 @@ function Plan() {
             <NotOnRouteCard rows={plan.notOnRoute} canPlace={canWrite && drivers.length > 0} busy={busy} place={setPlacing} />
           </>
         ) : page.deliveries > 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing is planned for this day yet.</p>
+          <div className="rounded-lg border">
+            <EmptyState icon={RouteIcon} title="Nothing is planned for this day yet" description="A plan puts each delivery on a driver's route." />
+          </div>
         ) : null}
         {page.deliveries > 0 || plan ? <NeedsPinCard date={page.date} rows={page.needsPin} /> : null}
       </div>

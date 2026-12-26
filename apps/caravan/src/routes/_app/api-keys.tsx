@@ -1,3 +1,6 @@
+import { KeyRound } from "lucide-react";
+import { LocalTime } from "@foundry/ui/admin/local-time";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { FormError } from "@foundry/ui/admin/form-error";
@@ -13,7 +16,7 @@ import { requirePage } from "../../components/lib/require-page";
 import { useSubmit } from "../../components/lib/use-submit";
 import { createKeyFn, getApiKeys, revokeKeyFn } from "../../console/api-keys.fns";
 import { APP_WINDOW_DAYS, type AppRow } from "../../shared/console";
-import { dayIn, formatIn } from "../../shared/time-zone";
+import { dayIn } from "../../shared/time-zone";
 
 export const Route = createFileRoute("/_app/api-keys")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/api-keys"),
@@ -43,11 +46,11 @@ function ApiKeys() {
         rows={keys}
         rowKey={(k) => k.id}
         rowLabel={(k) => k.name}
-        empty="No apps connected yet."
+        empty={<EmptyState icon={KeyRound} title="No apps connected yet" description="Connect an app to send its deliveries here." />}
         columns={[
           { header: "Name", cell: (k) => k.name },
           { header: "Starts with", cell: (k) => (k.start ? <code>{k.start}</code> : "") },
-          { header: "Last delivery received", cell: (k) => (k.lastAt ? formatIn(shell.timeZone, k.lastAt) : "Nothing yet") },
+          { header: "Last delivery received", cell: (k) => (k.lastAt ? <LocalTime at={new Date(k.lastAt).getTime()} time /> : "Nothing yet") },
           { header: `Deliveries (${APP_WINDOW_DAYS} days)`, cell: (k) => k.deliveries, numeric: true },
           { header: "Created", cell: (k) => dayIn(shell.timeZone, k.createdAt), secondary: true },
         ]}

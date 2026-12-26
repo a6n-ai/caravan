@@ -11,7 +11,7 @@ import { acceptInviteFor, invitePage, loadShell, switchOrganization } from "../s
 import { securityDb } from "../src/db/security/client";
 import { session } from "../src/db/security/schema";
 import { createApiKey } from "../src/services/api-keys";
-import { todayIn } from "../src/shared/time-zone";
+import { formatDay, todayIn } from "../src/shared/time-zone";
 import { DEFAULT_FIELD_SETTINGS } from "../src/shared/delivery-fields";
 import { pagesFor } from "../src/shared/pages";
 import { safeRedirect } from "../src/shared/redirect";
@@ -263,7 +263,7 @@ describe("who sees what", () => {
     expect(bad.status).toBe(200);
     const page = await bad.text();
     expect(page).toContain("Today Tess");
-    expect(page).toContain(`on ${todayIn(null)} (UTC)`);
+    expect(page).toContain(`on ${formatDay(todayIn(null))} (UTC)`);
   });
 
   it("refuses a write from another origin", async () => {

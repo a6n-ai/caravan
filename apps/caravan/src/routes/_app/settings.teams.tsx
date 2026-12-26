@@ -69,7 +69,7 @@ function Teams() {
             header: "Team",
             kind: "name",
             cell: (t) => (
-              <span className="flex items-center gap-2">
+              <span className="flex flex-wrap items-center gap-2 whitespace-normal wrap-anywhere">
                 {t.name}
                 {t.locked ? <Badge variant="neutral">Managed by roles</Badge> : null}
               </span>

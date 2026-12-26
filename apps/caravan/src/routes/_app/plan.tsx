@@ -1,5 +1,7 @@
 import { ValidationError } from "@foundry/commons/errors";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageHeader } from "@foundry/ui/admin/page-header";
 import { Package, Route as RouteIcon } from "lucide-react";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { FormError } from "@foundry/ui/admin/form-error";
@@ -27,6 +29,12 @@ export const Route = createFileRoute("/_app/plan")({
   // Deps see only the day, so a missing date stays undefined here and the loader fills it in from the zone.
   loaderDeps: ({ search }) => loaderDepsOf(search),
   loader: ({ deps, context }) => getPlan({ data: { date: deps.date ?? todayIn(context.shell.timeZone) } }),
+  pendingComponent: () => (
+    <>
+      <PageHeader crumbs={[{ label: "Plan" }]} />
+      <ListSkeleton />
+    </>
+  ),
   component: Plan,
 });
 

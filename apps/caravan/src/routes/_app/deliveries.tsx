@@ -3,6 +3,7 @@ import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
 import { FormError } from "@foundry/ui/admin/form-error";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
@@ -42,6 +43,12 @@ export const Route = createFileRoute("/_app/deliveries")({
     const date = deps.date ?? todayIn(context.shell.timeZone);
     return { date, rows: await getDeliveries({ data: { date } }) };
   },
+  pendingComponent: () => (
+    <>
+      <PageHeader crumbs={[{ label: "Deliveries" }]} />
+      <ListSkeleton />
+    </>
+  ),
   component: Deliveries,
 });
 

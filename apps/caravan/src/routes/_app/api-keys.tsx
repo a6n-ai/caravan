@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { LocalTime } from "@foundry/ui/admin/local-time";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
@@ -21,6 +22,12 @@ import { APP_WINDOW_DAYS, type AppRow } from "../../shared/console";
 export const Route = createFileRoute("/_app/api-keys")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/api-keys"),
   loader: () => getApiKeys(),
+  pendingComponent: () => (
+    <>
+      <PageHeader crumbs={[{ label: "Connected apps" }]} />
+      <ListSkeleton />
+    </>
+  ),
   component: ApiKeys,
 });
 

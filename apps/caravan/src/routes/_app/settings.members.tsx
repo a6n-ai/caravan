@@ -3,6 +3,7 @@ import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
@@ -18,9 +19,18 @@ import { ROLE_LABEL, RoleSelect } from "../../components/role-select";
 import { cancelInviteFn, getMembers, removeMemberFn, setRoleFn } from "../../console/members.fns";
 import type { OrgRole } from "../../shared/roles";
 
+// Also shown while the page loads.
+const Header = () => <PageHeader crumbs={[{ label: "Settings", to: "/settings" }, { label: "Members" }]} description="People in this workspace, and people you have invited." />;
+
 export const Route = createFileRoute("/_app/settings/members")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/settings/members"),
   loader: () => getMembers(),
+  pendingComponent: () => (
+    <>
+      <Header />
+      <ListSkeleton />
+    </>
+  ),
   component: Members,
 });
 
@@ -46,7 +56,7 @@ function Members() {
   const rows = all.filter((r) => (!needle || `${r.name} ${r.email}`.toLowerCase().includes(needle)) && (!filter.status || r.status === filter.status));
   return (
     <>
-      <PageHeader crumbs={[{ label: "Settings", to: "/settings" }, { label: "Members" }]} description="People in this workspace, and people you have invited." />
+      <Header />
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search name or email" />}
         filters={<FilterMenu facets={FACETS} value={filter} onChange={(next) => setFilter({ status: next.status as string | undefined })} />}

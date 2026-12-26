@@ -3,6 +3,7 @@
 @import "@foundry/themes/font.css";
 @import "@foundry/themes/tokens.css";
 @import "@foundry/themes/admin.css";
+@import "@foundry/navigation/styles.css";
 @source "../node_modules/@foundry/ui/src";
 @custom-variant dark (&:is(.dark *));
 

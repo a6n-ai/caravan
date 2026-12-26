@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { DetailsScreen } from "@foundry/ui/admin/org/details";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { PageHeader } from "@foundry/ui/admin/page-header";
@@ -8,9 +9,18 @@ import { errorText } from "../../components/lib/error-text";
 import { requirePage } from "../../components/lib/require-page";
 import { deleteWorkspaceFn, getWorkspace, renameWorkspaceFn } from "../../console/organization.fns";
 
+// Also shown while the page loads.
+const Header = () => <PageHeader crumbs={[{ label: "Settings" }]} description="Your workspace name." />;
+
 export const Route = createFileRoute("/_app/settings/")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/settings"),
   loader: () => getWorkspace(),
+  pendingComponent: () => (
+    <>
+      <Header />
+      <ListSkeleton />
+    </>
+  ),
   component: General,
 });
 
@@ -19,7 +29,7 @@ function General() {
   const router = useRouter();
   return (
     <>
-      <PageHeader crumbs={[{ label: "Settings" }]} description="Your workspace name." />
+      <Header />
       <DetailsScreen
         fields={[{ key: "name", label: "Workspace name", maxLength: 64, required: true }]}
         values={{ name }}

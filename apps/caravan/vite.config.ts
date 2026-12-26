@@ -1,3 +1,4 @@
+import { navigationCodeSplitting } from "@foundry/navigation/vite";
 import { defineConfig } from "vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -11,5 +12,5 @@ export default defineConfig(({ mode }) => ({
   server: { port: 3100, strictPort: true },
   // Vite leaves server builds unminified. keepNames because AppError takes its `name` from the class, and logs print it.
   environments: { ssr: { build: { minify: true, rolldownOptions: { output: { keepNames: true } } } } },
-  plugins: [tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" } }), tanstackStart({ router: { routeFileIgnorePattern: mode === "production" ? DEV_ROUTE_FILE_PATTERN : undefined } }), react()],
+  plugins: [tailwindcss(), cloudflare({ viteEnvironment: { name: "ssr" } }), tanstackStart({ router: { codeSplittingOptions: navigationCodeSplitting, routeFileIgnorePattern: mode === "production" ? DEV_ROUTE_FILE_PATTERN : undefined } }), react()],
 }));

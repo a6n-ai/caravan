@@ -4,6 +4,7 @@ import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { confirmAction } from "@foundry/ui/admin/run-action";
@@ -17,9 +18,18 @@ import { TeamNameForm } from "../../components/team-name-form";
 import { createTeamFn, getTeams, removeTeamFn, renameTeamFn } from "../../console/teams.fns";
 import type { TeamsPage } from "../../shared/console";
 
+// Also shown while the page loads.
+const Header = () => <PageHeader crumbs={[{ label: "Settings", to: "/settings" }, { label: "Teams" }]} description="Groups of people who work together." />;
+
 export const Route = createFileRoute("/_app/settings/teams")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/settings/teams"),
   loader: () => getTeams(),
+  pendingComponent: () => (
+    <>
+      <Header />
+      <ListSkeleton />
+    </>
+  ),
   component: Teams,
 });
 
@@ -39,7 +49,7 @@ function Teams() {
   const rows = teams.filter((t) => (!needle || t.name.toLowerCase().includes(needle)) && (!filter.members || (filter.members === "with") === t.members.length > 0));
   return (
     <>
-      <PageHeader crumbs={[{ label: "Settings", to: "/settings" }, { label: "Teams" }]} description="Groups of people who work together." />
+      <Header />
       <Toolbar
         search={<SearchInput value={query} onChange={setQuery} placeholder="Search teams" />}
         filters={<FilterMenu facets={FACETS} value={filter} onChange={(next) => setFilter({ members: next.members as string | undefined })} />}

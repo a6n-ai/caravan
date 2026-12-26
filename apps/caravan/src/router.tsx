@@ -1,6 +1,7 @@
+import { keepPageOnFilter, navigationDefaults } from "@foundry/navigation/router";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
-  return createRouter({ routeTree, scrollRestoration: true, defaultPendingMs: 300, defaultPendingMinMs: 400 });
+  return keepPageOnFilter(createRouter({ ...navigationDefaults, routeTree }));
 }

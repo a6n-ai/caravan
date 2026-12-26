@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { LocalTime } from "@foundry/ui/admin/local-time";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
@@ -10,9 +11,18 @@ import { activityText } from "../../shared/activity";
 import type { DashboardPage } from "../../shared/console";
 import { formatDay } from "../../shared/time-zone";
 
+// Also shown while the page loads.
+const Header = () => <PageHeader crumbs={[{ label: "Dashboard" }]} description="How things stand today." />;
+
 export const Route = createFileRoute("/_app/dashboard")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/dashboard"),
   loader: () => getDashboard(),
+  pendingComponent: () => (
+    <>
+      <Header />
+      <ListSkeleton />
+    </>
+  ),
   component: Dashboard,
 });
 
@@ -49,7 +59,7 @@ function Dashboard() {
   ] as const;
   return (
     <>
-      <PageHeader crumbs={[{ label: "Dashboard" }]} description="How things stand today." />
+      <Header />
       <div className="grid gap-4 p-4 pb-10 md:grid-cols-2">
         <Panel id="dash-today" title="Today" className="md:col-span-2">
           <p className="mb-3 text-sm text-muted-foreground">{formatDay(today.date)}{shell.timeZone === null ? " (UTC)" : ""}</p>

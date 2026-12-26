@@ -3,6 +3,7 @@ import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
@@ -22,6 +23,12 @@ import type { TeamsPage } from "../../shared/console";
 export const Route = createFileRoute("/_app/settings/teams_/$teamId")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/settings/teams"),
   loader: () => getTeams(),
+  pendingComponent: () => (
+    <>
+      <PageHeader crumbs={[{ label: "Settings", to: "/settings" }, { label: "Teams", to: "/settings/teams" }]} />
+      <ListSkeleton />
+    </>
+  ),
   component: Team,
 });
 

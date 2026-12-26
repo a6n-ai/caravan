@@ -14,7 +14,7 @@ const canAddTo = (owned: number) => owned > 0 && owned < MAX_OWNED_WORKSPACES;
 export async function loadShell(env: Env, headers: Headers): Promise<Shell | null> {
   const found = await createAuth(env).api.getSession({ headers, query: { disableCookieCache: true } });
   if (!found) return null;
-  const mine = await myOrganizations(env, found.user.id);
+  const [mine, invite] = await Promise.all([myOrganizations(env, found.user.id), pendingInviteId(env, found.user.email)]);
   const active = mine.find((o) => o.id === found.session.activeOrganizationId);
   return {
     user: { name: found.user.name, email: found.user.email },
@@ -22,7 +22,7 @@ export async function loadShell(env: Env, headers: Headers): Promise<Shell | nul
     organizations: mine.map(({ id, name }) => ({ id, name })),
     roles: parseRoles(active?.role),
     canCreateWorkspace: canAddTo(mine.filter((o) => parseRoles(o.role).includes("owner")).length),
-    pendingInviteId: await pendingInviteId(env, found.user.email),
+    pendingInviteId: invite,
     timeZone: active ? await orgFor(env, active.id).timeZone(active.id) : null,
   };
 }

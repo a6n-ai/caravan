@@ -2,6 +2,7 @@ import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
 import { FormError } from "@foundry/ui/admin/form-error";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
@@ -27,6 +28,12 @@ import { allows } from "../../shared/permissions";
 export const Route = createFileRoute("/_app/drivers")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/drivers"),
   loader: () => getDrivers(),
+  pendingComponent: () => (
+    <>
+      <PageHeader crumbs={[{ label: "Drivers" }]} />
+      <ListSkeleton />
+    </>
+  ),
   component: Drivers,
 });
 

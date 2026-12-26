@@ -1,3 +1,4 @@
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { createFileRoute } from "@tanstack/react-router";
 import { FieldList } from "../../components/settings/field-list";
@@ -7,12 +8,21 @@ import { TimeZoneForm } from "../../components/settings/time-zone-form";
 import { requirePage } from "../../components/lib/require-page";
 import { getFieldSettings, getRetention, getStartPoint } from "../../console/settings.fns";
 
+// Also shown while the page loads.
+const Header = () => <PageHeader crumbs={[{ label: "Settings" }]} description="What a delivery holds, the time zone, the start point, and how long customer details are kept." />;
+
 export const Route = createFileRoute("/_app/settings/delivery")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/settings/delivery"),
   loader: async () => {
     const [fields, days, start] = await Promise.all([getFieldSettings(), getRetention(), getStartPoint()]);
     return { fields, days, start };
   },
+  pendingComponent: () => (
+    <>
+      <Header />
+      <ListSkeleton />
+    </>
+  ),
   component: Settings,
 });
 
@@ -21,7 +31,7 @@ function Settings() {
   const { timeZone: zone } = Route.useRouteContext().shell;
   return (
     <>
-      <PageHeader crumbs={[{ label: "Settings" }]} description="What a delivery holds, the time zone, the start point, and how long customer details are kept." />
+      <Header />
       <section className="grid gap-3 pb-10" aria-labelledby="delivery-fields">
         <div className="px-4">
           <h2 id="delivery-fields" className="text-lg font-medium">

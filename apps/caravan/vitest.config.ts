@@ -1,4 +1,5 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { navigationCodeSplitting } from "@foundry/navigation/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { defineConfig } from "vitest/config";
 
@@ -9,7 +10,7 @@ export default defineConfig({
   // PLANNER_URL reaches the worker tests only for test/planner-live.test.ts, which skips itself without it.
   test: { testTimeout: 20_000, env: { PLANNER_URL: process.env.PLANNER_URL ?? "" } },
   plugins: [
-    tanstackStart(),
+    tanstackStart({ router: { codeSplittingOptions: navigationCodeSplitting } }),
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
       miniflare: {

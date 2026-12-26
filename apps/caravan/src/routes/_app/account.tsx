@@ -1,5 +1,6 @@
 import { Badge } from "@foundry/ui/admin/badge";
 import { FormError } from "@foundry/ui/admin/form-error";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { LocalTime } from "@foundry/ui/admin/local-time";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { runAction } from "@foundry/ui/admin/run-action";
@@ -13,8 +14,17 @@ import { type FormEvent, useState } from "react";
 import { errorText } from "../../components/lib/error-text";
 import { changePasswordFn, getAccount, renameSelfFn, signOutDeviceFn } from "../../console/account.fns";
 
+// Also shown while the page loads.
+const Header = () => <PageHeader crumbs={[{ label: "Account" }]} />;
+
 export const Route = createFileRoute("/_app/account")({
   loader: () => getAccount(),
+  pendingComponent: () => (
+    <>
+      <Header />
+      <ListSkeleton />
+    </>
+  ),
   component: AccountPage,
 });
 
@@ -67,7 +77,7 @@ function AccountPage() {
   );
   return (
     <>
-      <PageHeader crumbs={[{ label: "Account" }]} />
+      <Header />
       <div className="grid gap-6 px-4 pb-8">
         <SettingsCard
           title="Your name"

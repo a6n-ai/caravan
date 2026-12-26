@@ -1,6 +1,7 @@
 import { Badge } from "@foundry/ui/admin/badge";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
@@ -11,9 +12,18 @@ import { requirePage } from "../../components/lib/require-page";
 import { ROLE_LABEL } from "../../components/role-select";
 import { getRoles } from "../../console/organization.fns";
 
+// Also shown while the page loads.
+const Header = () => <PageHeader crumbs={[{ label: "Settings", to: "/settings" }, { label: "Roles" }]} description="What each role can do in this workspace. Change a person's role under Members." />;
+
 export const Route = createFileRoute("/_app/settings/roles")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/settings/roles"),
   loader: () => getRoles(),
+  pendingComponent: () => (
+    <>
+      <Header />
+      <ListSkeleton />
+    </>
+  ),
   component: Roles,
 });
 
@@ -26,7 +36,7 @@ function Roles() {
   const rows = roles.filter((r) => !needle || ROLE_LABEL[r.name].toLowerCase().includes(needle));
   return (
     <>
-      <PageHeader crumbs={[{ label: "Settings", to: "/settings" }, { label: "Roles" }]} description="What each role can do in this workspace. Change a person's role under Members." />
+      <Header />
       <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search roles" />} />
       <ResourceTable<(typeof roles)[number]>
         label="Roles"

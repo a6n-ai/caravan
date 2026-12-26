@@ -62,7 +62,7 @@ function Members() {
         rowLabel={(r) => r.name || r.email}
         empty={<EmptyState icon={Users} title={needle || filter.status ? "No one matches" : "No members yet"} description={needle || filter.status ? "Try a different name, email or filter." : "Invite people to share this workspace."} />}
         columns={[
-          { header: "Name", kind: "name", cell: (r) => r.name || r.email },
+          { header: "Name", kind: "name", cell: (r) => <div className="whitespace-normal wrap-anywhere">{r.name || r.email}</div> },
           { header: "Email", secondary: true, cell: (r) => r.email },
           { header: "Role", secondary: true, cell: (r) => (r.role ? <Badge variant="outline">{ROLE_LABEL[r.role]}</Badge> : "No role") },
           { header: "Status", cell: (r) => <Badge variant={r.status === "active" ? "success" : "warning"}>{r.status === "active" ? "Active" : "Invited"}</Badge> },

@@ -81,10 +81,10 @@ function Drivers() {
           {
             header: "Name",
             cell: (r) => (
-              <>
+              <div className="whitespace-normal wrap-anywhere">
                 {r.name}
                 {r.driver?.note ? <span className="block text-xs text-muted-foreground">{r.driver.note}</span> : null}
-              </>
+              </div>
             ),
           },
           { header: "Code", cell: (r) => r.driver?.profile?.code ?? "", secondary: true },

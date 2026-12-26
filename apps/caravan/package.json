@@ -18,7 +18,6 @@
     "@caravan/sdk": "workspace:*",
     "@foundry/cloud": "github:a6n-ai/foundry#path:packages/cloud",
     "@foundry/commons": "github:a6n-ai/foundry#path:packages/commons",
-    "@foundry/console": "github:a6n-ai/foundry#path:packages/console",
     "@foundry/themes": "github:a6n-ai/foundry#path:packages/themes",
     "@foundry/ui": "github:a6n-ai/foundry#path:packages/ui",
     "@protomaps/basemaps": "5.7.2",

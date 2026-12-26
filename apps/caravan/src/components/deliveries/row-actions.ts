@@ -1,4 +1,4 @@
-import type { RowAction } from "@foundry/console/row-menu";
+import type { RowAction } from "@foundry/ui/admin/row-menu";
 import type { DeliveryRow } from "../../shared/console";
 
 export type RowHandlers = {

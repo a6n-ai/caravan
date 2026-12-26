@@ -1,6 +1,6 @@
-import { AppShell } from "@foundry/console/app-shell";
-import { ConsoleRouterProvider } from "@foundry/console/router";
-import { UserMenu } from "@foundry/console/user-menu";
+import { AppShell } from "@foundry/ui/admin/app-shell";
+import { ConsoleRouterProvider } from "@foundry/ui/admin/router";
+import { UserMenu } from "@foundry/ui/admin/user-menu";
 import { Outlet } from "@tanstack/react-router";
 import { KeyRound, LayoutDashboard, Package, Route, Settings, Truck, Users } from "lucide-react";
 import type { Shell } from "../shared/console";

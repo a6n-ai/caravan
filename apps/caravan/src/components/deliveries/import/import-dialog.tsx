@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/console/form-error";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getDeliveryForm } from "../../../console/deliveries.fns";

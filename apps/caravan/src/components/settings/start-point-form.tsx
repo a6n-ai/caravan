@@ -1,6 +1,6 @@
-import { ConfirmDialog } from "@foundry/console/confirm-dialog";
-import { FormError } from "@foundry/console/form-error";
-import { confirmAction } from "@foundry/console/run-action";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { FormError } from "@foundry/ui/admin/form-error";
+import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { toast } from "@foundry/ui/toast";
 import { useRouter } from "@tanstack/react-router";

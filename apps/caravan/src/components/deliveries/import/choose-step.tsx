@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/console/form-error";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
 import { useState, type ChangeEvent } from "react";

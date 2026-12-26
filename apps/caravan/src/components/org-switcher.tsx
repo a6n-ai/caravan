@@ -1,4 +1,4 @@
-import { OrgSwitcher } from "@foundry/console/org-switcher";
+import { OrgSwitcher } from "@foundry/ui/admin/org-switcher";
 import { toast } from "@foundry/ui/toast";
 import { switchOrganizationFn } from "../console/shell.fns";
 import type { Shell } from "../shared/console";

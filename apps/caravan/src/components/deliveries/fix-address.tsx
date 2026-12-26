@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/console/form-error";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { fixAddressFn } from "../../console/deliveries.fns";
 import type { DeliveryRow } from "../../shared/console";

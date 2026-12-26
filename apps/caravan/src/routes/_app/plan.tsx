@@ -1,5 +1,5 @@
-import { CreateDialog } from "@foundry/console/create-dialog";
-import { FormError } from "@foundry/console/form-error";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";

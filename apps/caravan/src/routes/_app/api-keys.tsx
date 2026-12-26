@@ -1,9 +1,9 @@
-import { ConfirmDialog } from "@foundry/console/confirm-dialog";
-import { CreateDialog } from "@foundry/console/create-dialog";
-import { FormError } from "@foundry/console/form-error";
-import { PageHeader } from "@foundry/console/page-header";
-import { ResourceTable } from "@foundry/console/resource-table";
-import { confirmAction } from "@foundry/console/run-action";
+import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { FormError } from "@foundry/ui/admin/form-error";
+import { PageHeader } from "@foundry/ui/admin/page-header";
+import { ResourceTable } from "@foundry/ui/admin/resource-table";
+import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";

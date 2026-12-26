@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/console/form-error";
+import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkImportFn } from "../../../console/deliveries.fns";

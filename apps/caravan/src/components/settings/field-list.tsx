@@ -1,6 +1,6 @@
-import { CreateDialog } from "@foundry/console/create-dialog";
-import { FormError } from "@foundry/console/form-error";
-import { ResourceTable } from "@foundry/console/resource-table";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { FormError } from "@foundry/ui/admin/form-error";
+import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { Button } from "@foundry/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
 import { toast } from "@foundry/ui/toast";

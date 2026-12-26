@@ -1,7 +1,7 @@
-import { CreateDialog } from "@foundry/console/create-dialog";
-import { FormError } from "@foundry/console/form-error";
-import { PageHeader } from "@foundry/console/page-header";
-import { ResourceTable } from "@foundry/console/resource-table";
+import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { FormError } from "@foundry/ui/admin/form-error";
+import { PageHeader } from "@foundry/ui/admin/page-header";
+import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { Button } from "@foundry/ui/button";
 import { Label } from "@foundry/ui/label";
 import { Switch } from "@foundry/ui/switch";

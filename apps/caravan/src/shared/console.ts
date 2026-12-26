@@ -12,6 +12,8 @@ export type Shell = {
   organization: OrgRef | null;
   organizations: OrgRef[];
   roles: OrgRole[];
+  /** Owns a workspace and is under the limit. */
+  canCreateWorkspace: boolean;
   pendingInviteId: string | null;
   timeZone: string | null;
 };
@@ -93,3 +95,10 @@ export type PlanPage = {
     publishGate: { ok: true } | { ok: false; reason: string; count: number };
   } | null;
 };
+
+export type TeamsPage = {
+  teams: { id: string; name: string; locked: boolean; members: { userId: string; name: string }[] }[];
+  people: { id: string; name: string; email: string; role: OrgRole | null }[];
+};
+
+export type Account = { name: string; email: string; devices: { id: string; agent: string; lastSeen: number; current: boolean }[] };

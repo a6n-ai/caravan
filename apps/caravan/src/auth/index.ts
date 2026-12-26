@@ -35,7 +35,10 @@ const ID_PREFIX: Record<string, string> = {
 
 const DAY_S = 24 * 60 * 60;
 
-export function createAuth(env: Env) {
+export const inviteUrl = (env: Env, id: string) => `${env.BETTER_AUTH_URL}/invite/${id}`;
+
+/** `onInviteMail` receives whether the invite mail went out; it is sent after the response, so nothing else can tell. */
+export function createAuth(env: Env, onInviteMail?: (sent: Promise<boolean>) => void) {
   if (!env.BETTER_AUTH_SECRET || !env.BETTER_AUTH_URL) throw new Error("BETTER_AUTH_SECRET and BETTER_AUTH_URL are required");
   const { user, session, account, verification, organization, member, invitation, team, teamMember, rateLimit, apiKey } = schema;
   const secure = env.BETTER_AUTH_URL.startsWith("https://");
@@ -123,12 +126,18 @@ export function createAuth(env: Env) {
         allowUserToCreateOrganization: false,
         teams: { enabled: true, defaultTeam: { enabled: false } },
         requireEmailVerificationOnInvitation: true,
-        sendInvitationEmail: async ({ id, email, role, organization: to }) => {
-          try {
-            await pickMailer(env).invite(email, { url: `${env.BETTER_AUTH_URL}/invite/${id}`, orgName: to.name, role });
-          } catch (error) {
-            console.error(`invite mail failed: ${error instanceof Error ? error.name : "unknown"}`);
-          }
+        sendInvitationEmail: ({ id, email, role, organization: to }) => {
+          const sent = (async () => {
+            try {
+              await pickMailer(env).invite(email, { url: inviteUrl(env, id), orgName: to.name, role });
+              return true;
+            } catch (error) {
+              console.error(`invite mail failed: ${error instanceof Error ? error.name : "unknown"}`);
+              return false;
+            }
+          })();
+          onInviteMail?.(sent);
+          return sent.then(() => undefined);
         },
         // Drivers are members; the default of 100 is too small.
         membershipLimit: 500,

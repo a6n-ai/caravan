@@ -2,7 +2,7 @@ import { AppError, ForbiddenError, NotFoundError } from "@foundry/commons/errors
 import { isAPIError } from "better-auth/api";
 import { getOrgAdapter } from "better-auth/plugins/organization";
 import { and, eq, gt } from "drizzle-orm";
-import { createAuth } from "../auth";
+import { createAuth, inviteUrl } from "../auth";
 import { requireSession } from "../auth/session";
 import { ensureDriversTeam } from "../core/drivers-team";
 import { securityDb } from "../db/security/client";
@@ -15,7 +15,7 @@ import { ORG_ROLES, parseRoles, type OrgRole } from "../shared/roles";
 import type { Principal } from "./principal";
 
 // Better Auth's refusals keep their text and status; anything else is a 500 further up.
-async function authCall<T>(fn: () => Promise<T>): Promise<T> {
+export async function authCall<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (err) {
@@ -77,15 +77,17 @@ export async function listMembers(env: Env, p: Principal): Promise<MembersPage> 
   };
 }
 
-export async function inviteMember(env: Env, p: Principal, headers: Headers, input: { email: string; role: OrgRole }): Promise<{ id: string }> {
+export async function inviteMember(env: Env, p: Principal, headers: Headers, input: { email: string; role: OrgRole }): Promise<{ id: string; sent: boolean; inviteLink: string }> {
   assertMay(p, "invitation", "create", input.role);
   const email = input.email.trim().toLowerCase();
+  let delivery = Promise.resolve(false);
+  const auth = createAuth(env, (sent) => (delivery = sent));
   const { id } = await authCall(() =>
-    createAuth(env).api.createInvitation({ headers, body: { email, role: input.role, organizationId: p.organizationId } }),
+    auth.api.createInvitation({ headers, body: { email, role: input.role, organizationId: p.organizationId } }),
   );
   // Sign-up is closed, so an invite is the only thing that makes a person. An existing one is left alone.
   await securityDb(env).insert(user).values({ name: email.split("@")[0], email }).onConflictDoNothing({ target: user.email });
-  return { id };
+  return { id, sent: await delivery, inviteLink: inviteUrl(env, id) };
 }
 
 export async function cancelInvite(env: Env, p: Principal, headers: Headers, invitationId: string): Promise<void> {

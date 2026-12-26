@@ -1,3 +1,4 @@
+import { deleteWorkspace } from "../services/workspaces";
 // Every console operation, each checking its own permission. The *.fns.ts files are the web doors to these.
 import type { Env } from "../env";
 import { createApiKey, listApps, revokeApiKey } from "../services/api-keys";
@@ -9,6 +10,9 @@ import { addByHand, editByHand, fixAddress, listStaffDeliveries, readDeliveryFor
 import { addDrivers, driverRoster, linkDriver, saveDriver } from "../services/drivers";
 import { moveStop, placeOnRoute, planDay, publish, readPlanPage } from "../services/planning";
 import { cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../services/members";
+import { addTeamMember, createTeam, listTeams, removeTeam, removeTeamMember, renameTeam } from "../services/teams";
+import { listRoles, readOrganizationName, renameOrganization } from "../services/organization";
+import { permissionGroups } from "../shared/permission-labels";
 import type { FieldSettings } from "../shared/delivery-fields";
 import type { DriverInput } from "../shared/driver";
 import type { OrgRole } from "../shared/roles";
@@ -35,6 +39,51 @@ export async function setRole(env: Env, headers: Headers, input: { memberId: str
 export async function remove(env: Env, headers: Headers, input: { memberId: string }) {
   const p = await requireActor(env, headers, { resource: "member", action: "delete", write: true });
   await removeMember(env, p, headers, input.memberId);
+}
+
+export const teamsPage = async (env: Env, headers: Headers) => listTeams(env, await requireActor(env, headers, { resource: "team", action: "update" }));
+
+export async function addTeam(env: Env, headers: Headers, input: { name: string }) {
+  const p = await requireActor(env, headers, { resource: "team", action: "create", write: true });
+  await createTeam(env, p, headers, input.name);
+}
+
+export async function editTeam(env: Env, headers: Headers, input: { teamId: string; name: string }) {
+  const p = await requireActor(env, headers, { resource: "team", action: "update", write: true });
+  await renameTeam(env, p, headers, input.teamId, input.name);
+}
+
+export async function dropTeam(env: Env, headers: Headers, input: { teamId: string }) {
+  const p = await requireActor(env, headers, { resource: "team", action: "delete", write: true });
+  await removeTeam(env, p, headers, input.teamId);
+}
+
+export async function joinTeam(env: Env, headers: Headers, input: { teamId: string; userId: string }) {
+  const p = await requireActor(env, headers, { resource: "team", action: "update", write: true });
+  await addTeamMember(env, p, headers, input.teamId, input.userId);
+}
+
+export async function leaveTeam(env: Env, headers: Headers, input: { teamId: string; userId: string }) {
+  const p = await requireActor(env, headers, { resource: "team", action: "update", write: true });
+  await removeTeamMember(env, p, headers, input.teamId, input.userId);
+}
+
+export const rolesPage = async (env: Env, headers: Headers) => ({
+  roles: await listRoles(env, await requireActor(env, headers, { resource: "organization", action: "update" })),
+  groups: permissionGroups(),
+});
+
+export const workspacePage = async (env: Env, headers: Headers) =>
+  readOrganizationName(env, await requireActor(env, headers, { resource: "organization", action: "update" }));
+
+export async function renameWorkspace(env: Env, headers: Headers, input: { name: string }) {
+  const p = await requireActor(env, headers, { resource: "organization", action: "update", write: true });
+  await renameOrganization(env, p, headers, input.name);
+}
+
+export async function dropWorkspace(env: Env, headers: Headers, input: { slug: string }) {
+  const p = await requireActor(env, headers, { resource: "organization", action: "delete", write: true });
+  await deleteWorkspace(env, p, headers, input.slug);
 }
 
 export const dashboardPage = async (env: Env, headers: Headers) =>

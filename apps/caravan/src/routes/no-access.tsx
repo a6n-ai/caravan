@@ -1,5 +1,5 @@
 import { AuthButton } from "@foundry/ui/admin/auth-card";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { AuthCard } from "../components/auth-card";
 import { signOut } from "../components/lib/auth-fetch";
 import { openOrganization } from "../components/org-switcher";
@@ -18,6 +18,7 @@ export const Route = createFileRoute("/no-access")({
 
 function NoAccess() {
   const { shell } = Route.useRouteContext();
+  const navigate = useNavigate();
   return (
     <AuthCard
       title={shell.organization?.name ?? "Caravan"}
@@ -30,6 +31,11 @@ function NoAccess() {
             Open {o.name}
           </AuthButton>
         ))}
+      {shell.organization ? (
+        <AuthButton variant="outline" onClick={() => void navigate({ to: "/account" })}>
+          Your account
+        </AuthButton>
+      ) : null}
       <AuthButton variant="outline" onClick={() => void signOut()}>
         Sign out
       </AuthButton>

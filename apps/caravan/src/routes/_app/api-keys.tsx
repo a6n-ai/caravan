@@ -1,14 +1,15 @@
-import { KeyRound } from "lucide-react";
 import { LocalTime } from "@foundry/ui/admin/local-time";
-import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
+import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { confirmAction } from "@foundry/ui/admin/run-action";
+import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
 import { Button } from "@foundry/ui/button";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { KeyRound } from "lucide-react";
 import { useState } from "react";
 import { Field } from "../../components/field";
 import { errorText } from "../../components/lib/error-text";
@@ -28,23 +29,25 @@ function ApiKeys() {
   const router = useRouter();
   const reload = () => router.invalidate();
   const [revoking, setRevoking] = useState<AppRow | null>(null);
+  const [query, setQuery] = useState("");
+  const rows = keys.filter((k) => k.name.toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <>
       <PageHeader
         crumbs={[{ label: "Connected apps" }]}
         description="Apps that send you deliveries."
-        actions={
-          <CreateDialog trigger="Connect an app" title="Connect an app">
-            {(done, lock) => <NewKey lock={lock} created={() => void reload()} done={done} />}
-          </CreateDialog>
-        }
       />
+      <Toolbar search={<SearchInput value={query} onChange={setQuery} placeholder="Search apps" />}>
+        <CreateDialog trigger="Connect an app" title="Connect an app">
+          {(done, lock) => <NewKey lock={lock} created={() => void reload()} done={done} />}
+        </CreateDialog>
+      </Toolbar>
       <ResourceTable<AppRow>
         label="Connected apps"
-        rows={keys}
+        rows={rows}
         rowKey={(k) => k.id}
         rowLabel={(k) => k.name}
-        empty={<EmptyState icon={KeyRound} title="No apps connected yet" description="Connect an app to send its deliveries here." />}
+        empty={<EmptyState icon={KeyRound} title={keys.length ? "No apps match" : "No apps connected yet"} description={keys.length ? "Try a different name." : "Connect an app to let it send deliveries."} />}
         columns={[
           {
             header: "Name",

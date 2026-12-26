@@ -5,8 +5,8 @@ import { createAuth } from "../src/auth";
 import { requireActor } from "../src/console/actor";
 import { securityDb } from "../src/db/security/client";
 import { member, team, teamMember } from "../src/db/security/schema";
-import { acceptInvite, cancelInvite, changeRole, inviteMember, removeMember } from "../src/services/members";
-import { BASE, cookies, insertUser, invitee, join, org, PASSWORD, post } from "./console-helpers";
+import { acceptInvite, cancelInvite, changeRole, inviteMember, listMembers, removeMember } from "../src/services/members";
+import { BASE, cookies, insertUser, invitee, join, mails, org, PASSWORD, post } from "./console-helpers";
 import { applyMigrations } from "./migrate";
 
 beforeAll(applyMigrations);
@@ -161,5 +161,31 @@ describe("requireActor", () => {
     const boss = await join(organizationId, "boss@actor2.example", "admin");
     await removeMember(env, owner.p, owner.headers, boss.memberId);
     await expect(requireActor(env, boss.headers, manage)).rejects.toMatchObject(refused);
+  });
+});
+
+describe("what the members screen is told", () => {
+  it("gets the invite link and whether the mail went out", async () => {
+    const { owner } = await org("invite-link");
+    const made = await inviteMember(env, owner.p, owner.headers, { email: "link@invite-link.example", role: "dispatcher" });
+    expect(made).toEqual({ id: made.id, sent: true, inviteLink: `http://localhost/invite/${made.id}` });
+    expect(mails("link@invite-link.example", "invite")).toHaveLength(1);
+  });
+
+  it("says the mail did not go out when the mailer fails, and keeps the invite", async () => {
+    const { owner } = await org("invite-nomail");
+    const broken = { ...env, MAILER: "none" as never };
+    const made = await inviteMember(broken, owner.p, owner.headers, { email: "lost@invite-nomail.example", role: "driver" });
+    expect(made.sent).toBe(false);
+    expect((await listMembers(env, owner.p)).invites.map((i) => i.id)).toContain(made.id);
+  });
+
+  it("never lets an admin manage the owner, or themself", async () => {
+    const { organizationId, owner } = await org("manageable");
+    const admin = await join(organizationId, "admin@manageable.example", "admin");
+    const page = await listMembers(env, admin.p);
+    const by = Object.fromEntries(page.members.map((m) => [m.email, m.manageable]));
+    expect(by).toMatchObject({ "owner@manageable.example": false, "admin@manageable.example": false });
+    await expect(changeRole(env, admin.p, admin.headers, owner.memberId, "driver")).rejects.toThrow();
   });
 });

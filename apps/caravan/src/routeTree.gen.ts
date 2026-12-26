@@ -15,15 +15,21 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppApiKeysRouteImport } from './routes/_app/api-keys'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDeliveriesRouteImport } from './routes/_app/deliveries'
 import { Route as AppDriversRouteImport } from './routes/_app/drivers'
 import { Route as AppMembersRouteImport } from './routes/_app/members'
 import { Route as AppPlanRouteImport } from './routes/_app/plan'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
+import { Route as AppSettingsDeliveryRouteImport } from './routes/_app/settings.delivery'
+import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings.members'
+import { Route as AppSettingsRolesRouteImport } from './routes/_app/settings.roles'
+import { Route as AppSettingsTeamsRouteImport } from './routes/_app/settings.teams'
+import { Route as AppWorkspacesNewRouteImport } from './routes/_app/workspaces_.new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiDevWalkRouteImport } from './routes/api/dev/walk'
 import { Route as ApiMapStyleRouteImport } from './routes/api/map/style'
@@ -31,6 +37,7 @@ import { Route as ApiV1DeliveriesRouteImport } from './routes/api/v1/deliveries'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
 import { Route as ApiV1RoutesRouteImport } from './routes/api/v1/routes'
 import { Route as ApiV1SchemaRouteImport } from './routes/api/v1/schema'
+import { Route as AppSettingsTeamsTeamIdRouteImport } from './routes/_app/settings.teams_.$teamId'
 import { Route as ApiMapSpritesFileRouteImport } from './routes/api/map/sprites/$file'
 import { Route as ApiV1DeliveriesRemoveRouteImport } from './routes/api/v1/deliveries.remove'
 import { Route as ApiMapGlyphsFontstackRangeRouteImport } from './routes/api/map/glyphs/$fontstack/$range'
@@ -65,6 +72,11 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppApiKeysRoute = AppApiKeysRouteImport.update({
   id: '/api-keys',
   path: '/api-keys',
@@ -95,11 +107,6 @@ const AppPlanRoute = AppPlanRouteImport.update({
   path: '/plan',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRoute,
-} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -109,6 +116,36 @@ const InviteIdRoute = InviteIdRouteImport.update({
   id: '/invite/$id',
   path: '/invite/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsDeliveryRoute = AppSettingsDeliveryRouteImport.update({
+  id: '/settings/delivery',
+  path: '/settings/delivery',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsMembersRoute = AppSettingsMembersRouteImport.update({
+  id: '/settings/members',
+  path: '/settings/members',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRolesRoute = AppSettingsRolesRouteImport.update({
+  id: '/settings/roles',
+  path: '/settings/roles',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsTeamsRoute = AppSettingsTeamsRouteImport.update({
+  id: '/settings/teams',
+  path: '/settings/teams',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWorkspacesNewRoute = AppWorkspacesNewRouteImport.update({
+  id: '/workspaces_/new',
+  path: '/workspaces/new',
+  getParentRoute: () => AppRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -145,6 +182,11 @@ const ApiV1SchemaRoute = ApiV1SchemaRouteImport.update({
   path: '/api/v1/schema',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppSettingsTeamsTeamIdRoute = AppSettingsTeamsTeamIdRouteImport.update({
+  id: '/settings/teams_/$teamId',
+  path: '/settings/teams/$teamId',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiMapSpritesFileRoute = ApiMapSpritesFileRouteImport.update({
   id: '/api/map/sprites/$file',
   path: '/api/map/sprites/$file',
@@ -173,15 +215,20 @@ export interface FileRoutesByFullPath {
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/account': typeof AppAccountRoute
   '/api-keys': typeof AppApiKeysRoute
   '/dashboard': typeof AppDashboardRoute
   '/deliveries': typeof AppDeliveriesRoute
   '/drivers': typeof AppDriversRoute
   '/members': typeof AppMembersRoute
   '/plan': typeof AppPlanRoute
-  '/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$id': typeof InviteIdRoute
+  '/settings/delivery': typeof AppSettingsDeliveryRoute
+  '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/roles': typeof AppSettingsRolesRoute
+  '/settings/teams': typeof AppSettingsTeamsRoute
+  '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -189,6 +236,8 @@ export interface FileRoutesByFullPath {
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
+  '/settings/': typeof AppSettingsIndexRoute
+  '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
   '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
@@ -200,15 +249,20 @@ export interface FileRoutesByTo {
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/account': typeof AppAccountRoute
   '/api-keys': typeof AppApiKeysRoute
   '/dashboard': typeof AppDashboardRoute
   '/deliveries': typeof AppDeliveriesRoute
   '/drivers': typeof AppDriversRoute
   '/members': typeof AppMembersRoute
   '/plan': typeof AppPlanRoute
-  '/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$id': typeof InviteIdRoute
+  '/settings/delivery': typeof AppSettingsDeliveryRoute
+  '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/roles': typeof AppSettingsRolesRoute
+  '/settings/teams': typeof AppSettingsTeamsRoute
+  '/workspaces/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -216,6 +270,8 @@ export interface FileRoutesByTo {
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
+  '/settings': typeof AppSettingsIndexRoute
+  '/settings/teams/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
   '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
@@ -229,15 +285,20 @@ export interface FileRoutesById {
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/_app/account': typeof AppAccountRoute
   '/_app/api-keys': typeof AppApiKeysRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/deliveries': typeof AppDeliveriesRoute
   '/_app/drivers': typeof AppDriversRoute
   '/_app/members': typeof AppMembersRoute
   '/_app/plan': typeof AppPlanRoute
-  '/_app/settings': typeof AppSettingsRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$id': typeof InviteIdRoute
+  '/_app/settings/delivery': typeof AppSettingsDeliveryRoute
+  '/_app/settings/members': typeof AppSettingsMembersRoute
+  '/_app/settings/roles': typeof AppSettingsRolesRoute
+  '/_app/settings/teams': typeof AppSettingsTeamsRoute
+  '/_app/workspaces_/new': typeof AppWorkspacesNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/dev/walk': typeof ApiDevWalkRoute
   '/api/map/style': typeof ApiMapStyleRoute
@@ -245,6 +306,8 @@ export interface FileRoutesById {
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/routes': typeof ApiV1RoutesRoute
   '/api/v1/schema': typeof ApiV1SchemaRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/settings/teams_/$teamId': typeof AppSettingsTeamsTeamIdRoute
   '/api/map/sprites/$file': typeof ApiMapSpritesFileRoute
   '/api/v1/deliveries/remove': typeof ApiV1DeliveriesRemoveRoute
   '/api/map/glyphs/$fontstack/$range': typeof ApiMapGlyphsFontstackRangeRoute
@@ -258,15 +321,20 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/reset-password'
     | '/sign-in'
+    | '/account'
     | '/api-keys'
     | '/dashboard'
     | '/deliveries'
     | '/drivers'
     | '/members'
     | '/plan'
-    | '/settings'
     | '/api/health'
     | '/invite/$id'
+    | '/settings/delivery'
+    | '/settings/members'
+    | '/settings/roles'
+    | '/settings/teams'
+    | '/workspaces/new'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -274,6 +342,8 @@ export interface FileRouteTypes {
     | '/api/v1/me'
     | '/api/v1/routes'
     | '/api/v1/schema'
+    | '/settings/'
+    | '/settings/teams/$teamId'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
     | '/api/map/glyphs/$fontstack/$range'
@@ -285,15 +355,20 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/reset-password'
     | '/sign-in'
+    | '/account'
     | '/api-keys'
     | '/dashboard'
     | '/deliveries'
     | '/drivers'
     | '/members'
     | '/plan'
-    | '/settings'
     | '/api/health'
     | '/invite/$id'
+    | '/settings/delivery'
+    | '/settings/members'
+    | '/settings/roles'
+    | '/settings/teams'
+    | '/workspaces/new'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -301,6 +376,8 @@ export interface FileRouteTypes {
     | '/api/v1/me'
     | '/api/v1/routes'
     | '/api/v1/schema'
+    | '/settings'
+    | '/settings/teams/$teamId'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
     | '/api/map/glyphs/$fontstack/$range'
@@ -313,15 +390,20 @@ export interface FileRouteTypes {
     | '/no-access'
     | '/reset-password'
     | '/sign-in'
+    | '/_app/account'
     | '/_app/api-keys'
     | '/_app/dashboard'
     | '/_app/deliveries'
     | '/_app/drivers'
     | '/_app/members'
     | '/_app/plan'
-    | '/_app/settings'
     | '/api/health'
     | '/invite/$id'
+    | '/_app/settings/delivery'
+    | '/_app/settings/members'
+    | '/_app/settings/roles'
+    | '/_app/settings/teams'
+    | '/_app/workspaces_/new'
     | '/api/auth/$'
     | '/api/dev/walk'
     | '/api/map/style'
@@ -329,6 +411,8 @@ export interface FileRouteTypes {
     | '/api/v1/me'
     | '/api/v1/routes'
     | '/api/v1/schema'
+    | '/_app/settings/'
+    | '/_app/settings/teams_/$teamId'
     | '/api/map/sprites/$file'
     | '/api/v1/deliveries/remove'
     | '/api/map/glyphs/$fontstack/$range'
@@ -400,6 +484,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/account': {
+      id: '/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/api-keys': {
       id: '/_app/api-keys'
       path: '/api-keys'
@@ -442,13 +533,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPlanRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/settings': {
-      id: '/_app/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -462,6 +546,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/invite/$id'
       preLoaderRoute: typeof InviteIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/delivery': {
+      id: '/_app/settings/delivery'
+      path: '/settings/delivery'
+      fullPath: '/settings/delivery'
+      preLoaderRoute: typeof AppSettingsDeliveryRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/members': {
+      id: '/_app/settings/members'
+      path: '/settings/members'
+      fullPath: '/settings/members'
+      preLoaderRoute: typeof AppSettingsMembersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/roles': {
+      id: '/_app/settings/roles'
+      path: '/settings/roles'
+      fullPath: '/settings/roles'
+      preLoaderRoute: typeof AppSettingsRolesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/teams': {
+      id: '/_app/settings/teams'
+      path: '/settings/teams'
+      fullPath: '/settings/teams'
+      preLoaderRoute: typeof AppSettingsTeamsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/workspaces_/new': {
+      id: '/_app/workspaces_/new'
+      path: '/workspaces/new'
+      fullPath: '/workspaces/new'
+      preLoaderRoute: typeof AppWorkspacesNewRouteImport
+      parentRoute: typeof AppRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -512,6 +638,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SchemaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/settings/teams_/$teamId': {
+      id: '/_app/settings/teams_/$teamId'
+      path: '/settings/teams/$teamId'
+      fullPath: '/settings/teams/$teamId'
+      preLoaderRoute: typeof AppSettingsTeamsTeamIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/map/sprites/$file': {
       id: '/api/map/sprites/$file'
       path: '/api/map/sprites/$file'
@@ -544,23 +677,37 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
   AppApiKeysRoute: typeof AppApiKeysRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppDeliveriesRoute: typeof AppDeliveriesRoute
   AppDriversRoute: typeof AppDriversRoute
   AppMembersRoute: typeof AppMembersRoute
   AppPlanRoute: typeof AppPlanRoute
-  AppSettingsRoute: typeof AppSettingsRoute
+  AppSettingsDeliveryRoute: typeof AppSettingsDeliveryRoute
+  AppSettingsMembersRoute: typeof AppSettingsMembersRoute
+  AppSettingsRolesRoute: typeof AppSettingsRolesRoute
+  AppSettingsTeamsRoute: typeof AppSettingsTeamsRoute
+  AppWorkspacesNewRoute: typeof AppWorkspacesNewRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+  AppSettingsTeamsTeamIdRoute: typeof AppSettingsTeamsTeamIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
   AppApiKeysRoute: AppApiKeysRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppDeliveriesRoute: AppDeliveriesRoute,
   AppDriversRoute: AppDriversRoute,
   AppMembersRoute: AppMembersRoute,
   AppPlanRoute: AppPlanRoute,
-  AppSettingsRoute: AppSettingsRoute,
+  AppSettingsDeliveryRoute: AppSettingsDeliveryRoute,
+  AppSettingsMembersRoute: AppSettingsMembersRoute,
+  AppSettingsRolesRoute: AppSettingsRolesRoute,
+  AppSettingsTeamsRoute: AppSettingsTeamsRoute,
+  AppWorkspacesNewRoute: AppWorkspacesNewRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppSettingsTeamsTeamIdRoute: AppSettingsTeamsTeamIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

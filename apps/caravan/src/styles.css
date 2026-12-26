@@ -1,12 +1,68 @@
 @layer ui-sdk;
 @import "tailwindcss";
+@import "@foundry/themes/font.css";
 @import "@foundry/themes/tokens.css";
 @import "@foundry/themes/admin.css";
-@import "@foundry/themes/font.css";
 @source "../node_modules/@foundry/ui/src";
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-warn-hover: var(--warn-hover);
+  --color-accent-badge: var(--accent-badge);
+  --color-accent-badge-hover: var(--accent-badge-hover);
+  --color-accent-badge-foreground: var(--accent-badge-foreground);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -70,23 +126,16 @@ body:has(.admin-ui) {
 [data-slot="sidebar"] [data-slot="sidebar-menu-button"] {
   font-size: 0.875rem;
 }
+/* The inset content panel, as in Relay: Foundry gives the margin, the shadow becomes a border. */
 @media (min-width: 768px) {
-  /* Vercel: flat full-height main column, one hairline to the sidebar, no gap. */
-  [data-slot="sidebar-container"] {
-    padding: 0;
-  }
-  [data-slot="sidebar-gap"] {
-    width: var(--sidebar-width);
-  }
-  [data-slot="sidebar"][data-collapsible="icon"] :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
-    width: var(--sidebar-width-icon);
+  .admin-ui {
+    --ui-radius-panel: 1rem;
   }
   [data-slot="sidebar-inset"] {
-    margin: 0;
-    border: 0;
-    border-left: 1px solid var(--border);
-    border-radius: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--ui-radius-panel);
     box-shadow: none;
+    overflow: clip;
     min-width: 0;
   }
 }

@@ -13,7 +13,7 @@ import { session } from "../src/db/security/schema";
 import { createApiKey } from "../src/services/api-keys";
 import { formatDay, todayIn } from "../src/shared/time-zone";
 import { DEFAULT_FIELD_SETTINGS } from "../src/shared/delivery-fields";
-import { pagesFor } from "../src/shared/pages";
+import { menuFor, pagesFor } from "../src/shared/pages";
 import { safeRedirect } from "../src/shared/redirect";
 import { invitee, join, ORIGIN, org } from "./console-helpers";
 import { applyMigrations } from "./migrate";
@@ -31,11 +31,21 @@ const goesTo = (res: Response) => {
 
 // Every console operation, with input that would be accepted from someone allowed to run it.
 const everyOp: Record<keyof typeof ops, (h: Headers) => Promise<unknown>> = {
+  dropWorkspace: (h) => ops.dropWorkspace(env, h, { slug: "x" }),
   membersPage: (h) => ops.membersPage(env, h),
   invite: (h) => ops.invite(env, h, { email: "x@y.example", role: "driver" }),
   cancelInvitation: (h) => ops.cancelInvitation(env, h, { invitationId: "inv_nothing" }),
   setRole: (h) => ops.setRole(env, h, { memberId: "mbr_nothing", role: "driver" }),
   remove: (h) => ops.remove(env, h, { memberId: "mbr_nothing" }),
+  teamsPage: (h) => ops.teamsPage(env, h),
+  addTeam: (h) => ops.addTeam(env, h, { name: "n" }),
+  editTeam: (h) => ops.editTeam(env, h, { teamId: "tea_nothing", name: "n" }),
+  dropTeam: (h) => ops.dropTeam(env, h, { teamId: "tea_nothing" }),
+  joinTeam: (h) => ops.joinTeam(env, h, { teamId: "tea_nothing", userId: "usr_nothing" }),
+  leaveTeam: (h) => ops.leaveTeam(env, h, { teamId: "tea_nothing", userId: "usr_nothing" }),
+  rolesPage: (h) => ops.rolesPage(env, h),
+  workspacePage: (h) => ops.workspacePage(env, h),
+  renameWorkspace: (h) => ops.renameWorkspace(env, h, { name: "n" }),
   driversPage: (h) => ops.driversPage(env, h),
   addDriversByStaff: (h) => ops.addDriversByStaff(env, h, { text: "Nobody Here" }),
   linkDriverByStaff: (h) => ops.linkDriverByStaff(env, h, { pendingId: "pen_nothing", userId: "usr_nothing" }),
@@ -116,13 +126,13 @@ describe("who sees what", () => {
     expect(pagesFor(["dispatcher"]).map((p) => p.to)).toEqual(["/dashboard", "/deliveries", "/plan", "/drivers"]);
     expect(goesTo(await visit("/", dispatcher.headers))).toBe("/dashboard");
     expect(goesTo(await visit("/settings", dispatcher.headers))).toBe("/");
-    expect(goesTo(await visit("/members", dispatcher.headers))).toBe("/");
+    expect(goesTo(await visit("/settings/members", dispatcher.headers))).toBe("/");
     expect(goesTo(await visit("/api-keys", dispatcher.headers))).toBe("/");
     const page = await visit("/drivers", dispatcher.headers);
     expect(page.status).toBe(200);
     const html = await page.text();
     expect(html).toContain('href="/drivers"');
-    expect(html).not.toContain('href="/members"');
+    expect(html).not.toContain('href="/settings/members"');
     expect(html).not.toContain('href="/api-keys"');
     expect(html).not.toContain(">Add driver<");
     expect(html).toContain(">Add drivers without a login<");
@@ -371,5 +381,41 @@ describe("what the pages carry", () => {
     await switchOrganization(env, both.headers, { organizationId: b.organizationId });
     expect((await loadShell(env, both.headers))?.organization?.id).toBe(b.organizationId);
     expect(goesTo(await visit("/", both.headers))).toBe("/dashboard");
+  });
+});
+
+describe("the sidebar", () => {
+  const flat = (groups: ReturnType<typeof menuFor>) => groups.flat().flatMap((i) => i.children ?? [i]);
+
+  it("lists every page once, with Settings as one section", () => {
+    const menu = menuFor(["owner"]);
+    expect(flat(menu).map((i) => i.to).sort()).toEqual(["/api-keys", "/dashboard", "/deliveries", "/drivers", "/plan", "/settings", "/settings/delivery", "/settings/members", "/settings/roles", "/settings/teams"]);
+    expect(menu.flat().filter((i) => i.to === "/settings")).toHaveLength(1);
+    const inside = menu.flat().find((i) => i.to === "/settings")!.children!;
+    expect(inside.map((i) => i.label)).toEqual(["General", "Members", "Teams", "Roles", "Delivery"]);
+    // A team has its own page under Teams; an exact item would drop the sidebar back to the main menu there.
+    expect(inside.find((i) => i.to === "/settings/teams")!.exact).toBeFalsy();
+  });
+
+  it("has no setup group for a dispatcher", () => {
+    expect(menuFor(["dispatcher"])).toHaveLength(1);
+  });
+});
+
+describe("a driver's one page", () => {
+  it("opens the account page and nothing else", async () => {
+    const { organizationId } = await org("driver-account");
+    const driver = await join(organizationId, "d@driver-account.example", "driver");
+    expect((await visit("/account", driver.headers)).status).toBe(200);
+    for (const path of ["/dashboard", "/settings", "/settings/members", "/settings/roles"]) expect(goesTo(await visit(path, driver.headers)), path).toBe("/");
+  });
+});
+
+describe("a team's page", () => {
+  it("opens for an owner and not for a dispatcher", async () => {
+    const { organizationId, owner } = await org("team-page");
+    const dispatcher = await join(organizationId, "x@team-page.example", "dispatcher");
+    expect((await visit("/settings/teams/any-id", owner.headers)).status).toBe(200);
+    expect(goesTo(await visit("/settings/teams/any-id", dispatcher.headers))).toBe("/");
   });
 });

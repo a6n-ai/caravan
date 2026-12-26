@@ -1,5 +1,5 @@
-import { Package, Route as RouteIcon } from "lucide-react";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
+import { Package, Route as RouteIcon } from "lucide-react";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { FormError } from "@foundry/ui/admin/form-error";
 import { toast } from "@foundry/ui/toast";

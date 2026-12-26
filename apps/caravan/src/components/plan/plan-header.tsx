@@ -105,7 +105,7 @@ export function PlanHeader({
               {blocker.startsWith("Set the start point") ? (
                 <>
                   {" "}
-                  <Link to="/settings" className="underline underline-offset-4">
+                  <Link to="/settings/delivery" className="underline underline-offset-4">
                     Open Settings
                   </Link>
                 </>

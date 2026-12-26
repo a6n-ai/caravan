@@ -49,6 +49,7 @@ function sameDelivery(a: Delivery, b: Delivery): boolean {
 export class OrgDO extends DurableObject<Env> {
   private readonly db: DrizzleSqliteDODatabase<typeof schema>;
   private fields?: FieldsInForce;
+  private wiping = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -66,9 +67,42 @@ export class OrgDO extends DurableObject<Env> {
 
   // The first caller names the store; a mismatched name is a bug in the caller and must not read or write.
   private bind(organizationId: string): void {
+    this.own(organizationId);
+    // A connected app can still be sending while its workspace is deleted; nothing may land in the wiped store.
+    if (this.wiping || this.ctx.storage.kv.get("deleting")) throw new Error("workspace is being deleted");
+  }
+
+  private own(organizationId: string): void {
     const bound = this.ctx.storage.kv.get<string>("organization_id");
     if (bound === undefined) this.ctx.storage.kv.put("organization_id", organizationId);
     else if (bound !== organizationId) throw new Error("store belongs to another organization");
+  }
+
+  /** For a workspace being deleted: the check and the wipe happen with nothing in between. */
+  async wipeIfEmpty(organizationId: string): Promise<boolean> {
+    this.own(organizationId);
+    const holds = (table: string) => this.ctx.storage.sql.exec(`SELECT 1 FROM ${table} LIMIT 1`).toArray().length > 0;
+    if (holds("delivery") || holds("driver")) return false;
+    // Closed before the first wait, because the stored mark is wiped with everything else.
+    this.wiping = true;
+    try {
+      await this.ctx.storage.deleteAlarm();
+      await this.ctx.storage.deleteAll();
+      // This object lives on: put the tables back so a delete that stops after this point can be run again.
+      migrate(this.ctx.storage);
+      this.fields = undefined;
+      this.ctx.storage.kv.put("organization_id", organizationId);
+      this.ctx.storage.kv.put("deleting", true);
+    } finally {
+      this.wiping = false;
+    }
+    return true;
+  }
+
+  /** For a delete that failed after the wipe: the workspace is still there, so take writes again. */
+  async reopen(organizationId: string): Promise<void> {
+    this.own(organizationId);
+    this.ctx.storage.kv.delete("deleting");
   }
 
   async listDrivers(organizationId: string): Promise<StoredDriver[]> {
@@ -172,6 +206,8 @@ export class OrgDO extends DurableObject<Env> {
     const hashes = await Promise.all(items.map((item) => sha256Hex(JSON.stringify(sortKeys(item)))));
     let newAddresses = 0;
     const results = this.ctx.storage.transactionSync(() => {
+      // Again after every wait: a delete can wipe the store while the digests are being made.
+      this.bind(organizationId);
       const { version, settings } = this.currentFields();
       return items.map((item, i) => this.putDelivery(item, hashes[i], { by, source, version, settings }, () => newAddresses++));
     });
@@ -190,7 +226,10 @@ export class OrgDO extends DurableObject<Env> {
     this.bind(organizationId);
     const hash = await this.staffHash(item);
     let newAddresses = 0;
-    const result = this.ctx.storage.transactionSync(() => this.staffSave(item, hash, by, mode, () => newAddresses++));
+    const result = this.ctx.storage.transactionSync(() => {
+      this.bind(organizationId);
+      return this.staffSave(item, hash, by, mode, () => newAddresses++);
+    });
     await this.afterWrite(newAddresses, [result]);
     return result;
   }
@@ -200,7 +239,10 @@ export class OrgDO extends DurableObject<Env> {
     this.bind(organizationId);
     const hashes = await Promise.all(items.map((item) => this.staffHash(item)));
     let newAddresses = 0;
-    const results = this.ctx.storage.transactionSync(() => items.map((item, i) => this.staffSave(item, hashes[i], by, "put", () => newAddresses++)));
+    const results = this.ctx.storage.transactionSync(() => {
+      this.bind(organizationId);
+      return items.map((item, i) => this.staffSave(item, hashes[i], by, "put", () => newAddresses++));
+    });
     await this.afterWrite(newAddresses, results);
     return results;
   }

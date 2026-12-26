@@ -1,3 +1,4 @@
+import { LocalTime } from "@foundry/ui/admin/local-time";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
@@ -16,7 +17,6 @@ import { requirePage } from "../../components/lib/require-page";
 import { useSubmit } from "../../components/lib/use-submit";
 import { createKeyFn, getApiKeys, revokeKeyFn } from "../../console/api-keys.fns";
 import { APP_WINDOW_DAYS, type AppRow } from "../../shared/console";
-import { dayIn, formatIn } from "../../shared/time-zone";
 
 export const Route = createFileRoute("/_app/api-keys")({
   beforeLoad: ({ context }) => requirePage(context.shell, "/api-keys"),
@@ -26,7 +26,6 @@ export const Route = createFileRoute("/_app/api-keys")({
 
 function ApiKeys() {
   const keys = Route.useLoaderData();
-  const { shell } = Route.useRouteContext();
   const router = useRouter();
   const reload = () => router.invalidate();
   const [revoking, setRevoking] = useState<AppRow | null>(null);
@@ -50,11 +49,28 @@ function ApiKeys() {
         rowLabel={(k) => k.name}
         empty={<EmptyState icon={KeyRound} title={keys.length ? "No apps match" : "No apps connected yet"} description={keys.length ? "Try a different name." : "Connect an app to let it send deliveries."} />}
         columns={[
-          { header: "Name", cell: (k) => k.name },
-          { header: "Starts with", cell: (k) => (k.start ? <code>{k.start}</code> : "") },
-          { header: "Last delivery received", cell: (k) => (k.lastAt ? formatIn(shell.timeZone, k.lastAt) : "Nothing yet") },
-          { header: `Deliveries (${APP_WINDOW_DAYS} days)`, cell: (k) => k.deliveries, numeric: true },
-          { header: "Created", cell: (k) => dayIn(shell.timeZone, k.createdAt), secondary: true },
+          {
+            header: "Name",
+            // Phones hide the other columns; the name wraps so the row menu stays on screen.
+            cell: (k) => (
+              <div className="whitespace-normal wrap-anywhere">
+                {k.name}
+                <p className="text-xs text-muted-foreground sm:hidden">
+                  {k.lastAt ? (
+                    <>
+                      Last delivery: <LocalTime at={new Date(k.lastAt).getTime()} time />
+                    </>
+                  ) : (
+                    "No deliveries yet"
+                  )}
+                </p>
+              </div>
+            ),
+          },
+          { header: "Starts with", cell: (k) => (k.start ? <code>{k.start}</code> : ""), secondary: true },
+          { header: "Last delivery received", cell: (k) => (k.lastAt ? <LocalTime at={new Date(k.lastAt).getTime()} time /> : "Nothing yet"), secondary: true },
+          { header: `Deliveries (${APP_WINDOW_DAYS} days)`, cell: (k) => k.deliveries, numeric: true, secondary: true },
+          { header: "Created", cell: (k) => <LocalTime at={new Date(k.createdAt).getTime()} />, secondary: true },
         ]}
         menu={(k) => [{ label: "Revoke", destructive: true, onSelect: () => setRevoking(k) }]}
       />

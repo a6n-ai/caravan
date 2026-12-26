@@ -11,7 +11,7 @@ import { Button } from "@foundry/ui/button";
 import { toast } from "@foundry/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@foundry/ui/toggle-group";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { Package } from "lucide-react";
+import { MapPin, Package } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DayNav } from "../../components/day-picker";
 import { FixAddress } from "../../components/deliveries/fix-address";
@@ -28,7 +28,7 @@ import { loaderDepsOf, mapLine, parseSearch, pinText, type DeliveriesSearch } fr
 import { allows } from "../../shared/permissions";
 import { pinsOf } from "../../shared/pins";
 import { isDate, shownDay } from "../../shared/shown-day";
-import { todayIn } from "../../shared/time-zone";
+import { formatDay, todayIn } from "../../shared/time-zone";
 
 const MAX_ROWS = 500;
 
@@ -113,7 +113,7 @@ function Deliveries() {
     <>
       <PageHeader
         crumbs={[{ label: "Deliveries" }]}
-        description={`${pin || needle ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${date}${shell.timeZone === null ? " (UTC)" : ""}`}
+        description={`${pin || needle ? `${matching.length} of ` : ""}${rows.length} ${rows.length === 1 ? "delivery" : "deliveries"} on ${formatDay(date)}${shell.timeZone === null ? " (UTC)" : ""}`}
         actions={
           canWrite ? (
             <div className="flex gap-2">
@@ -184,7 +184,13 @@ function Deliveries() {
           {pins.length ? (
             <DeliveryMapLazy pins={pins} selected={selectedRow?.externalId ?? null} onSelect={setSelected} />
           ) : (
-            <p className="rounded-lg border py-6 text-center text-sm text-muted-foreground">{rows.length ? "No pins to show on this day yet." : "No deliveries on this day."}</p>
+            <div className="rounded-lg border">
+              {rows.length ? (
+                <EmptyState icon={MapPin} title="No pins yet" description="No delivery on this day has a pin." />
+              ) : (
+                <NoDeliveries />
+              )}
+            </div>
           )}
           {line ? (
             <p className="text-sm">
@@ -266,4 +272,8 @@ function Deliveries() {
       </CreateDialog>
     </>
   );
+}
+
+function NoDeliveries() {
+  return <EmptyState icon={Package} title="No deliveries on this day" description="Add one, import a file, or pick another day." />;
 }

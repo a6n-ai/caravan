@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "@foundry/themes/font.css";
 @import "@foundry/themes/tokens.css";
+@import "@foundry/themes/admin.css";
 @source "../node_modules/@foundry/ui/src";
 @custom-variant dark (&:is(.dark *));
 
@@ -66,129 +67,13 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-:root,
-.admin-ui {
+/* The palette comes from admin.css on <body>; the scrollbars and canvas belong to <html>, so it needs the scheme too.
+   Dark is the default (themeBootScript in routes/__root.tsx). */
+:root {
   color-scheme: light;
-  --brand: #171717;
-  --brand-foreground: #ffffff;
-  --background: #ffffff;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #171717;
-  --primary-foreground: #ffffff;
-  --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
-  --secondary: #f2f2f2;
-  --secondary-foreground: #171717;
-  --muted: #f2f2f2;
-  --muted-foreground: #666666;
-  --accent: #f2f2f2;
-  --accent-foreground: #171717;
-  --destructive: #d93036;
-  --border: #ebebeb;
-  --input: #ebebeb;
-  --ring: #006bff;
-  --chart-1: #171717;
-  --chart-2: #666666;
-  --chart-3: #a8a8a8;
-  --chart-4: #d4d4d4;
-  --chart-5: #006bff;
-  --radius: 0.375rem;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #171717;
-  --sidebar-primary: #171717;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f2f2f2;
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: #ebebeb;
-  --sidebar-ring: #006bff;
-  --ok: #107d32;
-  --warn: #a35200;
-  --warn-hover: #8a4600;
-  --bad: #d93036;
-  --success: var(--ok);
-  --success-foreground: #ffffff;
-  --warning: var(--warn);
-  --warning-foreground: #ffffff;
-  --info: #006bff;
-  --info-foreground: #ffffff;
-  --destructive-foreground: #ffffff;
-  --accent-badge: #171717;
-  --accent-badge-hover: #2e2e2e;
-  --accent-badge-foreground: #ffffff;
-  --tag-blue: #006bff;
-  --tag-green: #107d32;
-  --tag-orange: #c35f00;
-  --tag-yellow: #a35200;
-  --tag-red: #d93036;
-  --strong: #0a0a0a;
-  --link: var(--info);
-  --page: #ffffff;
 }
-
-/* Dark is the default (themeBootScript in routes/__root.tsx). Vercel monochrome, the same tokens as relay (apps/relay/src/styles.css):
-   colour only carries meaning (blue links and focus, green, amber, red). Repeated on .admin-ui, which the light block sets. */
-.dark,
-.dark .admin-ui {
+.dark {
   color-scheme: dark;
-  --brand: #ededed;
-  --brand-foreground: #0a0a0a;
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --card: #111111;
-  --card-foreground: #ededed;
-  --popover: #111111;
-  --popover-foreground: #ededed;
-  --primary: #ededed;
-  --primary-foreground: #0a0a0a;
-  --primary-hover: color-mix(in oklch, var(--primary), var(--background) 15%);
-  --secondary: #1a1a1a;
-  --secondary-foreground: #ededed;
-  --muted: #1a1a1a;
-  --muted-foreground: #a1a1a1;
-  --accent: #1a1a1a;
-  --accent-foreground: #ededed;
-  --destructive: #ff6166;
-  --border: #2e2e2e;
-  --input: #2e2e2e;
-  --ring: #52a8ff;
-  --chart-1: #ededed;
-  --chart-2: #a1a1a1;
-  --chart-3: #6b6b6b;
-  --chart-4: #3d3d3d;
-  --chart-5: #52a8ff;
-  --sidebar: #0a0a0a;
-  --sidebar-foreground: #ededed;
-  --sidebar-primary: #ededed;
-  --sidebar-primary-foreground: #0a0a0a;
-  --sidebar-accent: #1a1a1a;
-  --sidebar-accent-foreground: #ededed;
-  --sidebar-border: #2e2e2e;
-  --sidebar-ring: #52a8ff;
-  --ok: #3fb950;
-  --warn: #f5a524;
-  --warn-hover: #f7b955;
-  --bad: #ff6166;
-  --success: var(--ok);
-  --success-foreground: #04200c;
-  --warning: var(--warn);
-  --warning-foreground: #2a1700;
-  --info: #52a8ff;
-  --info-foreground: #00172e;
-  --destructive-foreground: #2a0709;
-  --accent-badge: #ededed;
-  --accent-badge-hover: #d4d4d4;
-  --accent-badge-foreground: #0a0a0a;
-  --tag-blue: #52a8ff;
-  --tag-green: #3fb950;
-  --tag-orange: #f5a524;
-  --tag-yellow: #f5d90a;
-  --tag-red: #ff6166;
-  --strong: #ffffff;
-  --link: var(--info);
-  --page: #0a0a0a;
 }
 
 @layer base {

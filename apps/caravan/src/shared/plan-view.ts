@@ -1,3 +1,4 @@
+import { formatDay } from "./time-zone";
 import type { PlanPage, PlanRouteRow } from "./console";
 import type { Pin } from "./pins";
 import { isDate } from "./shown-day";
@@ -42,7 +43,7 @@ export function publishSentence(page: PlanPage): string {
   const routes = page.plan?.routes ?? [];
   const stops = routes.reduce((n, r) => n + r.stops.length, 0);
   const gate = page.plan?.publishGate;
-  return `Publish the routes for ${page.date}: ${count(routes.length, "route", "routes")}, ${count(stops, "stop", "stops")}.${gate && !gate.ok ? ` ${gate.reason}.` : ""}`;
+  return `Publish the routes for ${formatDay(page.date)}: ${count(routes.length, "route", "routes")}, ${count(stops, "stop", "stops")}.${gate && !gate.ok ? ` ${gate.reason}.` : ""}`;
 }
 
 export function routeLine(r: PlanRouteRow): string {

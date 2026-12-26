@@ -116,15 +116,17 @@ export function FieldList({ saved }: { saved: FieldSettings }) {
           },
         ]}
       />
-      <div className="max-w-xs px-4">
+      <div className="grid max-w-xs gap-1.5 px-4">
         <Field
-          label="Minutes at the door when an app does not say"
+          label="Default minutes at the door"
+          aria-describedby="default-minutes-help"
           type="number"
           min={1}
           max={240}
           value={draft.defaultServiceMinutes}
           onChange={(e) => setDraft({ ...draft, defaultServiceMinutes: Number(e.target.value) })}
         />
+        <p id="default-minutes-help" className="text-xs text-muted-foreground">Used when an app does not send it.</p>
       </div>
 
       <div className="grid gap-3">

@@ -92,12 +92,12 @@ describe("planActionLabel", () => {
 describe("publishSentence", () => {
   const routes = [route("d1", "D1", [stop("a", 0), stop("b", 1)]), route("d2", "D2", [stop("x", 0)])];
   it("names the date and the counts", () => {
-    expect(publishSentence(page({}, { routes }))).toBe("Publish the routes for 2026-12-14: 2 routes, 3 stops.");
-    expect(publishSentence(page({}, { routes: [route("d1", "D1", [stop("a", 0)])] }))).toBe("Publish the routes for 2026-12-14: 1 route, 1 stop.");
+    expect(publishSentence(page({}, { routes }))).toBe("Publish the routes for Dec 14, 2026: 2 routes, 3 stops.");
+    expect(publishSentence(page({}, { routes: [route("d1", "D1", [stop("a", 0)])] }))).toBe("Publish the routes for Dec 14, 2026: 1 route, 1 stop.");
   });
   it("adds what will not be on a route when something is left out", () => {
     const gate = { ok: false as const, reason: "2 deliveries will not be on a route", count: 2 };
-    expect(publishSentence(page({}, { routes, publishGate: gate }))).toBe("Publish the routes for 2026-12-14: 2 routes, 3 stops. 2 deliveries will not be on a route.");
+    expect(publishSentence(page({}, { routes, publishGate: gate }))).toBe("Publish the routes for Dec 14, 2026: 2 routes, 3 stops. 2 deliveries will not be on a route.");
   });
 });
 

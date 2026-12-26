@@ -68,9 +68,7 @@ function Drivers() {
           </CreateDialog>
         ) : null}
         {canWrite ? (
-          <CreateDialog trigger="Add drivers without a login" title="Add drivers without a login">
-            {(done) => <AddDriversForm done={() => void router.invalidate().then(done)} />}
-          </CreateDialog>
+          <AddWithoutLogin />
         ) : null}
       </Toolbar>
       <ResourceTable<Row>
@@ -134,6 +132,22 @@ function Drivers() {
             />
           ) : null
         }
+      </CreateDialog>
+    </>
+  );
+}
+
+// CreateDialog's own trigger has no variant, and the page keeps one primary button.
+function AddWithoutLogin() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        Add drivers without a login
+      </Button>
+      <CreateDialog open={open} onOpenChange={setOpen} title="Add drivers without a login">
+        {(done) => <AddDriversForm done={() => void router.invalidate().then(done)} />}
       </CreateDialog>
     </>
   );

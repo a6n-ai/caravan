@@ -53,7 +53,7 @@ export function RetentionForm({ days }: { days: number }) {
   return (
     <form onSubmit={onSubmit} className="grid max-w-xs gap-3 px-4">
       <Field
-        label="Days to keep customer details after the delivery date"
+        label="Days to keep customer details"
         type="number"
         min={MIN_RETENTION_DAYS}
         max={MAX_RETENTION_DAYS}

@@ -8,7 +8,7 @@ import { useRouter } from "@tanstack/react-router";
 import { ChevronsUpDownIcon } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { saveTimeZoneFn } from "../../console/settings.fns";
-import { formatIn, zoneChoices, zoneLabel, zoneNames } from "../../shared/time-zone";
+import { formatDay, formatIn, todayIn, zoneChoices, zoneLabel, zoneNames } from "../../shared/time-zone";
 import { useSubmit } from "../lib/use-submit";
 
 // A name no zone can have (zones contain a slash), so it stands for "not set".
@@ -39,12 +39,14 @@ export function TimeZoneForm({ zone }: { zone: string | null }) {
     await router.invalidate();
   });
 
+  const preview = value === UTC ? null : value;
+
   return (
     <form onSubmit={onSubmit} className="grid max-w-xs gap-3 px-4">
       <div className="grid gap-1.5">
         <Label id="time-zone-label">Time zone</Label>
         <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger render={<Button variant="outline" role="combobox" aria-labelledby={`time-zone-label ${valueId}`} aria-expanded={open} className="w-full justify-between font-normal" />}>
+          <PopoverTrigger render={<Button variant="outline" role="combobox" aria-labelledby={`time-zone-label ${valueId}`} aria-expanded={open} className="w-full justify-between border-(--control-border,var(--input)) font-normal dark:border-(--control-border,var(--input))" />}>
             <span id={valueId} className="truncate">{label(value)}</span>
             <ChevronsUpDownIcon className="text-muted-foreground" />
           </PopoverTrigger>
@@ -71,7 +73,7 @@ export function TimeZoneForm({ zone }: { zone: string | null }) {
             </Command>
           </PopoverContent>
         </Popover>
-        {now === null ? null : <p className="text-sm text-muted-foreground">Now: {formatIn(value === UTC ? null : value, now)}</p>}
+        {now === null ? null : <p className="text-sm text-muted-foreground">Now: {formatDay(todayIn(preview, now))}, {formatIn(preview, now).slice("YYYY-MM-DD ".length)}</p>}
       </div>
       <p className="text-xs text-muted-foreground">Changing the zone can move a day's clean-up of customer details a day or more earlier or later.</p>
       <FormError error={error} />

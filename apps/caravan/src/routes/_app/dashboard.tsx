@@ -43,9 +43,9 @@ function Dashboard() {
   const { today, apps, gettingStarted, activity } = Route.useLoaderData();
   const { shell } = Route.useRouteContext();
   const numbers = [
-    ["Deliveries today", today.deliveries],
-    ["Drivers on shift", today.driversOnShift],
-    ["Addresses being looked up", today.lookingUp],
+    ["Deliveries today", today.deliveries, "/deliveries"],
+    ["Drivers on shift", today.driversOnShift, "/drivers"],
+    ["Addresses being looked up", today.lookingUp, "/deliveries"],
   ] as const;
   return (
     <>
@@ -54,9 +54,13 @@ function Dashboard() {
         <Panel id="dash-today" title="Today" className="md:col-span-2">
           <p className="mb-3 text-sm text-muted-foreground">{formatDay(today.date)}{shell.timeZone === null ? " (UTC)" : ""}</p>
           <dl className="grid gap-4 sm:grid-cols-3">
-            {numbers.map(([label, n]) => (
+            {numbers.map(([label, n, to]) => (
               <div key={label}>
-                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dt className="text-sm text-muted-foreground">
+                  <Link to={to} className={link}>
+                    {label}
+                  </Link>
+                </dt>
                 <dd className="text-2xl font-semibold tabular-nums">{n}</dd>
               </div>
             ))}

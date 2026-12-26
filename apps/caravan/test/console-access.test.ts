@@ -166,7 +166,7 @@ describe("who sees what", () => {
     await ops.saveFields(env, owner.headers, { ...DEFAULT_FIELD_SETTINGS, builtIn: { ...DEFAULT_FIELD_SETTINGS.builtIn, phone: "required" } });
     const dispatcher = await join(organizationId, "plan@leak.example", "dispatcher");
     const html = await (await visit("/dashboard", dispatcher.headers)).text();
-    for (const [to, label] of [["/deliveries", "Deliveries today"], ["/drivers", "Drivers on shift"], ["/deliveries", "Addresses being looked up"]])
+    for (const [to, label] of [["/deliveries", "Deliveries today"], ["/drivers", "Drivers on shift"], ["/deliveries\\?pin=pending", "Addresses being looked up"]])
       expect(html).toMatch(new RegExp(`<a [^>]*href="${to}"[^>]*>${label}</a>`));
     expect(html).toContain("Today");
     for (const hidden of ["Secret app", "owner@leak.example"]) expect(html).not.toContain(hidden);

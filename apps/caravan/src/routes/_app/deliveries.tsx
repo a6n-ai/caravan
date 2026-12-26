@@ -24,7 +24,7 @@ import { requirePage } from "../../components/lib/require-page";
 import { DeliveryMapLazy } from "../../components/map/delivery-map-lazy";
 import { fixAddressFn, getDeliveries, getEditableDeliveryFn, removeDeliveryFn } from "../../console/deliveries.fns";
 import type { DeliveryRow, EditableDelivery } from "../../shared/console";
-import { loaderDepsOf, mapLine, parseSearch, pinText, type DeliveriesSearch } from "../../shared/delivery-view";
+import { loaderDepsOf, mapLine, parseSearch, pinFilterOf, pinFilterOptions, pinText, type DeliveriesSearch } from "../../shared/delivery-view";
 import { allows } from "../../shared/permissions";
 import { pinsOf } from "../../shared/pins";
 import { isDate, shownDay } from "../../shared/shown-day";
@@ -73,8 +73,8 @@ function Deliveries() {
   const { date: loadedDate, rows } = Route.useLoaderData();
   const search = Route.useSearch();
   const map = search.view === "map";
-  // The not-found filter belongs to the list: the map always shows the whole day.
-  const pin = search.pin === "not_found" && !map;
+  // The pin filter belongs to the list: the map always shows the whole day.
+  const pin = map ? undefined : search.pin;
   const { shell } = Route.useRouteContext();
   const date = shownDay(search.date, loadedDate);
   const navigate = Route.useNavigate();
@@ -94,7 +94,7 @@ function Deliveries() {
   const [query, setQuery] = useState("");
   // Like the pin filter, the search belongs to the list: the map always shows the whole day.
   const needle = map ? "" : query.trim().toLowerCase();
-  const matching = rows.filter((r) => (!pin || r.pin === "not_found") && (!needle || `${r.name} ${r.address}`.toLowerCase().includes(needle)));
+  const matching = rows.filter((r) => (!pin || r.pin === pin) && (!needle || `${r.name} ${r.address}`.toLowerCase().includes(needle)));
   const actionsOf = (r: DeliveryRow) =>
     rowActions(r, canWrite, {
       edit: setEditing,
@@ -169,9 +169,9 @@ function Deliveries() {
             />
             {map ? null : (
               <FilterMenu
-                facets={[{ key: "pin", label: "Pin", options: [{ value: "not_found", label: "Not found" }] }]}
+                facets={[{ key: "pin", label: "Pin", options: pinFilterOptions }]}
                 value={search}
-                onChange={(next) => void navigate({ search: (prev) => ({ ...prev, pin: next.pin === "not_found" ? "not_found" : undefined }) })}
+                onChange={(next) => void navigate({ search: (prev) => ({ ...prev, pin: pinFilterOf(next.pin) }) })}
               />
             )}
           </>

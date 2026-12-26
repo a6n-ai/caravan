@@ -212,15 +212,16 @@ function Deliveries() {
             {
               header: "Name",
               cell: (r) => (
-                <div className="whitespace-normal break-words">
+                <div className="whitespace-normal wrap-anywhere">
                   {r.name}
                   <span className="block text-sm text-muted-foreground sm:hidden">{r.address}</span>
+                  {r.driver ? <span className="block text-sm text-muted-foreground sm:hidden">Driver: {r.driver}</span> : null}
                 </div>
               ),
             },
             { header: "Address", cell: (r) => <span className="break-words">{r.address}</span>, secondary: true },
             { header: "Pin", cell: pinText },
-            ...(rows.some((r) => r.driver) ? [{ header: "Driver", cell: (r: DeliveryRow) => r.driver ?? "" }] : []),
+            ...(rows.some((r) => r.driver) ? [{ header: "Driver", cell: (r: DeliveryRow) => r.driver ?? "", secondary: true }] : []),
             { header: "From", cell: (r) => (r.from === "app" ? "An app" : r.from === "file" ? "By file" : "By hand"), secondary: true },
           ]}
           menu={actionsOf}

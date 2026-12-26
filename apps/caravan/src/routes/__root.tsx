@@ -2,7 +2,7 @@ import { themeBootScript } from "@foundry/ui/admin/theme";
 import { InlineScript } from "@foundry/ui/inline-script";
 import { Toaster } from "@foundry/ui/admin/toast";
 import { NavigationProgress } from "@foundry/navigation/progress";
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { THEME_KEY } from "../shared/theme";
 import styles from "../styles.css?url";
 
@@ -22,7 +22,7 @@ function Root() {
         <HeadContent />
       </head>
       <body className="admin-ui">
-        <NavigationProgress />
+        <NavigationProgress useRouterState={useRouterState} />
         <Outlet />
         <Toaster />
         <Scripts />

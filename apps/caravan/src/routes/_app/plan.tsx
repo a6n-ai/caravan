@@ -1,6 +1,6 @@
 import { ValidationError } from "@foundry/commons/errors";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { Package, Route as RouteIcon } from "lucide-react";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_app/plan")({
   pendingComponent: () => (
     <>
       <PageHeader crumbs={[{ label: "Plan" }]} />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
   component: Plan,

@@ -3,7 +3,7 @@ import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { confirmAction, runAction } from "@foundry/ui/admin/run-action";
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_app/settings/members")({
   pendingComponent: () => (
     <>
       <Header />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
   component: Members,

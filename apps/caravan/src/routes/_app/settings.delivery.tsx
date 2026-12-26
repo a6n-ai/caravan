@@ -1,4 +1,4 @@
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { createFileRoute } from "@tanstack/react-router";
 import { FieldList } from "../../components/settings/field-list";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_app/settings/delivery")({
   pendingComponent: () => (
     <>
       <Header />
-      <ListSkeleton />
+      <PageLoading layout="form" className="px-4 pb-4" />
     </>
   ),
   component: Settings,

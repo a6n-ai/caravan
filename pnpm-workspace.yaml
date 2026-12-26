@@ -17,6 +17,6 @@ overrides:
   "@better-auth/utils": "0.5.1"
   "@foundry/cloud": "github:a6n-ai/foundry#4db9014652c3f21dadf9d396102222324c2c73c9&path:packages/cloud"
   "@foundry/commons": "github:a6n-ai/foundry#4db9014652c3f21dadf9d396102222324c2c73c9&path:packages/commons"
-  "@foundry/navigation": "github:a6n-ai/foundry#ab7eab107e10bf6e1d989c1d12785305409465cc&path:packages/navigation"
+  "@foundry/navigation": "github:a6n-ai/foundry#36e05521efd9ab85fe24908c981f8d0fc241af8b&path:packages/navigation"
   "@foundry/themes": "github:a6n-ai/foundry#4db9014652c3f21dadf9d396102222324c2c73c9&path:packages/themes"
   "@foundry/ui": "github:a6n-ai/foundry#4db9014652c3f21dadf9d396102222324c2c73c9&path:packages/ui"

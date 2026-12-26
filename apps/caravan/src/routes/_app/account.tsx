@@ -1,6 +1,6 @@
 import { Badge } from "@foundry/ui/admin/badge";
 import { FormError } from "@foundry/ui/admin/form-error";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { LocalTime } from "@foundry/ui/admin/local-time";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { runAction } from "@foundry/ui/admin/run-action";
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_app/account")({
   pendingComponent: () => (
     <>
       <Header />
-      <ListSkeleton />
+      <PageLoading layout="form" className="px-4 pb-4" />
     </>
   ),
   component: AccountPage,

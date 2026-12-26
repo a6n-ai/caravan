@@ -2,7 +2,7 @@ import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
 import { FormError } from "@foundry/ui/admin/form-error";
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { SearchInput, Toolbar } from "@foundry/ui/admin/toolbar";
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_app/drivers")({
   pendingComponent: () => (
     <>
       <PageHeader crumbs={[{ label: "Drivers" }]} />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
   component: Drivers,

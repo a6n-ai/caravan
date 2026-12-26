@@ -1,4 +1,4 @@
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { DetailsScreen } from "@foundry/ui/admin/org/details";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { PageHeader } from "@foundry/ui/admin/page-header";
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_app/settings/")({
   pendingComponent: () => (
     <>
       <Header />
-      <ListSkeleton />
+      <PageLoading layout="form" className="px-4 pb-4" />
     </>
   ),
   component: General,

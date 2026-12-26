@@ -1,4 +1,4 @@
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { LocalTime } from "@foundry/ui/admin/local-time";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_app/api-keys")({
   pendingComponent: () => (
     <>
       <PageHeader crumbs={[{ label: "Connected apps" }]} />
-      <ListSkeleton />
+      <PageLoading layout="list" className="px-4 pb-4" />
     </>
   ),
   component: ApiKeys,

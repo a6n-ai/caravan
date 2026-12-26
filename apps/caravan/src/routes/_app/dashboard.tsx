@@ -1,4 +1,4 @@
-import { ListSkeleton } from "@foundry/ui/admin/list-skeleton";
+import { PageLoading } from "@foundry/navigation/page-loading";
 import { LocalTime } from "@foundry/ui/admin/local-time";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@foundry/ui/card";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_app/dashboard")({
   pendingComponent: () => (
     <>
       <Header />
-      <ListSkeleton />
+      <PageLoading layout="cards" stats={4} rows={3} className="px-4 pb-4" />
     </>
   ),
   component: Dashboard,

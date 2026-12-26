@@ -46,10 +46,27 @@ function ApiKeys() {
         rowLabel={(k) => k.name}
         empty={<EmptyState icon={KeyRound} title="No apps connected yet" description="Connect an app to send its deliveries here." />}
         columns={[
-          { header: "Name", cell: (k) => k.name },
-          { header: "Starts with", cell: (k) => (k.start ? <code>{k.start}</code> : "") },
-          { header: "Last delivery received", cell: (k) => (k.lastAt ? <LocalTime at={new Date(k.lastAt).getTime()} time /> : "Nothing yet") },
-          { header: `Deliveries (${APP_WINDOW_DAYS} days)`, cell: (k) => k.deliveries, numeric: true },
+          {
+            header: "Name",
+            // Phones hide the other columns; the name wraps so the row menu stays on screen.
+            cell: (k) => (
+              <div className="whitespace-normal wrap-anywhere">
+                {k.name}
+                <p className="text-xs text-muted-foreground sm:hidden">
+                  {k.lastAt ? (
+                    <>
+                      Last delivery: <LocalTime at={new Date(k.lastAt).getTime()} time />
+                    </>
+                  ) : (
+                    "No deliveries yet"
+                  )}
+                </p>
+              </div>
+            ),
+          },
+          { header: "Starts with", cell: (k) => (k.start ? <code>{k.start}</code> : ""), secondary: true },
+          { header: "Last delivery received", cell: (k) => (k.lastAt ? <LocalTime at={new Date(k.lastAt).getTime()} time /> : "Nothing yet"), secondary: true },
+          { header: `Deliveries (${APP_WINDOW_DAYS} days)`, cell: (k) => k.deliveries, numeric: true, secondary: true },
           { header: "Created", cell: (k) => <LocalTime at={new Date(k.createdAt).getTime()} />, secondary: true },
         ]}
         menu={(k) => [{ label: "Revoke", destructive: true, onSelect: () => setRevoking(k) }]}

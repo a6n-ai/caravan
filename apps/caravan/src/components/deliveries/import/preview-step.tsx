@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/ui/admin/form-error";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { Button } from "@foundry/ui/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkImportFn } from "../../../console/deliveries.fns";
@@ -72,7 +72,7 @@ export function PreviewStep({
   return (
     <div className="grid gap-3">
       {!checked && !error ? <p role="status" className="text-sm text-muted-foreground">{`Checking ${count(progress)} of ${count(prepared.ready.length)}`}</p> : null}
-      <FormError error={error} />
+      {error ? <LoadFailed message={error} /> : null}
       {checked ? (
         <>
           <div className="grid gap-1 text-sm">

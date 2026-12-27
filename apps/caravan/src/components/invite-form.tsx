@@ -1,4 +1,3 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
@@ -13,7 +12,7 @@ import { RoleSelect } from "./role-select";
 export function InviteForm({ roles, done }: { roles: OrgRole[]; done: () => void }) {
   const [role, setRole] = useState<OrgRole>(roles.includes("dispatcher") ? "dispatcher" : roles[0]);
   const [unsent, setUnsent] = useState<string | null>(null);
-  const { pending, error, onSubmit } = useSubmit(async (form) => {
+  const { pending, onSubmit } = useSubmit(async (form) => {
     const { sent, inviteLink } = await inviteFn({ data: { email: String(form.get("email")), role } });
     if (!sent) return setUnsent(inviteLink);
     toast.success("Invite sent");
@@ -38,7 +37,6 @@ export function InviteForm({ roles, done }: { roles: OrgRole[]; done: () => void
           <RoleSelect label="Role" value={role} roles={roles} onChange={setRole} />
         </div>
       ) : null}
-      <FormError error={error} />
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
           Send invite

@@ -1,4 +1,3 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
@@ -26,7 +25,7 @@ export function DriverChoiceForm({
   // null means the end of the route, whatever its length is by the time it is saved.
   const [place, setPlace] = useState<number | null>(null);
   const length = routes?.find((r) => r.driver.driverId === driver)?.stops.length ?? 0;
-  const { pending, error, onSubmit } = useSubmit(async () => {
+  const { pending, onSubmit } = useSubmit(async () => {
     if (!driver) return "Choose a driver";
     await save(driver, place === null || place > length ? length : place);
     done();
@@ -74,7 +73,6 @@ export function DriverChoiceForm({
           </Select>
         </div>
       ) : null}
-      <FormError error={error} />
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
           {pending ? `${submitLabel}…` : submitLabel}

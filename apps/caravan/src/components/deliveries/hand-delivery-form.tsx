@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/ui/admin/form-error";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
@@ -45,7 +45,7 @@ export function HandDeliveryForm({ date, saved, existing }: { date: string; save
     };
   }, []);
 
-  if (loadError) return <FormError error={loadError} />;
+  if (loadError) return <LoadFailed message={loadError} />;
   if (!form) return <p role="status" className="text-sm text-muted-foreground">Loading the form.</p>;
   return <Entries key={existing?.externalId ?? "new"} form={form} date={date} saved={saved} existing={existing} />;
 }
@@ -60,7 +60,7 @@ function Entries({ form, date, saved, existing }: { form: DeliveryForm; date: st
   );
   const shown = BY_HAND.filter((k) => form.builtIn[k] !== "off");
 
-  const { pending, error, onSubmit } = useSubmit(async (data) => {
+  const { pending, onSubmit } = useSubmit(async (data) => {
     const text = (name: string) => String(data.get(name) ?? "").trim();
     const day = text("date");
     if (!day) return "Date: required";
@@ -109,7 +109,6 @@ function Entries({ form, date, saved, existing }: { form: DeliveryForm; date: st
           />
         ))}
       </div>
-      <FormError error={error} />
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
           {existing ? "Save changes" : "Add delivery"}

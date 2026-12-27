@@ -1,4 +1,3 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
@@ -39,7 +38,7 @@ export function OwnFieldForm({ initial, saved, apply, done }: { initial: OwnFiel
   const [choices, setChoices] = useState(start.choices);
   const [added, setAdded] = useState("");
 
-  const { pending, error, onSubmit } = useSubmit(async () => {
+  const { pending, onSubmit } = useSubmit(async () => {
     const problem = apply({ key, label: label.trim(), type, required, driverSees, retired: start.retired, choices: type === "choice" ? choices : [] });
     if (!problem) done();
     return problem;
@@ -151,7 +150,6 @@ export function OwnFieldForm({ initial, saved, apply, done }: { initial: OwnFiel
         <Switch checked={driverSees} onCheckedChange={setDriverSees} />
         Drivers see this
       </Label>
-      <FormError error={error} />
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
           {initial ? "Save field" : "Add field"}

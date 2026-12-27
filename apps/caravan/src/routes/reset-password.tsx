@@ -1,5 +1,4 @@
 import { AuthButton, AuthField, AuthForm, authLink } from "@foundry/ui/admin/auth-card";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AuthCard } from "../components/auth-card";
 import { authPost } from "../components/lib/auth-fetch";
@@ -12,7 +11,7 @@ export const Route = createFileRoute("/reset-password")({
 
 function ResetPassword() {
   const { token } = Route.useSearch();
-  const { pending, error, onSubmit } = useSubmit(async (form) => {
+  const { pending, onSubmit } = useSubmit(async (form) => {
     const refused = await authPost("/reset-password", { token, newPassword: form.get("password") });
     if (!refused) window.location.assign("/sign-in?reset=true");
     return refused;
@@ -22,7 +21,6 @@ function ResetPassword() {
       {token ? (
         <AuthForm method="post" onSubmit={onSubmit}>
           <AuthField label="New password" name="password" type="password" autoComplete="new-password" minLength={8} required />
-          <FormError error={error} />
           <AuthButton type="submit" disabled={pending}>
             Save password
           </AuthButton>

@@ -1,5 +1,4 @@
 import { Badge } from "@foundry/ui/admin/badge";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { LocalTime } from "@foundry/ui/admin/local-time";
 import { PageHeader } from "@foundry/ui/admin/page-header";
@@ -8,7 +7,7 @@ import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { Button } from "@foundry/ui/button";
 import { Input } from "@foundry/ui/input";
 import { Label } from "@foundry/ui/label";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../components/lib/error-text";
@@ -39,23 +38,21 @@ function deviceName(agent: string): string {
 }
 
 function useSubmit(action: () => Promise<unknown>, done: string, after: () => void | Promise<void>) {
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       await action();
       toast.success(done);
       await after();
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
   }
-  return { error, pending, submit };
+  return { pending, submit };
 }
 
 function AccountPage() {
@@ -91,7 +88,6 @@ function AccountPage() {
           <form id="account-name" onSubmit={rename.submit} className="grid max-w-sm gap-1.5">
             <Label htmlFor="name">Name</Label>
             <Input id="name" required maxLength={64} value={name} onChange={(e) => setName(e.target.value)} />
-            <FormError error={rename.error} />
           </form>
         </SettingsCard>
         <SettingsCard
@@ -113,7 +109,6 @@ function AccountPage() {
               <Label htmlFor="next">New password</Label>
               <Input id="next" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={next} onChange={(e) => setNext(e.target.value)} />
             </div>
-            <FormError error={password.error} />
           </form>
         </SettingsCard>
         <SettingsCard title="Signed-in devices" description="Sign out anything you do not recognise.">

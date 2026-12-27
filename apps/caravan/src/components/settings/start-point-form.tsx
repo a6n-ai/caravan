@@ -1,5 +1,4 @@
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { toast } from "@foundry/ui/toast";
@@ -45,7 +44,7 @@ function StartPointBoxes({ value, askPin, setAskPin }: { value: StartPoint | nul
   const [lat, setLat] = useState("");
   const [lng, setLng] = useState("");
 
-  const { pending, error, onSubmit } = useSubmit(async () => {
+  const { pending, onSubmit } = useSubmit(async () => {
     const { name, ...address } = boxes;
     if (!name.trim()) return "Name: required";
     if (!address.line.trim()) return "Address line: required";
@@ -117,7 +116,6 @@ function StartPointBoxes({ value, askPin, setAskPin }: { value: StartPoint | nul
       {value && !askPin ? (
         <p className="text-xs text-muted-foreground">{value.point ? `Pin placed at ${value.point.lat}, ${value.point.lng}.` : "No pin yet."}</p>
       ) : null}
-      <FormError error={error} />
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>
           Save

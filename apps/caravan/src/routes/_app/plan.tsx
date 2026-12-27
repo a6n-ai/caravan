@@ -4,8 +4,7 @@ import { PageLoading } from "@foundry/navigation/page-loading";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { Package, Route as RouteIcon } from "lucide-react";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { FormError } from "@foundry/ui/admin/form-error";
-import { toast } from "@foundry/ui/toast";
+import { showError, toast } from "@foundry/ui/toast";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { DriverChoiceForm } from "../../components/plan/driver-choice-form";
@@ -49,27 +48,24 @@ function Plan() {
   const canWrite = allows(shell.roles, "route", "write");
   const date = shownDay(search.date, page.date);
   const [selected, setSelected] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [moving, setMoving] = useState<{ stop: PlanStopRow; from: PlanRouteRow } | null>(null);
   const [placing, setPlacing] = useState<Named | null>(null);
   useEffect(() => {
     setSelected(null);
-    setError(null);
   }, [page.date]);
   const goTo = (day: string | undefined) => void navigate({ search: { date: day } });
 
   // The page is reloaded after every write, failed or not: a refusal such as "the plan changed" means the screen is out of date.
   async function write(action: () => Promise<unknown>, done?: string) {
     setBusy(true);
-    setError(null);
     try {
       await action();
       if (done) toast.success(done);
     } catch (e) {
-      // Shown on the page as well as in any dialog that asked, so it stays after the dialog closes.
+      // Rethrown so a dialog that asked stays open; it shows the same toast.
       const text = errorText(e);
-      setError(text);
+      showError(text);
       throw Object.assign(new ValidationError(text), { cause: e });
     } finally {
       await router.invalidate().catch(() => undefined);
@@ -104,7 +100,6 @@ function Plan() {
         publish={(anyway) => write(() => publishFn({ data: { date: page.date, anyway } }), "Routes published")}
       />
       <div className="grid gap-4 px-4 pb-6">
-        <FormError error={error} />
         {page.deliveries === 0 ? <div className="rounded-lg border">
             <EmptyState icon={Package} title="No deliveries on this day" description="Add deliveries first, then plan the routes." />
           </div> : null}

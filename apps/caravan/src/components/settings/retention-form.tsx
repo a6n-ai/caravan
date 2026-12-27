@@ -1,5 +1,4 @@
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { confirmAction } from "@foundry/ui/admin/run-action";
 import { Button } from "@foundry/ui/button";
 import { toast } from "@foundry/ui/toast";
@@ -36,7 +35,7 @@ export function RetentionForm({ days }: { days: number }) {
   }, [shorter, next]);
 
   const reload = () => router.invalidate();
-  const { pending, error, onSubmit } = useSubmit(async () => {
+  const { pending, onSubmit } = useSubmit(async () => {
     if (!valid) return `Choose a whole number of days from ${MIN_RETENTION_DAYS} to ${MAX_RETENTION_DAYS}.`;
     if (shorter) {
       const count = await countExpiredFn({ data: { days: next } });
@@ -61,7 +60,6 @@ export function RetentionForm({ days }: { days: number }) {
         onChange={(e) => setValue(e.target.value)}
       />
       {shorter && losingCount ? <p className="text-xs text-warning">{losing(losingCount)}</p> : null}
-      <FormError error={error} />
       <div>
         <Button type="submit" disabled={pending || next === days}>
           Save

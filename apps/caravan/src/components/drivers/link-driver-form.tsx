@@ -1,4 +1,3 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Label } from "@foundry/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
@@ -14,7 +13,7 @@ export function LinkDriverForm({ driver, drivers, done }: { driver: RosterRow; d
   const id = useId();
   const choices = linkChoices(drivers);
   const [userId, setUserId] = useState("");
-  const { pending, error, onSubmit } = useSubmit(async () => {
+  const { pending, onSubmit } = useSubmit(async () => {
     if (!userId) return "Choose a person";
     await linkDriverFn({ data: { pendingId: driver.userId, userId } });
     toast.success("Driver linked");
@@ -38,7 +37,6 @@ export function LinkDriverForm({ driver, drivers, done }: { driver: RosterRow; d
           </SelectContent>
         </Select>
       </div>
-      <FormError error={error} />
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
           Save

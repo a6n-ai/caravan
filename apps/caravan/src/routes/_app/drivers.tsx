@@ -1,7 +1,6 @@
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -163,7 +162,7 @@ function AddWithoutLogin() {
 function DriverForm({ driver, saved }: { driver: RosterRow; saved: () => void }) {
   const now = driver.profile ?? { code: null, shiftStart: "09:00", shiftEnd: "17:00", maxStops: 40, active: true };
   const [active, setActive] = useState(now.active);
-  const { pending, error, onSubmit } = useSubmit(async (form) => {
+  const { pending, onSubmit } = useSubmit(async (form) => {
     const parsed = driverInput.safeParse({
       code: String(form.get("code")).trim() || null,
       shiftStart: form.get("shiftStart"),
@@ -187,7 +186,6 @@ function DriverForm({ driver, saved }: { driver: RosterRow; saved: () => void })
         <Switch checked={active} onCheckedChange={setActive} />
         Include in route planning
       </Label>
-      <FormError error={error} />
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
           Save driver

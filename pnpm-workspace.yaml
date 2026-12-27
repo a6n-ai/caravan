@@ -15,8 +15,8 @@ overrides:
   "esbuild@<=0.24.2": "^0.25.0"
   # One copy only: a second one splits @better-auth/core and the plugin endpoints vanish from auth.api types.
   "@better-auth/utils": "0.5.1"
-  "@foundry/cloud": "github:a6n-ai/foundry#4db9014652c3f21dadf9d396102222324c2c73c9&path:packages/cloud"
-  "@foundry/commons": "github:a6n-ai/foundry#4db9014652c3f21dadf9d396102222324c2c73c9&path:packages/commons"
-  "@foundry/navigation": "github:a6n-ai/foundry#36e05521efd9ab85fe24908c981f8d0fc241af8b&path:packages/navigation"
-  "@foundry/themes": "github:a6n-ai/foundry#4db9014652c3f21dadf9d396102222324c2c73c9&path:packages/themes"
-  "@foundry/ui": "github:a6n-ai/foundry#4db9014652c3f21dadf9d396102222324c2c73c9&path:packages/ui"
+  "@foundry/cloud": "github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/cloud"
+  "@foundry/commons": "github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/commons"
+  "@foundry/navigation": "github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/navigation"
+  "@foundry/themes": "github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/themes"
+  "@foundry/ui": "github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/ui"

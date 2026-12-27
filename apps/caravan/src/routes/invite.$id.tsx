@@ -1,5 +1,4 @@
 import { AuthButton, AuthForm, authLink } from "@foundry/ui/admin/auth-card";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { buttonVariants } from "@foundry/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AuthCard } from "../components/auth-card";
@@ -19,7 +18,7 @@ export const Route = createFileRoute("/invite/$id")({
 function Invite() {
   const { id } = Route.useParams();
   const { email, invite } = Route.useLoaderData();
-  const { pending, error, onSubmit } = useSubmit(async () => {
+  const { pending, onSubmit } = useSubmit(async () => {
     await acceptInviteFn({ data: { invitationId: id } });
     window.location.assign("/");
   });
@@ -50,7 +49,6 @@ function Invite() {
   return (
     <AuthCard title={`Join ${invite.organizationName}`} description={invite.role ? `You are invited as ${ROLE_LABEL[invite.role].toLowerCase()}.` : undefined}>
       <AuthForm method="post" onSubmit={onSubmit}>
-        <FormError error={error} />
         <AuthButton type="submit" disabled={pending}>
           Accept invite
         </AuthButton>

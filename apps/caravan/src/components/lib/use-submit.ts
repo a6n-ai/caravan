@@ -1,22 +1,21 @@
 import { useState, type FormEvent } from "react";
 import { errorText } from "./error-text";
+import { showError } from "@foundry/ui/toast";
 
-/** A form's submit: one at a time, with its error. `action` returns a message to refuse, or nothing. */
+/** A form's submit: one at a time, its failure a toast. `action` returns a message to refuse, or nothing. */
 export function useSubmit(action: (form: FormData) => Promise<string | null | void>) {
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    setError(null);
     setPending(true);
     try {
-      setError((await action(form)) ?? null);
+      showError((await action(form)) ?? null);
     } catch (err) {
-      setError(errorText(err));
+      showError(errorText(err));
     } finally {
       setPending(false);
     }
   }
-  return { pending, error, onSubmit };
+  return { pending, onSubmit };
 }

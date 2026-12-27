@@ -1,4 +1,3 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@foundry/ui/command";
 import { Label } from "@foundry/ui/label";
@@ -33,7 +32,7 @@ export function TimeZoneForm({ zone }: { zone: string | null }) {
     return () => clearInterval(timer);
   }, []);
 
-  const { pending, error, onSubmit } = useSubmit(async () => {
+  const { pending, onSubmit } = useSubmit(async () => {
     await saveTimeZoneFn({ data: { zone: value === UTC ? null : value } });
     toast.success("Time zone saved");
     await router.invalidate();
@@ -76,7 +75,6 @@ export function TimeZoneForm({ zone }: { zone: string | null }) {
         {now === null ? null : <p className="text-sm text-muted-foreground">Now: {formatDay(todayIn(preview, now))}, {formatIn(preview, now).slice("YYYY-MM-DD ".length)}</p>}
       </div>
       <p className="text-xs text-muted-foreground">Changing the zone can move a day's clean-up of customer details a day or more earlier or later.</p>
-      <FormError error={error} />
       <div>
         <Button type="submit" disabled={pending || value === current}>
           Save

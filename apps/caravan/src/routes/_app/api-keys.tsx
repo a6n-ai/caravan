@@ -3,7 +3,6 @@ import { LocalTime } from "@foundry/ui/admin/local-time";
 import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { confirmAction } from "@foundry/ui/admin/run-action";
@@ -100,7 +99,7 @@ function ApiKeys() {
 function NewKey({ lock, created, done }: { lock: (locked: boolean) => void; created: () => void; done: () => void }) {
   const [secret, setSecret] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const { pending, error, onSubmit } = useSubmit(async (form) => {
+  const { pending, onSubmit } = useSubmit(async (form) => {
     const made = await createKeyFn({ data: { name: String(form.get("name")) } });
     lock(true);
     setSecret(made.secret);
@@ -122,7 +121,6 @@ function NewKey({ lock, created, done }: { lock: (locked: boolean) => void; crea
   return (
     <form method="post" onSubmit={onSubmit} className="grid gap-3">
       <Field label="Name" name="name" maxLength={32} placeholder="Online shop" required />
-      <FormError error={error} />
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
           Create key

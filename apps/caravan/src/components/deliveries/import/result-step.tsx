@@ -1,4 +1,3 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { Button } from "@foundry/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { importDeliveriesFn } from "../../../console/deliveries.fns";
@@ -8,6 +7,7 @@ import { errorText } from "../../lib/error-text";
 import type { Checked } from "./preview-step";
 import { byRow, count } from "./prepare";
 import { RefusedList } from "./refused-list";
+import { showError } from "@foundry/ui/toast";
 
 type Totals = { saved: number; unchanged: number; refused: Refusal[]; ignored: string[]; days: string[] };
 
@@ -15,7 +15,7 @@ type Totals = { saved: number; unchanged: number; refused: Refusal[]; ignored: s
 export function ResultStep({ checked, lock, report, onClose }: { checked: Checked; lock: (locked: boolean) => void; report: (days: string[]) => void; onClose: () => void }) {
   const [sent, setSent] = useState(0);
   const [done, setDone] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [totals, setTotals] = useState<Totals>({ saved: 0, unchanged: 0, refused: checked.refused, ignored: [], days: [] });
   const started = useRef(false);
 
@@ -45,7 +45,8 @@ export function ResultStep({ checked, lock, report, onClose }: { checked: Checke
           setSent((sentSoFar += batch.length));
         }
       } catch (err) {
-        setError(errorText(err));
+        setFailed(true);
+        showError(errorText(err));
       }
       finish();
       setDone(true);
@@ -56,12 +57,7 @@ export function ResultStep({ checked, lock, report, onClose }: { checked: Checke
   return (
     <div className="grid gap-3">
       {!done ? <p role="status" className="text-sm text-muted-foreground">{`Importing ${count(sent)} of ${count(checked.rows.length)}`}</p> : null}
-      {error ? (
-        <>
-          <FormError error={error} />
-          <p className="text-sm">Some rows may already be saved. Import the file again: rows already saved are not added twice.</p>
-        </>
-      ) : null}
+      {failed ? <p className="text-sm">The import stopped. Some rows may already be saved. Import the file again: rows already saved are not added twice.</p> : null}
       {done ? (
         <>
           <div role="status">

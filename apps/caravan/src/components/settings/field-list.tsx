@@ -1,5 +1,4 @@
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
-import { FormError } from "@foundry/ui/admin/form-error";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
 import { Button } from "@foundry/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@foundry/ui/select";
@@ -55,7 +54,7 @@ export function FieldList({ saved }: { saved: FieldSettings }) {
   const [editing, setEditing] = useState<{ index: number | null } | null>(null);
   const changed = JSON.stringify(draft) !== JSON.stringify(saved);
 
-  const { pending, error, onSubmit } = useSubmit(async () => {
+  const { pending, onSubmit } = useSubmit(async () => {
     await saveFieldSettingsFn({ data: draft });
     toast.success("Fields saved");
     await router.invalidate();
@@ -172,7 +171,6 @@ export function FieldList({ saved }: { saved: FieldSettings }) {
       </div>
 
       <form onSubmit={onSubmit} className="grid gap-3 px-4">
-        <FormError error={error} />
         <div>
           <Button type="submit" disabled={pending || !changed}>
             Save fields

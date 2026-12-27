@@ -2,7 +2,7 @@ import { ConfirmDialog } from "@foundry/ui/admin/confirm-dialog";
 import { CreateDialog } from "@foundry/ui/admin/create-dialog";
 import { EmptyState } from "@foundry/ui/admin/empty-state";
 import { FilterMenu } from "@foundry/ui/admin/filter-menu";
-import { FormError } from "@foundry/ui/admin/form-error";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { PageLoading } from "@foundry/navigation/page-loading";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { ResourceTable } from "@foundry/ui/admin/resource-table";
@@ -71,7 +71,7 @@ function EditDelivery({ externalId, date, saved }: { externalId: string; date: s
       current = false;
     };
   }, [externalId]);
-  if (loadError) return <FormError error={loadError} />;
+  if (loadError) return <LoadFailed message={loadError} />;
   if (!existing) return <p role="status" className="text-sm text-muted-foreground">Loading the form.</p>;
   return <HandDeliveryForm date={date} saved={saved} existing={existing} />;
 }

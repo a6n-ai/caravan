@@ -1,4 +1,3 @@
-import { FormError } from "@foundry/ui/admin/form-error";
 import { PageHeader } from "@foundry/ui/admin/page-header";
 import { SettingsCard } from "@foundry/ui/admin/settings-card";
 import { Button } from "@foundry/ui/button";
@@ -26,7 +25,7 @@ function NewWorkspace() {
   const [slug, setSlug] = useState<string | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
   const chosen = slug ?? shortName(name);
-  const { pending, error, onSubmit } = useSubmit(async () => {
+  const { pending, onSubmit } = useSubmit(async () => {
     await createWorkspaceFn({ data: { name: name.trim(), slug: chosen, region: region! } });
     window.location.assign("/");
   });
@@ -61,7 +60,6 @@ function NewWorkspace() {
                 </SelectContent>
               </Select>
             </div>
-            <FormError error={error} />
           </div>
         </SettingsCard>
       </form>

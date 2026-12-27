@@ -1,4 +1,4 @@
-import { FormError } from "@foundry/ui/admin/form-error";
+import { LoadFailed } from "@foundry/ui/load-failed";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@foundry/ui/dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getDeliveryForm } from "../../../console/deliveries.fns";
@@ -35,7 +35,7 @@ function Flow({ lock, report, onClose }: { lock: (locked: boolean) => void; repo
     };
   }, []);
 
-  if (loadError) return <FormError error={loadError} />;
+  if (loadError) return <LoadFailed message={loadError} />;
   if (!targets) return <p role="status" className="text-sm text-muted-foreground">Loading.</p>;
 
   return (

@@ -7,11 +7,11 @@ settings:
 overrides:
   esbuild@<=0.24.2: ^0.25.0
   '@better-auth/utils': 0.5.1
-  '@foundry/cloud': github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/cloud
-  '@foundry/commons': github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/commons
-  '@foundry/navigation': github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/navigation
-  '@foundry/themes': github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/themes
-  '@foundry/ui': github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/ui
+  '@foundry/cloud': github:a6n-ai/foundry#98ece339fd9cc234c1a5906ba85647f3aa05facb&path:packages/cloud
+  '@foundry/commons': github:a6n-ai/foundry#98ece339fd9cc234c1a5906ba85647f3aa05facb&path:packages/commons
+  '@foundry/navigation': github:a6n-ai/foundry#98ece339fd9cc234c1a5906ba85647f3aa05facb&path:packages/navigation
+  '@foundry/themes': github:a6n-ai/foundry#98ece339fd9cc234c1a5906ba85647f3aa05facb&path:packages/themes
+  '@foundry/ui': github:a6n-ai/foundry#98ece339fd9cc234c1a5906ba85647f3aa05facb&path:packages/ui
 
 importers:
 
@@ -33,20 +33,20 @@ importers:
         specifier: workspace:*
         version: link:../../packages/sdk
       '@foundry/cloud':
-        specifier: github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/cloud
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/cloud
+        specifier: github:a6n-ai/foundry#98ece339fd9cc234c1a5906ba85647f3aa05facb&path:packages/cloud
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/cloud
       '@foundry/commons':
-        specifier: github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/commons
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/commons
+        specifier: github:a6n-ai/foundry#98ece339fd9cc234c1a5906ba85647f3aa05facb&path:packages/commons
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/commons
       '@foundry/navigation':
-        specifier: github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/navigation
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/navigation(@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: github:a6n-ai/foundry#98ece339fd9cc234c1a5906ba85647f3aa05facb&path:packages/navigation
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/navigation(@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@foundry/themes':
-        specifier: github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/themes
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/themes(react@19.3.1)
+        specifier: github:a6n-ai/foundry#98ece339fd9cc234c1a5906ba85647f3aa05facb&path:packages/themes
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/themes(react@19.3.1)
       '@foundry/ui':
-        specifier: github:a6n-ai/foundry#05d3a143070e46adc45c266e3e3a7ea93dec6178&path:packages/ui
-        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: github:a6n-ai/foundry#98ece339fd9cc234c1a5906ba85647f3aa05facb&path:packages/ui
+        version: https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@protomaps/basemaps':
         specifier: 5.7.2
         version: 5.7.2
@@ -701,29 +701,29 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/cloud':
-    resolution: {gitHosted: true, path: packages/cloud, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178}
+  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/cloud':
+    resolution: {gitHosted: true, path: packages/cloud, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb}
     version: 0.0.0
 
-  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/commons':
-    resolution: {gitHosted: true, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178}
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/commons':
+    resolution: {gitHosted: true, path: packages/commons, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb}
     version: 0.0.0
 
-  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/navigation':
-    resolution: {gitHosted: true, path: packages/navigation, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178}
+  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/navigation':
+    resolution: {gitHosted: true, path: packages/navigation, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb}
     version: 0.0.0
     peerDependencies:
       '@foundry/ui': '*'
       react: ^19
 
-  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/themes':
-    resolution: {gitHosted: true, path: packages/themes, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178}
+  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/themes':
+    resolution: {gitHosted: true, path: packages/themes, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb}
     version: 0.0.0
     peerDependencies:
       react: ^19
 
-  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/ui':
-    resolution: {gitHosted: true, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178}
+  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/ui':
+    resolution: {gitHosted: true, path: packages/ui, tarball: https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb}
     version: 0.0.0
     peerDependencies:
       react: ^19
@@ -3126,32 +3126,32 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/cloud':
+  '@foundry/cloud@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/cloud':
     dependencies:
-      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/commons
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/commons
       aws4fetch: 1.0.20
 
-  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/commons':
+  '@foundry/commons@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/commons':
     dependencies:
       libphonenumber-js: 1.13.18
       lru-cache: 11.5.4
       pino: 10.4.0
       zod: 4.6.7
 
-  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/navigation(@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@foundry/navigation@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/navigation(@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@foundry/ui': https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
-  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/themes(react@19.3.1)':
+  '@foundry/themes@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/themes(react@19.3.1)':
     dependencies:
       allo-font: 1.2.5
       react: 19.3.1
 
-  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@foundry/ui@https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/ui(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/commons
-      '@foundry/themes': https://codeload.github.com/a6n-ai/foundry/tar.gz/05d3a143070e46adc45c266e3e3a7ea93dec6178#path:packages/themes(react@19.3.1)
+      '@foundry/commons': https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/commons
+      '@foundry/themes': https://codeload.github.com/a6n-ai/foundry/tar.gz/98ece339fd9cc234c1a5906ba85647f3aa05facb#path:packages/themes(react@19.3.1)
       '@ui-sdk/core': 0.1.0-beta.10
       '@ui-sdk/react': 0.1.0-beta.10(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1

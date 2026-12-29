@@ -85,9 +85,8 @@ Undo: section "Delete everything" below.
 
 Only after step 2: a binding to a Worker that does not exist fails the deploy. `apps/caravan/wrangler.jsonc` binds
 `{ "binding": "PLANNER", "service": "caravan-planner" }` in `services`; remove it before deleting the Worker (see "Delete everything").
-Without the binding the Plan page says planning is not available. The GitHub deploy is paused while the
-repository variable `CARAVAN_DEPLOY` is unset or `0`. Manual deploy: `pnpm --filter caravan run deploy --apply`. To go
-back: `pnpm exec wrangler rollback` in `apps/caravan`.
+Without the binding the Plan page says planning is not available. Live deploys run from the private deploy
+repository, so make the same binding change there. To go back: `pnpm exec wrangler rollback` in `apps/caravan`.
 
 A redeploy of the planner Worker does not replace a running container under the `durable_object` policy: the new image
 applies after the 10-minute idle (or delete the instance).
@@ -119,7 +118,7 @@ runs nothing). It is the way to do steps 1 and 2 without this Mac, on a GitHub a
 package, builds the image, starts it and checks `/health` and one route answer, prints the container's memory, and only
 then runs `wrangler deploy` (which builds the same image again and pushes it). It was not run yet. It needs the
 repository secrets `CLOUDFLARE_API_TOKEN` (allowed to edit Workers and Containers: check the token's permissions before
-the first run) and `CLOUDFLARE_ACCOUNT_ID`, which the Caravan deploy already uses. Running it is **your yes**: it
+the first run) and `CLOUDFLARE_ACCOUNT_ID`. Running it is **your yes**: it
 creates the Worker, the Durable Object class and the container application. Pause or undo as below.
 
 A plain `wrangler deploy` rebuilds every layer each run (the extract download, the clip and the OSRM data take
@@ -129,8 +128,8 @@ about six minutes of build plus the 1 GB download). To keep the data layer, buil
 (Route B above). The cache only stays valid if the data stages do not change: `OSM_URL` points at `...-latest.osm.pbf`,
 which changes daily, so pin a dated Geofabrik file in the build arguments when caching.
 
-The workflow runs only when started by hand, so it needs no pause switch; to stop Caravan's own deploys set the
-repository variable `CARAVAN_DEPLOY` to `0`. The container needs no pause of its own: it sleeps 10 minutes after the last request and then costs
+The workflow runs only when started by hand, so it needs no pause switch; to stop Caravan's own deploys disable its
+builds in the Cloudflare dashboard. The container needs no pause of its own: it sleeps 10 minutes after the last request and then costs
 nothing. To stop a running one at once, delete the application (below); the next `wrangler deploy` recreates it.
 
 ## Delete everything (needs your yes; this is the undo for steps 2 and 3)

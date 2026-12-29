@@ -178,7 +178,7 @@ for that user, then in `apps/caravan` run `pnpm exec wrangler secret put AWS_ACC
 Each step creates something real. Do them in order.
 
 1. `pnpm --filter caravan run provision --apply`, then paste the printed database id into `apps/caravan/wrangler.jsonc`
-   and commit it. Deploys from GitHub read the committed file.
+   and commit it. Copy the id into the private deploy repository too: live deploys read that copy.
 2. In Relay, make an app for Caravan with a default transactional sender, and an API key for it.
 3. `pnpm --filter caravan run deploy --apply`. This also adds the custom domain `caravan.a6n.ai`.
 4. In `apps/caravan`: `pnpm exec wrangler secret put BETTER_AUTH_SECRET` and `pnpm exec wrangler secret put RELAY_API_KEY`.
@@ -186,8 +186,8 @@ Each step creates something real. Do them in order.
 5. In `apps/caravan`: run the seed command above without `--local --port 3100`. The owner gets no mail from the seed
    itself; they use "Forgot your password" to set one.
 
-For deploys from GitHub, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then set
-the repository variable `CARAVAN_DEPLOY` to `1`. Set it to `0` to pause.
+After the first deploy, each push to `main` is deployed by Cloudflare Workers Builds from the private deploy
+repository. To pause, disable builds for the `caravan` Worker in the Cloudflare dashboard.
 
 To go back to the previous version: `pnpm exec wrangler rollback` in `apps/caravan`. A database migration is not
 undone by a rollback.

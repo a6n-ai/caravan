@@ -169,8 +169,8 @@ the connected apps' last-sent times and their 30-day delivery counts; all show n
 ## Address lookup
 
 A delivery sent without a `point` is looked up once per building with AWS and stays "pending" until then. It needs
-an AWS user that may only geocode: deploy `deployment/aws/geo-iam.yaml` in `us-east-1`, create one access key
-for that user, then in `apps/caravan` run `pnpm exec wrangler secret put AWS_ACCESS_KEY_ID` and
+an AWS user that may only geocode (its template is in the private deploy repository): create it in `us-east-1`, create one
+access key for that user, then in `apps/caravan` run `pnpm exec wrangler secret put AWS_ACCESS_KEY_ID` and
 `pnpm exec wrangler secret put AWS_SECRET_ACCESS_KEY`. Each organization is limited to 1000 lookups a day.
 
 ## First deploy
@@ -180,7 +180,7 @@ Each step creates something real. Do them in order.
 1. `pnpm --filter caravan run provision --apply`, then paste the printed database id into `apps/caravan/wrangler.jsonc`
    and commit it. Copy the id into the private deploy repository too: live deploys read that copy.
 2. In Relay, make an app for Caravan with a default transactional sender, and an API key for it.
-3. `pnpm --filter caravan run deploy --apply`. This also adds the custom domain `caravan.a6n.ai`.
+3. Deploy from the private deploy repository. This also adds the custom domain `caravan.a6n.ai`.
 4. In `apps/caravan`: `pnpm exec wrangler secret put BETTER_AUTH_SECRET` and `pnpm exec wrangler secret put RELAY_API_KEY`.
    Do this straight after step 3: every page answers with an error until `BETTER_AUTH_SECRET` is set.
 5. In `apps/caravan`: run the seed command above without `--local --port 3100`. The owner gets no mail from the seed

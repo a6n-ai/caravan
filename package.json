@@ -3,13 +3,12 @@
   "private": true,
   "packageManager": "pnpm@11.21.0",
   "scripts": {
-    "dev": "turbo run dev --filter=caravan",
-    "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
-    "check": "turbo run typecheck test --concurrency=1"
+    "dev": "pnpm --filter caravan run dev",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test",
+    "check": "pnpm -r --workspace-concurrency=1 --if-present run typecheck && pnpm -r --workspace-concurrency=1 --if-present run test"
   },
   "devDependencies": {
-    "turbo": "2.11.14",
     "typescript": "7.0.2"
   }
 }
